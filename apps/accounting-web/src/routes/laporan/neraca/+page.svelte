@@ -5,12 +5,13 @@
   import { isFiscalInspector } from '$lib/stores/permissions.svelte.js';
   import { reportingApi, type BalanceSheetData } from '$lib/api/reporting.js';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
-  import DateInput from '$lib/components/ui/DateInput.svelte';
+  import ReportRangeFilter from '$lib/components/reporting/ReportRangeFilter.svelte';
+  import { createReportRange } from '$lib/components/reporting/report-range.svelte.js';
   import BalanceSheetTable from '$lib/components/reporting/BalanceSheetTable.svelte';
-  import { formatDate, getTodayIso } from '$lib/utils/date.js';
+  import { formatDate } from '$lib/utils/date.js';
   import BookToggle, { type BookToggleValue } from '$lib/components/reporting/BookToggle.svelte';
 
-  let asOf = $state(getTodayIso());
+  const range = createReportRange();
   let report = $state<BalanceSheetData | null>(null);
   let journalMode = $state<BookToggleValue>('internal');
   let isInspector = $derived(isFiscalInspector());
@@ -18,10 +19,14 @@
   let error = $state<string | null>(null);
 
   async function load() {
+    if (range.start > range.end) {
+      error = 'Tanggal mulai tidak boleh setelah tanggal akhir.';
+      return;
+    }
     loading = true;
     error = null;
     try {
-      const res = await reportingApi.balanceSheet(asOf, undefined, false, journalMode);
+      const res = await reportingApi.balanceSheet(range.end, range.start, false, journalMode);
       report = res.data;
     } catch (e) {
       error = (e as Error).message;
@@ -39,6 +44,7 @@
       }
     }
     if (isInspector) journalMode = 'fiscal';
+    await range.init();
     await load();
   });
 </script>
@@ -60,10 +66,7 @@
     />
   {/snippet}
   {#snippet toolbar()}
-    <label class="text-sm">
-      <span class="block font-medium mb-1">Per Tanggal</span>
-      <DateInput value={asOf} onChange={(iso) => (asOf = iso)} testId="report-as-of" />
-    </label>
+    <ReportRangeFilter {range} disabled={loading} />
     <button
       type="button"
       class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"

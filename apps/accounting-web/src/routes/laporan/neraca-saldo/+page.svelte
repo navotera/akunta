@@ -8,11 +8,12 @@
   import { reportingApi, type TrialBalanceData } from '$lib/api/reporting.js';
   import { formatRupiah } from '@akunta/ui';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
-  import DateInput from '$lib/components/ui/DateInput.svelte';
-  import { formatDate, getTodayIso } from '$lib/utils/date.js';
+  import ReportRangeFilter from '$lib/components/reporting/ReportRangeFilter.svelte';
+  import { createReportRange } from '$lib/components/reporting/report-range.svelte.js';
+  import { formatDate } from '$lib/utils/date.js';
   import BookToggle, { type BookToggleValue } from '$lib/components/reporting/BookToggle.svelte';
 
-  let asOf = $state(getTodayIso());
+  const range = createReportRange();
   let report = $state<TrialBalanceData | null>(null);
   let loading = $state(false);
   let error = $state<string | null>(null);
@@ -23,7 +24,7 @@
     loading = true;
     error = null;
     try {
-      const res = await reportingApi.trialBalance(asOf, journalMode);
+      const res = await reportingApi.trialBalance(range.end, journalMode);
       report = res.data;
     } catch (e) {
       error = (e as Error).message;
@@ -42,13 +43,15 @@
     }
     listReturn.restore();
     if (isInspector) journalMode = 'fiscal';
+    await range.init();
     await load();
   });
   const listReturn = createListReturn(
     'trial-balance',
-    () => ({ asOf, journalMode }),
+    () => ({ range: range.snapshot(), journalMode }),
     (saved) => {
-      ({ asOf, journalMode } = saved);
+      range.restore(saved.range);
+      journalMode = saved.journalMode;
     },
     () => !loading && Boolean(report),
   );
@@ -71,10 +74,7 @@
     />
   {/snippet}
   {#snippet toolbar()}
-    <label class="text-sm">
-      <span class="block font-medium mb-1">Per Tanggal</span>
-      <DateInput value={asOf} onChange={(iso) => (asOf = iso)} testId="report-as-of" />
-    </label>
+    <ReportRangeFilter {range} asOfOnly disabled={loading} />
     <button
       type="button"
       class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"

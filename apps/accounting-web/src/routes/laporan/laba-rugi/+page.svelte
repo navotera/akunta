@@ -10,13 +10,13 @@
   } from '$lib/api/reporting.js';
   import { formatRupiah } from '@akunta/ui';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
-  import DateInput from '$lib/components/ui/DateInput.svelte';
+  import ReportRangeFilter from '$lib/components/reporting/ReportRangeFilter.svelte';
+  import { createReportRange } from '$lib/components/reporting/report-range.svelte.js';
   import { sourceFromName } from '$lib/components/reporting/sourceFromName.js';
-  import { formatDate, getStartOfMonthIso, getTodayIso } from '$lib/utils/date.js';
+  import { formatDate } from '$lib/utils/date.js';
   import BookToggle, { type BookToggleValue } from '$lib/components/reporting/BookToggle.svelte';
 
-  let periodStart = $state(getStartOfMonthIso());
-  let periodEnd = $state(getTodayIso());
+  const range = createReportRange();
   let report = $state<IncomeStatementData | null>(null);
   let loading = $state(false);
   let error = $state<string | null>(null);
@@ -24,10 +24,14 @@
   let isInspector = $derived(isFiscalInspector());
 
   async function load() {
+    if (range.start > range.end) {
+      error = 'Tanggal mulai tidak boleh setelah tanggal akhir.';
+      return;
+    }
     loading = true;
     error = null;
     try {
-      const res = await reportingApi.incomeStatement(periodStart, periodEnd, journalMode);
+      const res = await reportingApi.incomeStatement(range.start, range.end, journalMode);
       report = res.data;
     } catch (e) {
       error = (e as Error).message;
@@ -45,6 +49,7 @@
       }
     }
     if (isInspector) journalMode = 'fiscal';
+    await range.init();
     await load();
   });
 
@@ -101,22 +106,7 @@
     />
   {/snippet}
   {#snippet toolbar()}
-    <label class="text-sm">
-      <span class="block font-medium mb-1">Mulai</span>
-      <DateInput
-        value={periodStart}
-        onChange={(iso) => (periodStart = iso)}
-        testId="report-period-start"
-      />
-    </label>
-    <label class="text-sm">
-      <span class="block font-medium mb-1">Sampai</span>
-      <DateInput
-        value={periodEnd}
-        onChange={(iso) => (periodEnd = iso)}
-        testId="report-period-end"
-      />
-    </label>
+    <ReportRangeFilter {range} disabled={loading} />
     <button
       type="button"
       class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"

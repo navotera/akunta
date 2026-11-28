@@ -12,14 +12,14 @@
   } from '$lib/api/source-ref.js';
   import { formatRupiah } from '@akunta/ui';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
-  import DateInput from '$lib/components/ui/DateInput.svelte';
-  import { formatDate, getStartOfMonthIso, getTodayIso } from '$lib/utils/date.js';
+  import ReportRangeFilter from '$lib/components/reporting/ReportRangeFilter.svelte';
+  import { createReportRange } from '$lib/components/reporting/report-range.svelte.js';
+  import { formatDate } from '$lib/utils/date.js';
   import BookToggle, { type BookToggleValue } from '$lib/components/reporting/BookToggle.svelte';
 
   let pair = $state(''); // "source_app:ref_type"
   let knownPairs = $state<{ value: string; label: string }[]>([]);
-  let periodStart = $state(getStartOfMonthIso());
-  let periodEnd = $state(getTodayIso());
+  const range = createReportRange();
   let rows = $state<SourceRefAggregateRow[]>([]);
   let fiscalRows = $state<SourceRefAggregateRow[]>([]);
   let meta = $state<SourceRefAggregateMeta | null>(null);
@@ -53,6 +53,10 @@
   async function load() {
     const p = parsePair();
     if (!p) return;
+    if (range.start > range.end) {
+      error = 'Tanggal mulai tidak boleh setelah tanggal akhir.';
+      return;
+    }
     loading = true;
     error = null;
     try {
@@ -61,12 +65,12 @@
           sourceRefApi.aggregate(
             p.source_app,
             p.ref_type,
-            periodStart,
-            periodEnd,
+            range.start,
+            range.end,
             null,
             'internal',
           ),
-          sourceRefApi.aggregate(p.source_app, p.ref_type, periodStart, periodEnd, null, 'fiscal'),
+          sourceRefApi.aggregate(p.source_app, p.ref_type, range.start, range.end, null, 'fiscal'),
         ]);
         rows = internal.data;
         meta = internal.meta;
@@ -76,8 +80,8 @@
         const res = await sourceRefApi.aggregate(
           p.source_app,
           p.ref_type,
-          periodStart,
-          periodEnd,
+          range.start,
+          range.end,
           null,
           journalMode,
         );
@@ -141,14 +145,16 @@
     }
     listReturn.restore();
     if (isInspector) journalMode = 'fiscal';
+    await range.init();
     await deriveKnownPairs();
     if (pair) await load();
   });
   const listReturn = createListReturn(
     'subsidiary-ledger',
-    () => ({ pair, periodStart, periodEnd, journalMode }),
+    () => ({ pair, range: range.snapshot(), journalMode }),
     (saved) => {
-      ({ pair, periodStart, periodEnd, journalMode } = saved);
+      ({ pair, journalMode } = saved);
+      range.restore(saved.range);
     },
     () => !loading && rows.length > 0,
   );
@@ -183,14 +189,7 @@
         {/each}
       </select>
     </label>
-    <label class="text-sm">
-      <span class="block font-medium mb-1">Mulai</span>
-      <DateInput value={periodStart} onChange={(iso) => (periodStart = iso)} />
-    </label>
-    <label class="text-sm">
-      <span class="block font-medium mb-1">Sampai</span>
-      <DateInput value={periodEnd} onChange={(iso) => (periodEnd = iso)} />
-    </label>
+    <ReportRangeFilter {range} disabled={loading} />
     <button
       type="button"
       class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"

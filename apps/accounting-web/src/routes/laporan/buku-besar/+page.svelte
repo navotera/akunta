@@ -10,16 +10,16 @@
   import { accountApi, type AccountOption } from '$lib/api/account.js';
   import { sourceRefApi, type SourceRefRegistryItem } from '$lib/api/source-ref.js';
   import { formatRupiah } from '@akunta/ui';
-  import { formatDate, getStartOfYearIso, getTodayIso } from '$lib/utils/date.js';
+  import { formatDate } from '$lib/utils/date.js';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
   import BookToggle, { type BookToggleValue } from '$lib/components/reporting/BookToggle.svelte';
   import AccountCombobox from '$lib/components/ui/AccountCombobox.svelte';
-  import DateInput from '$lib/components/ui/DateInput.svelte';
+  import ReportRangeFilter from '$lib/components/reporting/ReportRangeFilter.svelte';
+  import { createReportRange } from '$lib/components/reporting/report-range.svelte.js';
 
   let accounts = $state<AccountOption[]>([]);
   let accountId = $state('');
-  let periodStart = $state(getStartOfYearIso());
-  let periodEnd = $state(getTodayIso());
+  const range = createReportRange();
   let report = $state<GeneralLedgerData | null>(null);
   let loading = $state(false);
   let error = $state<string | null>(null);
@@ -70,6 +70,10 @@
 
   async function load() {
     if (!accountId) return;
+    if (range.start > range.end) {
+      error = 'Tanggal mulai tidak boleh setelah tanggal akhir.';
+      return;
+    }
     loading = true;
     error = null;
     try {
@@ -82,8 +86,8 @@
       }
       const res = await reportingApi.generalLedger(
         accountId,
-        periodStart,
-        periodEnd,
+        range.start,
+        range.end,
         filters,
         journalMode,
       );
@@ -149,6 +153,7 @@
     }
     listReturn.restore();
     if (isInspector) journalMode = 'fiscal';
+    await range.init();
     accounts = await loadAccounts(journalMode);
     const queryAccount = $page.url.searchParams.get('account_id');
     accountId = queryAccount ?? (accountId || accounts[0]?.id || '');
@@ -180,16 +185,15 @@
     'general-ledger',
     () => ({
       accountId,
-      periodStart,
-      periodEnd,
+      range: range.snapshot(),
       journalMode,
       sourcePair,
       sourceRefId,
       sourceRefQuery,
     }),
     (saved) => {
-      ({ accountId, periodStart, periodEnd, journalMode, sourcePair, sourceRefId, sourceRefQuery } =
-        saved);
+      ({ accountId, journalMode, sourcePair, sourceRefId, sourceRefQuery } = saved);
+      range.restore(saved.range);
     },
     () => !loading && Boolean(report),
   );
@@ -229,14 +233,7 @@
         />
       </div>
     </label>
-    <label class="text-sm">
-      <span class="block font-medium mb-1">Mulai</span>
-      <DateInput value={periodStart} onChange={(iso) => (periodStart = iso)} />
-    </label>
-    <label class="text-sm">
-      <span class="block font-medium mb-1">Sampai</span>
-      <DateInput value={periodEnd} onChange={(iso) => (periodEnd = iso)} />
-    </label>
+    <ReportRangeFilter {range} disabled={loading} />
 
     {#if knownPairs.length}
       <label class="text-sm">
