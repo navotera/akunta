@@ -1,4 +1,17 @@
 <script lang="ts">
+  import { auth } from '$lib/stores/auth.svelte.js';
+  import { tenant } from '$lib/stores/tenant.svelte.js';
+  import { toast } from '$lib/stores/toast.svelte.js';
+  import { canExportReportPdf } from '$lib/stores/permissions.svelte.js';
+  import { reportDisplay } from '$lib/stores/report-display.svelte.js';
+  import {
+    DEFAULT_REPORT_PDF_OPTIONS,
+    type ReportPdfContext,
+    type ReportPdfOptions,
+  } from '$lib/utils/report-pdf.js';
+  import ReportPdfDialog from './ReportPdfDialog.svelte';
+  import type { PdfBuildOptions, ReportPdfSpec } from './pdf-spec.js';
+
   interface Props {
     title: string;
     breadcrumb: string;
@@ -6,9 +19,118 @@
     actions?: import('svelte').Snippet;
     toolbar?: import('svelte').Snippet;
     children?: import('svelte').Snippet;
+    /**
+     * Builds the PDF content from the report currently on screen. With `compare` it also adds the
+     * previous period (fetching it when the page has not). Omit it for pages without a PDF
+     * export; pass null while there is nothing to export yet (the button is then disabled).
+     */
+    pdf?: ((opts: PdfBuildOptions) => ReportPdfSpec | Promise<ReportPdfSpec>) | null;
+    /** Whether the PDF dialog offers "Bandingkan periode sebelumnya" (permission and book mode). */
+    pdfCompareAvailable?: boolean;
+    /** Initial state of that checkbox: the page is currently comparing. */
+    pdfCompareInitial?: boolean;
   }
 
-  let { title, breadcrumb, subtitle = null, actions, toolbar, children }: Props = $props();
+  let {
+    title,
+    breadcrumb,
+    subtitle = null,
+    actions,
+    toolbar,
+    children,
+    pdf,
+    pdfCompareAvailable = false,
+    pdfCompareInitial = false,
+  }: Props = $props();
+
+  const showPdfButton = $derived(pdf !== undefined && canExportReportPdf());
+
+  const OPTIONS_KEY = 'akunta.report-pdf.options.';
+
+  // Snapshot taken when the dialog opens: the preview always matches the report as it was then.
+  let pdfSession = $state<{
+    build: (opts: PdfBuildOptions) => ReportPdfSpec | Promise<ReportPdfSpec>;
+    thousandsInitial: boolean;
+    ctx: ReportPdfContext;
+    initial: ReportPdfOptions;
+    compareAvailable: boolean;
+    compareInitial: boolean;
+  } | null>(null);
+
+  function storageKey(): string {
+    return `${OPTIONS_KEY}${tenant.id ?? 'default'}`;
+  }
+
+  /** Remembered per workspace. Orientation is not remembered: it follows the report. */
+  function loadOptions(): ReportPdfOptions {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey()) ?? 'null') as Partial<
+        Omit<ReportPdfOptions, 'landscape'>
+      > | null;
+      if (saved && typeof saved === 'object') {
+        return {
+          showAddress: saved.showAddress ?? DEFAULT_REPORT_PDF_OPTIONS.showAddress,
+          showGeneratedAt: saved.showGeneratedAt ?? DEFAULT_REPORT_PDF_OPTIONS.showGeneratedAt,
+          showGeneratedBy: saved.showGeneratedBy ?? DEFAULT_REPORT_PDF_OPTIONS.showGeneratedBy,
+          showPageNumbers: saved.showPageNumbers ?? DEFAULT_REPORT_PDF_OPTIONS.showPageNumbers,
+          footnote: typeof saved.footnote === 'string' ? saved.footnote : '',
+          landscape: false,
+        };
+      }
+    } catch {
+      // Storage unavailable or corrupt: fall back to defaults.
+    }
+    return { ...DEFAULT_REPORT_PDF_OPTIONS };
+  }
+
+  function saveOptions(options: ReportPdfOptions): void {
+    try {
+      const { showAddress, showGeneratedAt, showGeneratedBy, showPageNumbers, footnote } = options;
+      localStorage.setItem(
+        storageKey(),
+        JSON.stringify({
+          showAddress,
+          showGeneratedAt,
+          showGeneratedBy,
+          showPageNumbers,
+          footnote,
+        }),
+      );
+    } catch {
+      // Remembering the choice is a convenience only.
+    }
+  }
+
+  async function openPdf() {
+    if (!pdf || !canExportReportPdf()) return;
+    const compareInitial = pdfCompareAvailable && pdfCompareInitial;
+    let spec: ReportPdfSpec;
+    try {
+      spec = await pdf({ compare: compareInitial, thousands: reportDisplay.thousands });
+    } catch (e) {
+      toast.error(`Gagal menyiapkan PDF: ${(e as Error).message}`);
+      return;
+    }
+    pdfSession = {
+      build: pdf,
+      thousandsInitial: reportDisplay.thousands,
+      compareAvailable: pdfCompareAvailable,
+      compareInitial,
+      ctx: {
+        workspaceName: tenant.name ?? 'Workspace',
+        workspaceAddress: tenant.available.find((t) => t.id === tenant.id)?.address ?? null,
+        generatedBy: auth.user?.name ?? null,
+        generatedAt: new Date(),
+      },
+      initial: { ...loadOptions(), landscape: spec.preferLandscape ?? false },
+    };
+  }
+
+  function pdfDownloaded(options: ReportPdfOptions, filename: string) {
+    saveOptions(options);
+    pdfSession = null;
+    toast.success(`PDF diunduh: ${filename}`);
+  }
 </script>
 
 <div class="px-6 py-6">
@@ -18,7 +140,10 @@
       <div>
         <h1 class="text-2xl font-bold leading-tight text-text-default">{title}</h1>
         {#if subtitle}
-          <p class="mt-0.5 text-sm text-text-muted">{subtitle}</p>
+          <p class="mt-0.5 text-sm text-text-muted">
+            {subtitle}{#if reportDisplay.thousands}
+              &middot; dalam ribuan Rupiah{/if}
+          </p>
         {/if}
       </div>
       {#if actions}
@@ -27,15 +152,69 @@
     </div>
   </header>
 
-  {#if toolbar}
-    <section
-      class="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border-default bg-card-bg p-3"
-    >
-      {@render toolbar()}
-    </section>
-  {/if}
+  <!-- Filter row: period/date filter, compare toggle, run, display unit and export all live here.
+       The book switch in the header stays on its own. -->
+  <section
+    class="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border-default bg-card-bg p-3"
+  >
+    {#if toolbar}{@render toolbar()}{/if}
+    <div class="ml-auto flex items-center gap-3">
+      <label class="flex h-9 items-center gap-2 text-sm" title="Hilangkan tiga angka terakhir">
+        <input
+          type="checkbox"
+          checked={reportDisplay.thousands}
+          onchange={(e) => (reportDisplay.thousands = e.currentTarget.checked)}
+          data-testid="report-thousands"
+        />
+        Dalam ribuan
+      </label>
+      {#if showPdfButton}
+        <button
+          type="button"
+          class="inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!pdf}
+          onclick={openPdf}
+          data-testid="report-pdf-open"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+          Unduh PDF
+        </button>
+      {/if}
+    </div>
+  </section>
 
-  <section class="rounded-lg border border-border-default bg-card-bg shadow-xs">
+  <!-- Figures never wrap: the account-name column gives way first, and a very narrow screen
+       scrolls sideways instead of breaking amounts over two lines. -->
+  <section
+    class="overflow-x-auto rounded-lg border border-border-default bg-card-bg shadow-xs [&_.tabnum]:whitespace-nowrap [&_td.font-mono]:whitespace-nowrap"
+  >
     {@render children?.()}
   </section>
 </div>
+
+{#if pdfSession}
+  <ReportPdfDialog
+    reportTitle={title}
+    buildSpec={pdfSession.build}
+    thousandsInitial={pdfSession.thousandsInitial}
+    compareAvailable={pdfSession.compareAvailable}
+    compareInitial={pdfSession.compareInitial}
+    ctx={pdfSession.ctx}
+    initial={pdfSession.initial}
+    onDownloaded={pdfDownloaded}
+    onClose={() => (pdfSession = null)}
+  />
+{/if}
