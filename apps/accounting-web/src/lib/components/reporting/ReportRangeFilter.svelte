@@ -11,17 +11,30 @@
      */
     asOfOnly?: boolean;
     disabled?: boolean;
+    /** Show the "Bandingkan periode sebelumnya" toggle (statement-style reports only). */
+    comparable?: boolean;
+    /** When set, the toggle is disabled and this explains why. */
+    compareDisabledReason?: string | null;
+    onCompareChange?: (value: boolean) => void | Promise<void>;
   }
 
-  let { range, asOfOnly = false, disabled = false }: Props = $props();
+  let {
+    range,
+    asOfOnly = false,
+    disabled = false,
+    comparable = false,
+    compareDisabledReason = null,
+    onCompareChange,
+  }: Props = $props();
 
   const modes: Array<{ value: ReportRangeMode; label: string }> = [
     { value: 'period', label: 'Periode' },
     { value: 'custom', label: 'Rentang Tanggal' },
   ];
 
-  function periodLabel(p: { name: string; start_date: string; end_date: string }): string {
-    return `${p.name} (${formatDate(p.start_date)} – ${formatDate(p.end_date)})`;
+  /** Dates are not printed beside or inside the dropdown; they show as a tooltip on hover. */
+  function periodDates(p: { start_date: string; end_date: string }): string {
+    return `${formatDate(p.start_date)} s/d ${formatDate(p.end_date)}`;
   }
 </script>
 
@@ -52,26 +65,20 @@
   <label class="text-sm">
     <span class="block font-medium mb-1">Periode</span>
     <select
-      class="min-w-72 rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm"
+      class="min-w-56 rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm"
       value={range.periodId}
       {disabled}
+      title={range.selectedPeriod
+        ? `${range.selectedPeriod.name}: ${periodDates(range.selectedPeriod)}`
+        : undefined}
       data-testid="report-period"
       onchange={(e) => (range.periodId = e.currentTarget.value)}
     >
       {#each range.periods as p (p.id)}
-        <option value={p.id}>{periodLabel(p)}</option>
+        <option value={p.id} title={periodDates(p)}>{p.name}</option>
       {/each}
     </select>
   </label>
-  {#if range.selectedPeriod}
-    <p class="pb-2 text-sm text-text-muted" data-testid="report-period-range">
-      {#if asOfOnly}
-        Per {formatDate(range.end)}
-      {:else}
-        {formatDate(range.start)} s/d {formatDate(range.end)}
-      {/if}
-    </p>
-  {/if}
 {:else}
   {#if !asOfOnly}
     <label class="text-sm">
@@ -92,5 +99,33 @@
       {disabled}
       testId={asOfOnly ? 'report-as-of' : 'report-period-end'}
     />
+  </label>
+{/if}
+
+{#if comparable}
+  <label
+    class="flex h-9 items-center gap-2 text-sm {compareDisabledReason ? 'text-text-muted' : ''}"
+    title={compareDisabledReason ?? undefined}
+  >
+    <input
+      type="checkbox"
+      checked={range.compare && !compareDisabledReason}
+      disabled={disabled || Boolean(compareDisabledReason)}
+      data-testid="report-compare"
+      onchange={(e) => {
+        range.compare = e.currentTarget.checked;
+        void onCompareChange?.(range.compare);
+      }}
+    />
+    <span>
+      Bandingkan periode sebelumnya
+      {#if range.compare && !compareDisabledReason}
+        <span class="text-text-muted" data-testid="report-compare-range"
+          >({asOfOnly
+            ? `Per ${formatDate(range.previous.end)}`
+            : `${formatDate(range.previous.start)} s/d ${formatDate(range.previous.end)}`})</span
+        >
+      {/if}
+    </span>
   </label>
 {/if}

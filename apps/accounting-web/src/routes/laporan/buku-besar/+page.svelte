@@ -9,11 +9,13 @@
   import { reportingApi, type GeneralLedgerData } from '$lib/api/reporting.js';
   import { accountApi, type AccountOption } from '$lib/api/account.js';
   import { sourceRefApi, type SourceRefRegistryItem } from '$lib/api/source-ref.js';
-  import { formatRupiah } from '@akunta/ui';
+  import { fmtAmount } from '$lib/stores/report-display.svelte.js';
   import { formatDate } from '$lib/utils/date.js';
+  import { generalLedgerPdf } from '$lib/components/reporting/pdf-spec.js';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
   import BookToggle, { type BookToggleValue } from '$lib/components/reporting/BookToggle.svelte';
   import AccountCombobox from '$lib/components/ui/AccountCombobox.svelte';
+  import ReportRunButton from '$lib/components/reporting/ReportRunButton.svelte';
   import ReportRangeFilter from '$lib/components/reporting/ReportRangeFilter.svelte';
   import { createReportRange } from '$lib/components/reporting/report-range.svelte.js';
 
@@ -201,6 +203,9 @@
 
 <ReportShell
   title="Buku Besar"
+  pdf={report && !loading
+    ? ({ thousands }) => generalLedgerPdf(report!, journalMode, { thousands })
+    : null}
   breadcrumb="Laporan / Buku Besar"
   subtitle={report ? `${report.account.code} — ${report.account.name}` : null}
 >
@@ -312,15 +317,7 @@
       </label>
     {/if}
 
-    <button
-      type="button"
-      class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"
-      onclick={load}
-      disabled={loading || !accountId}
-      data-testid="report-run"
-    >
-      {loading ? 'Memuat…' : 'Tampilkan'}
-    </button>
+    <ReportRunButton onclick={load} {loading} disabled={!accountId} testId="report-run" />
   {/snippet}
 
   {#if error}
@@ -356,8 +353,8 @@
       <tbody>
         <tr class="bg-page-bg/60 italic">
           <td class="px-4 py-2" colspan="8">Saldo Awal ({formatDate(report.period_start)})</td>
-          <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(report.opening)}</td>
-          <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(fiscal.opening)}</td>
+          <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(report.opening)}</td>
+          <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(fiscal.opening)}</td>
         </tr>
         {#each comparisonLines(report, fiscal) as item (item.key)}
           <tr
@@ -379,22 +376,22 @@
             <td class="px-4 py-2">{item.line.line_memo ?? item.line.journal_memo ?? '—'}</td>
             <td class="px-4 py-2 text-text-muted">{fmtSourceCell(item.line)}</td>
             <td class="px-4 py-2 text-right font-mono tabnum"
-              >{formatRupiah(item.book === 'internal' ? item.line.debit : '0')}</td
+              >{fmtAmount(item.book === 'internal' ? item.line.debit : '0')}</td
             >
             <td class="px-4 py-2 text-right font-mono tabnum"
-              >{formatRupiah(item.book === 'fiscal' ? item.line.debit : '0')}</td
+              >{fmtAmount(item.book === 'fiscal' ? item.line.debit : '0')}</td
             >
             <td class="px-4 py-2 text-right font-mono tabnum"
-              >{formatRupiah(item.book === 'internal' ? item.line.credit : '0')}</td
+              >{fmtAmount(item.book === 'internal' ? item.line.credit : '0')}</td
             >
             <td class="px-4 py-2 text-right font-mono tabnum"
-              >{formatRupiah(item.book === 'fiscal' ? item.line.credit : '0')}</td
+              >{fmtAmount(item.book === 'fiscal' ? item.line.credit : '0')}</td
             >
             <td class="px-4 py-2 text-right font-mono tabnum"
-              >{formatRupiah(item.book === 'internal' ? item.line.balance : '0')}</td
+              >{fmtAmount(item.book === 'internal' ? item.line.balance : '0')}</td
             >
             <td class="px-4 py-2 text-right font-mono tabnum"
-              >{formatRupiah(item.book === 'fiscal' ? item.line.balance : '0')}</td
+              >{fmtAmount(item.book === 'fiscal' ? item.line.balance : '0')}</td
             >
           </tr>
         {:else}
@@ -408,12 +405,12 @@
       <tfoot class="bg-page-bg font-semibold">
         <tr class="border-t-2 border-border-default">
           <td class="px-4 py-2" colspan="4">Total</td>
-          <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(report.total_debit)}</td>
-          <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(fiscal.total_debit)}</td>
-          <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(report.total_credit)}</td>
-          <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(fiscal.total_credit)}</td>
-          <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(report.ending)}</td>
-          <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(fiscal.ending)}</td>
+          <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(report.total_debit)}</td>
+          <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(fiscal.total_debit)}</td>
+          <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(report.total_credit)}</td>
+          <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(fiscal.total_credit)}</td>
+          <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(report.ending)}</td>
+          <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(fiscal.ending)}</td>
         </tr>
       </tfoot>
     </table>
@@ -433,7 +430,7 @@
       <tbody>
         <tr class="bg-page-bg/60 italic">
           <td class="px-4 py-2" colspan="6">Saldo Awal ({formatDate(report.period_start)})</td>
-          <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(report.opening)}</td>
+          <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(report.opening)}</td>
         </tr>
         {#each report.lines as l (l.line_id)}
           <tr
@@ -455,12 +452,12 @@
             <td class="px-4 py-2">{l.line_memo ?? l.journal_memo ?? '—'}</td>
             <td class="px-4 py-2 text-text-muted">{fmtSourceCell(l)}</td>
             <td class="px-4 py-2 text-right font-mono tabnum"
-              >{Number(l.debit) > 0 ? formatRupiah(l.debit) : '—'}</td
+              >{Number(l.debit) > 0 ? fmtAmount(l.debit) : '—'}</td
             >
             <td class="px-4 py-2 text-right font-mono tabnum"
-              >{Number(l.credit) > 0 ? formatRupiah(l.credit) : '—'}</td
+              >{Number(l.credit) > 0 ? fmtAmount(l.credit) : '—'}</td
             >
-            <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(l.balance)}</td>
+            <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(l.balance)}</td>
           </tr>
         {:else}
           <tr
@@ -474,13 +471,10 @@
         <tfoot class="bg-page-bg font-semibold">
           <tr class="border-t-2 border-border-default">
             <td class="px-4 py-2" colspan="4">Total</td>
-            <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(report.total_debit)}</td
-            >
-            <td class="px-4 py-2 text-right font-mono tabnum"
-              >{formatRupiah(report.total_credit)}</td
-            >
+            <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(report.total_debit)}</td>
+            <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(report.total_credit)}</td>
             <td class="px-4 py-2 text-right font-mono tabnum text-base"
-              >{formatRupiah(report.ending)}</td
+              >{fmtAmount(report.ending)}</td
             >
           </tr>
         </tfoot>

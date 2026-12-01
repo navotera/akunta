@@ -2,9 +2,15 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
-  import { isFiscalInspector } from '$lib/stores/permissions.svelte.js';
+  import { canCompareReports, isFiscalInspector } from '$lib/stores/permissions.svelte.js';
   import { reportingApi, type BalanceSheetData } from '$lib/api/reporting.js';
+  import {
+    balanceSheetPdf,
+    type PdfBuildOptions,
+    type ReportPdfSpec,
+  } from '$lib/components/reporting/pdf-spec.js';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
+  import ReportRunButton from '$lib/components/reporting/ReportRunButton.svelte';
   import ReportRangeFilter from '$lib/components/reporting/ReportRangeFilter.svelte';
   import { createReportRange } from '$lib/components/reporting/report-range.svelte.js';
   import BalanceSheetTable from '$lib/components/reporting/BalanceSheetTable.svelte';
@@ -13,6 +19,11 @@
 
   const range = createReportRange();
   let report = $state<BalanceSheetData | null>(null);
+  let previousReport = $state<BalanceSheetData | null>(null);
+  // Range the screen was loaded for, so a PDF comparison always matches what is displayed.
+  let loadedPrevious: { start: string; end: string } | null = null;
+  let pdfPrevious: BalanceSheetData | null = null;
+  const comparable = $derived(canCompareReports());
   let journalMode = $state<BookToggleValue>('internal');
   let isInspector = $derived(isFiscalInspector());
   let loading = $state(false);
@@ -26,13 +37,47 @@
     loading = true;
     error = null;
     try {
-      const res = await reportingApi.balanceSheet(range.end, range.start, false, journalMode);
+      const comparing = comparable && range.compare && journalMode !== 'both';
+      const prev = range.previous;
+      const [res, prevRes] = await Promise.all([
+        reportingApi.balanceSheet(range.end, range.start, false, journalMode),
+        comparing
+          ? reportingApi.balanceSheet(prev.end, prev.start, false, journalMode)
+          : Promise.resolve(null),
+      ]);
       report = res.data;
+      previousReport = prevRes?.data ?? null;
+      loadedPrevious = { start: prev.start, end: prev.end };
+      pdfPrevious = null;
     } catch (e) {
       error = (e as Error).message;
     } finally {
       loading = false;
     }
+  }
+
+  /** PDF content; with `compare` the previous period is fetched if the screen is not showing it. */
+  async function pdfSpec({ compare, thousands }: PdfBuildOptions): Promise<ReportPdfSpec> {
+    let prev: BalanceSheetData | null = null;
+    if (compare && journalMode !== 'both') {
+      prev = previousReport ?? pdfPrevious;
+      if (!prev && loadedPrevious) {
+        const res = await reportingApi.balanceSheet(
+          loadedPrevious.end,
+          loadedPrevious.start,
+          false,
+          journalMode,
+        );
+        prev = pdfPrevious = res.data;
+      }
+    }
+    return balanceSheetPdf(
+      report!,
+      journalMode,
+      undefined,
+      prev ? { previous: prev, rangeText: `Per ${formatDate(prev.as_of)}` } : undefined,
+      { thousands },
+    );
   }
 
   onMount(async () => {
@@ -51,6 +96,9 @@
 
 <ReportShell
   title="Neraca"
+  pdf={report && !loading ? pdfSpec : null}
+  pdfCompareAvailable={comparable && journalMode !== 'both'}
+  pdfCompareInitial={previousReport !== null}
   breadcrumb="Laporan / Neraca"
   subtitle={report ? `Per ${formatDate(report.as_of)}` : null}
 >
@@ -61,21 +109,23 @@
       disabled={isInspector || loading}
       onChange={async (value: BookToggleValue) => {
         journalMode = value;
+        // Comparing with the previous period is only offered for a single book.
+        if (value === 'both') range.compare = false;
         await load();
       }}
     />
   {/snippet}
   {#snippet toolbar()}
-    <ReportRangeFilter {range} disabled={loading} />
-    <button
-      type="button"
-      class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"
-      onclick={load}
+    <ReportRangeFilter
+      {range}
       disabled={loading}
-      data-testid="report-run"
-    >
-      {loading ? 'Memuat…' : 'Tampilkan'}
-    </button>
+      {comparable}
+      compareDisabledReason={journalMode === 'both'
+        ? 'Tidak tersedia pada mode Intern & Fiskal'
+        : null}
+      onCompareChange={load}
+    />
+    <ReportRunButton onclick={load} {loading} testId="report-run" />
   {/snippet}
 
   {#if error}
@@ -88,6 +138,9 @@
         {report}
         fiscal={journalMode === 'both' ? report.fiscal : undefined}
         primaryBook={journalMode === 'fiscal' ? 'fiscal' : 'internal'}
+        previous={previousReport ?? undefined}
+        currentLabel={`Per ${formatDate(report.as_of)}`}
+        previousLabel={previousReport ? `Per ${formatDate(previousReport.as_of)}` : undefined}
       />
     </div>
   {/if}

@@ -18,6 +18,7 @@ export interface AuthUser {
     slug: string | null;
     theme_color: string;
     logo_url: string | null;
+    address?: string;
     is_active: boolean;
     archived_at: string | null;
     scheduled_deletion_at: string | null;

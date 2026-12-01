@@ -43,6 +43,29 @@ export function getStartOfYearIso(now = new Date()): string {
   return toLocalIso(new Date(now.getFullYear(), 0, 1));
 }
 
+function parseIso(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** `YYYY-MM-DD` shifted by a number of calendar days (local time, DST-safe). */
+export function addDaysIso(iso: string, days: number): string {
+  const date = parseIso(iso);
+  date.setDate(date.getDate() + days);
+  return toLocalIso(date);
+}
+
+/** Whole calendar days from `start` to `end` (0 when equal). */
+export function daysBetweenIso(start: string, end: string): number {
+  const a = parseIso(start);
+  const b = parseIso(end);
+  return Math.round(
+    (Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) -
+      Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) /
+      86_400_000,
+  );
+}
+
 export function getDateFormat(entityId = activeEntityId()): string {
   if (typeof localStorage === 'undefined' || !entityId) return DEFAULT_DATE_FORMAT;
   return localStorage.getItem(dateFormatStorageKey(entityId)) ?? DEFAULT_DATE_FORMAT;

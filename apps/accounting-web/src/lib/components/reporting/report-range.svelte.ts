@@ -1,6 +1,6 @@
 import { period } from '$lib/stores/period.svelte.js';
 import type { Period } from '$lib/api/period.js';
-import { getStartOfYearIso, getTodayIso } from '$lib/utils/date.js';
+import { addDaysIso, daysBetweenIso, getStartOfYearIso, getTodayIso } from '$lib/utils/date.js';
 
 export type ReportRangeMode = 'period' | 'custom';
 
@@ -9,6 +9,7 @@ export interface ReportRangeSnapshot {
   periodId: string;
   customStart: string;
   customEnd: string;
+  compare: boolean;
 }
 
 /**
@@ -27,6 +28,7 @@ export function createReportRange() {
     periodId: '',
     customStart: getStartOfYearIso(),
     customEnd: getTodayIso(),
+    compare: false,
     loading: false,
   });
 
@@ -41,6 +43,26 @@ export function createReportRange() {
   const end = $derived(
     state.mode === 'period' && selectedPeriod ? selectedPeriod.end_date : state.customEnd,
   );
+
+  /**
+   * The range compared against when "Bandingkan periode sebelumnya" is on.
+   * Period mode: the closest period that ends before the selected one starts.
+   * Otherwise (custom range, or no earlier period): the same number of days directly before.
+   */
+  const previous = $derived.by(() => {
+    const length = daysBetweenIso(start, end) + 1;
+    const earlier =
+      state.mode === 'period' && selectedPeriod
+        ? periods
+            .filter((p) => p.end_date < selectedPeriod.start_date)
+            .sort((a, b) => b.end_date.localeCompare(a.end_date))[0]
+        : undefined;
+    if (earlier) {
+      return { start: earlier.start_date, end: earlier.end_date, label: earlier.name };
+    }
+    const prevEnd = addDaysIso(start, -1);
+    return { start: addDaysIso(prevEnd, -(length - 1)), end: prevEnd, label: null };
+  });
 
   function pickDefaultPeriodId(): string {
     const active = period.active;
@@ -72,6 +94,16 @@ export function createReportRange() {
     },
     set customEnd(value: string) {
       state.customEnd = value;
+    },
+    get compare() {
+      return state.compare;
+    },
+    set compare(value: boolean) {
+      state.compare = value;
+    },
+    /** Range used for the comparison column(s). */
+    get previous() {
+      return previous;
     },
     get loading() {
       return state.loading;
@@ -108,6 +140,7 @@ export function createReportRange() {
         periodId: state.periodId,
         customStart: state.customStart,
         customEnd: state.customEnd,
+        compare: state.compare,
       };
     },
 
@@ -117,6 +150,7 @@ export function createReportRange() {
       if (saved.periodId) state.periodId = saved.periodId;
       if (saved.customStart) state.customStart = saved.customStart;
       if (saved.customEnd) state.customEnd = saved.customEnd;
+      if (typeof saved.compare === 'boolean') state.compare = saved.compare;
     },
   };
 }

@@ -111,20 +111,21 @@ test('laporan defaults to the active period, shows its dates and supports a cust
 
   await page.goto('/laporan/laba-rugi');
 
-  // Default: active period, with its dates visible. The first paint compiles the whole
-  // app on a cold dev server, so allow extra time here only.
-  await expect(page.getByTestId('report-period')).toHaveValue(PERIOD_2026, { timeout: 30_000 });
-  await expect(page.getByTestId('report-period-range')).toHaveText(
+  // Default: the active period. Its dates are not printed beside or inside the dropdown; they
+  // appear as a tooltip when hovering it. The first paint compiles the whole app on a cold dev
+  // server, so allow extra time here only.
+  const select = page.getByTestId('report-period');
+  await expect(select).toHaveValue(PERIOD_2026, { timeout: 30_000 });
+  await expect(page.getByTestId('report-period-range')).toHaveCount(0);
+  await expect(select.locator('option').first()).toHaveText(`Periode ${year}`);
+  await expect(select).toHaveAttribute('title', `Periode ${year}: ${year}-01-01 s/d ${year}-12-31`);
+  await expect(select.locator('option').first()).toHaveAttribute(
+    'title',
     `${year}-01-01 s/d ${year}-12-31`,
   );
   await expect
     .poll(() => requests.at(-1))
     .toEqual({ start: `${year}-01-01`, end: `${year}-12-31` });
-
-  // Period options carry their dates.
-  await expect(page.getByTestId('report-period').locator('option').first()).toContainText(
-    `${year}-01-01 – ${year}-12-31`,
-  );
 
   // Custom range: 1 Jan this year → today.
   await page.getByTestId('report-range-mode-custom').click();
