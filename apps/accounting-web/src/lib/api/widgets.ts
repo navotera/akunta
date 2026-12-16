@@ -91,13 +91,20 @@ export const widgetsApi = {
       { tenantSlug, cache: 'no-store' },
     ).then((r) => r.data),
 
-  /** Downloads the dashboard summary workbook (.xlsx) for the same filter. */
-  downloadSummary: (periodId: string | null, tenantSlug: string | null, filter: PulseFilter) =>
-    downloadFile(
-      `/api/v1/spa/widgets/financial-pulse/export${pulseQuery(periodId, filter)}`,
-      'ringkasan-dashboard.xlsx',
+  /** Downloads the dashboard summary (.xlsx or .pdf) for the same filter. */
+  downloadSummary: (
+    periodId: string | null,
+    tenantSlug: string | null,
+    filter: PulseFilter,
+    format: 'xlsx' | 'pdf' = 'xlsx',
+  ) => {
+    const query = pulseQuery(periodId, filter);
+    return downloadFile(
+      `/api/v1/spa/widgets/financial-pulse/export${query}${query ? '&' : '?'}format=${format}`,
+      `ringkasan-dashboard.${format}`,
       tenantSlug,
-    ),
+    );
+  },
 
   recentJournals: (
     limit = 10,

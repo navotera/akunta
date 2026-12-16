@@ -179,10 +179,11 @@ export const reportingApi = {
     periodEnd: string,
     journalMode: 'internal' | 'fiscal' | 'both' = 'internal',
     tenantSlug?: string | null,
+    format: 'xlsx' | 'pdf' = 'xlsx',
   ) =>
     downloadFile(
-      `/api/v1/spa/reports/income-statement/export?period_start=${encodeURIComponent(periodStart)}&period_end=${encodeURIComponent(periodEnd)}&journal_mode=${journalMode}`,
-      'laba-rugi.xlsx',
+      `/api/v1/spa/reports/income-statement/export?period_start=${encodeURIComponent(periodStart)}&period_end=${encodeURIComponent(periodEnd)}&journal_mode=${journalMode}&format=${format}`,
+      `laba-rugi.${format}`,
       tenantSlug,
     ),
 

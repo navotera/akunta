@@ -104,12 +104,15 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
       }
       if (url.pathname === '/api/v1/spa/widgets/financial-pulse/export') {
         exportQueries.push(url.search);
+        const format = url.searchParams.get('format') ?? 'xlsx';
         await route.fulfill({
-          body: 'xlsx',
+          body: format,
           headers: {
-            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition':
-              'attachment; filename="ringkasan-dashboard-2026-03-01_2026-03-31.xlsx"',
+            'Content-Type':
+              format === 'pdf'
+                ? 'application/pdf'
+                : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition': `attachment; filename="ringkasan-dashboard-2026-03-01_2026-03-31.${format}"`,
           },
         });
         return;
@@ -134,12 +137,34 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
   await expect(page.getByTestId('dashboard-refreshing')).toHaveCount(0);
   await expect(page.getByTestId('dashboard-month')).toBeEnabled();
 
-  const download = page.waitForEvent('download');
+  // Download opens a format picker; nothing is fetched until a format is chosen.
   await page.getByRole('button', { name: 'Download', exact: true }).click();
+  await expect(page.getByTestId('download-format-modal')).toBeVisible();
+  expect(exportQueries).toHaveLength(0);
+
+  let download = page.waitForEvent('download');
+  await page.getByTestId('download-format-xlsx').click();
   expect((await download).suggestedFilename()).toBe(
     'ringkasan-dashboard-2026-03-01_2026-03-31.xlsx',
   );
+  await expect(page.getByTestId('download-format-modal')).toHaveCount(0);
   expect(exportQueries).toHaveLength(1);
   expect(exportQueries[0]).toContain('year=2026');
   expect(exportQueries[0]).toContain('month=3');
+  expect(exportQueries[0]).toContain('format=xlsx');
+
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  download = page.waitForEvent('download');
+  await page.getByTestId('download-format-pdf').click();
+  expect((await download).suggestedFilename()).toBe(
+    'ringkasan-dashboard-2026-03-01_2026-03-31.pdf',
+  );
+  expect(exportQueries[1]).toContain('month=3');
+  expect(exportQueries[1]).toContain('format=pdf');
+
+  // Esc closes the picker without downloading.
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('download-format-modal')).toHaveCount(0);
+  expect(exportQueries).toHaveLength(2);
 });

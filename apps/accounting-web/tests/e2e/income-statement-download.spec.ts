@@ -77,11 +77,15 @@ test('Laba Rugi downloads the range and book that are on screen', async ({ page 
         exportQueries.push(url.searchParams);
         const suffix =
           url.searchParams.get('journal_mode') === 'both' ? 'intern-fiskal' : 'internal';
+        const format = url.searchParams.get('format') ?? 'xlsx';
         await route.fulfill({
-          body: 'xlsx',
+          body: format,
           headers: {
-            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition': `attachment; filename="laba-rugi-${suffix}.xlsx"`,
+            'Content-Type':
+              format === 'pdf'
+                ? 'application/pdf'
+                : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition': `attachment; filename="laba-rugi-${suffix}.${format}"`,
           },
         });
         return;
@@ -94,9 +98,11 @@ test('Laba Rugi downloads the range and book that are on screen', async ({ page 
   await expect(page.getByTestId('report-download')).toBeEnabled();
   const shown = reportQueries.at(-1)!;
 
-  let download = page.waitForEvent('download');
   await page.getByTestId('report-download').click();
+  let download = page.waitForEvent('download');
+  await page.getByTestId('download-format-xlsx').click();
   expect((await download).suggestedFilename()).toBe('laba-rugi-internal.xlsx');
+  expect(exportQueries.at(-1)?.get('format')).toBe('xlsx');
   expect(exportQueries.at(-1)?.get('period_start')).toBe(shown.get('period_start'));
   expect(exportQueries.at(-1)?.get('period_end')).toBe(shown.get('period_end'));
   expect(exportQueries.at(-1)?.get('journal_mode')).toBe('internal');
@@ -108,8 +114,10 @@ test('Laba Rugi downloads the range and book that are on screen', async ({ page 
   await expect.poll(() => reportQueries.at(-1)?.get('journal_mode')).toBe('both');
   await expect(page.getByTestId('report-download')).toBeEnabled();
 
-  download = page.waitForEvent('download');
   await page.getByTestId('report-download').click();
-  expect((await download).suggestedFilename()).toBe('laba-rugi-intern-fiskal.xlsx');
+  download = page.waitForEvent('download');
+  await page.getByTestId('download-format-pdf').click();
+  expect((await download).suggestedFilename()).toBe('laba-rugi-intern-fiskal.pdf');
   expect(exportQueries.at(-1)?.get('journal_mode')).toBe('both');
+  expect(exportQueries.at(-1)?.get('format')).toBe('pdf');
 });

@@ -12,6 +12,7 @@
   import { branding } from '$lib/stores/branding.svelte.js';
   import { MEMBER_MESSAGES } from '$lib/api/organization-onboarding.js';
   import ZeroValueStyler from '$lib/components/ui/ZeroValueStyler.svelte';
+  import OverflowTooltip from '$lib/components/ui/OverflowTooltip.svelte';
 
   let { children } = $props();
 
@@ -98,3 +99,4 @@
 
 <Toaster />
 <ZeroValueStyler />
+<OverflowTooltip />

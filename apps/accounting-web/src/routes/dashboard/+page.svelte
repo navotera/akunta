@@ -17,6 +17,9 @@
   import { installationOnboardingApi } from '$lib/api/installation-onboarding.js';
   import { formatRupiah } from '@akunta/ui';
   import { formatDate } from '$lib/utils/date.js';
+  import DownloadFormatModal, {
+    type DownloadFormat,
+  } from '$lib/components/reporting/DownloadFormatModal.svelte';
   import Spark from '$lib/components/dashboard/Spark.svelte';
   import Donut from '$lib/components/dashboard/Donut.svelte';
   import CashflowChart from '$lib/components/dashboard/CashflowChart.svelte';
@@ -44,8 +47,7 @@
   let filterYear = $state<number | null>(null);
   let filterMonth = $state<number | null>(null);
   let refreshing = $state(false);
-  let downloading = $state(false);
-  let downloadError = $state<string | null>(null);
+  let downloadOpen = $state(false);
   const monthNames = [
     'Januari',
     'Februari',
@@ -156,16 +158,8 @@
     }
   }
 
-  async function downloadSummary() {
-    downloading = true;
-    downloadError = null;
-    try {
-      await widgetsApi.downloadSummary(period.activeId, tenant.id, filter);
-    } catch (exception) {
-      downloadError = exception instanceof Error ? exception.message : String(exception);
-    } finally {
-      downloading = false;
-    }
+  function downloadSummary(format: DownloadFormat) {
+    return widgetsApi.downloadSummary(period.activeId, tenant.id, filter, format);
   }
 
   async function switchDashboardMode(mode: 'internal' | 'fiscal') {
@@ -352,8 +346,8 @@
       <button
         type="button"
         class="inline-flex h-10 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-wait disabled:opacity-60"
-        onclick={() => void downloadSummary()}
-        disabled={downloading || refreshing}
+        onclick={() => (downloadOpen = true)}
+        disabled={refreshing}
       >
         <svg
           class="h-4 w-4"
@@ -366,17 +360,16 @@
           aria-hidden="true"
           ><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg
         >
-        {downloading ? 'Menyiapkan…' : 'Download'}
+        Download
       </button>
     </div>
-    {#if downloadError}
-      <div
-        class="mb-4 rounded-md border border-danger bg-danger-light p-3 text-sm text-danger"
-        role="alert"
-      >
-        Gagal mengunduh summary: {downloadError}
-      </div>
-    {/if}
+    <DownloadFormatModal
+      open={downloadOpen}
+      title="Download Ringkasan Dashboard"
+      description="Pilih format file untuk ringkasan sesuai filter yang tampil."
+      onClose={() => (downloadOpen = false)}
+      onDownload={downloadSummary}
+    />
 
     <div
       class="transition-opacity {refreshing ? 'pointer-events-none opacity-50' : ''}"

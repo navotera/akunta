@@ -682,6 +682,21 @@ table .tabnum.ak-dim,
 .bg-sidebar-bg {
   background: var(--m-sidebar-gradient, var(--m-sidebar-bg));
 }
+.ak-sidebar-search {
+  border: 1px solid color-mix(in srgb, var(--m-sidebar-text) 18%, transparent);
+  background: color-mix(in srgb, var(--m-sidebar-text) 6%, transparent);
+  color: var(--m-sidebar-muted);
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+.ak-sidebar-search:hover {
+  border-color: color-mix(in srgb, var(--m-sidebar-text) 40%, transparent);
+  color: var(--m-sidebar-text);
+}
+.ak-sidebar-search kbd {
+  border: 1px solid color-mix(in srgb, var(--m-sidebar-text) 18%, transparent);
+}
 .ak-sidebar-brand,
 .ak-sidebar-brand:hover {
   background: transparent;
@@ -731,4 +746,9 @@ table .tabnum.ak-dim,
 .ak-settings-nav-item[aria-current='page']:hover {
   background: var(--m-primary-light) !important;
   color: var(--m-primary-active) !important;
+}
+
+/* Long selected options end in "…"; OverflowTooltip shows the full text on hover. */
+select {
+  text-overflow: ellipsis;
 }

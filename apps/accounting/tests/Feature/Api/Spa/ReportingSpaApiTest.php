@@ -167,6 +167,23 @@ it('downloads the income statement for the chosen range as xlsx', function () {
     expect(xlsxValueAfter(readXlsxResponse($empty)['Laba Rugi Intern'], 'Laba Bersih'))->toEqual(0);
 });
 
+it('downloads the income statement as pdf when format=pdf', function () {
+    $res = $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->get('/api/v1/spa/reports/income-statement/export?period_start=2026-04-01&period_end=2026-04-30&format=pdf');
+
+    $res->assertOk();
+    expect($res->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($res->headers->get('Content-Disposition'))->toContain('laba-rugi-internal-2026-04-01_2026-04-30.pdf')
+        ->and(substr((string) $res->getContent(), 0, 5))->toBe('%PDF-');
+
+    $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->getJson('/api/v1/spa/reports/income-statement/export?period_start=2026-04-01&period_end=2026-04-30&format=csv')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('format');
+});
+
 it('validates the range and permission for the income statement download', function () {
     $this->actingAs($this->user)
         ->withHeader('X-Tenant-Slug', $this->entity->id)
