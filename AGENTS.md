@@ -285,6 +285,9 @@ membuat komponen baru:
    sejenisnya) hanya boleh dibuat jika bits-ui tidak menyediakan primitifnya.
    Catat alasannya di penjelasan perubahan atau PR.
 
+Ikon memakai `@lucide/svelte`, dengan ikon halaman dari
+`src/lib/config/page-icons.ts`; jangan memakai glyph Unicode/emoji sebagai ikon.
+
 Jangan menulis `<select>` native atau modal manual (`role="dialog"`, backdrop
 `fixed inset-0`) di halaman; gunakan wrapper bersama. Jangan menambah library
 komponen UI lain tanpa keputusan eksplisit di `docs/decisions.md`.

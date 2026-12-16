@@ -2048,3 +2048,20 @@ organisasi Ecopa). Semua data v1 menjadi milik organisasi default Ecopa.
    dipakai: versi terbarunya mensyaratkan Tailwind 4 atau membawa tema sendiri.
 5. E2E memilih opsi lewat `tests/e2e/support/select.ts` (`chooseOption`), bukan
    `selectOption` native.
+
+## Locked 2026-12-16 — ikon memakai @lucide/svelte
+
+### Keputusan
+
+1. `@lucide/svelte` adalah satu-satunya set ikon di Accounting Web. Ikon
+   mewarisi `currentColor`, ukuran `h-4 w-4` untuk navigasi/tombol dan
+   `h-3.5 w-3.5` di samping teks kecil, serta selalu `aria-hidden="true"`;
+   label, `aria-label`, dan `title` tetap ada pada elemen pembungkus.
+2. Glyph Unicode/emoji tidak dipakai sebagai ikon (sebagian tampil sebagai
+   kotak kosong, misalnya lonceng notifikasi). Glyph tetap boleh sebagai teks:
+   panah di dalam kalimat atau data (`A → B`), petunjuk keyboard (`⌘K`, `↵`),
+   tanda minus/plus nominal, dan `—` untuk nilai kosong.
+3. Ikon halaman berasal dari `src/lib/config/page-icons.ts` (`PAGE_ICONS`,
+   `ECOSYSTEM_ICONS`), sehingga satu halaman memakai ikon yang sama di sidebar,
+   tab workspace, command palette, dan Panduan Pengguna. Konfigurasi menu
+   menyimpan komponen ikon (`LucideIcon`), bukan string glyph.

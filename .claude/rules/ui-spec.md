@@ -194,4 +194,5 @@ Keyboard:
 - Primitif UI interaktif memakai **bits-ui** (headless) dengan token Tailwind proyek.
 - Urutan wajib: wrapper di `src/lib/components/ui/` → primitif bits-ui → komponen buatan sendiri hanya jika bits-ui tidak menyediakannya (catat alasannya di PR).
 - Dilarang `<select>` native dan modal manual di halaman; pakai `Select.svelte`, `Combobox.svelte`, `Dialog.svelte`.
+- Ikon memakai **@lucide/svelte** (ikon halaman dari `src/lib/config/page-icons.ts`); glyph Unicode/emoji tidak dipakai sebagai ikon.
 - Detail aturan: `AGENTS.md` → "Komponen UI frontend: bits-ui lebih dulu".
