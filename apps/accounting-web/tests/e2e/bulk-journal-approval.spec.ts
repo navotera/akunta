@@ -309,7 +309,7 @@ test('opens a gallery with multiple images and a PDF from the journal list', asy
   await page.getByTestId(`journal-attachment-indicator-${IDS[1]}`).click();
   await expect(page).toHaveURL(/\/journals(?:\?|$)/);
   await expect(page.getByTestId('attachment-gallery')).toBeVisible();
-  await expect(page.getByTestId('attachment-gallery').getByRole('button')).toHaveCount(3);
+  await expect(page.getByTestId('attachment-gallery').getByRole('radio')).toHaveCount(3);
   await expect(page.getByTestId('saved-attachment-preview-image')).toHaveAttribute(
     'alt',
     'bukti.webp',
@@ -336,12 +336,12 @@ test('saves the icon-only journal attachment preference in Settings', async ({ p
   );
   await page.goto('/settings?section=appearance');
   await expect(page.getByTestId('journal-attachment-view-thumbnail')).toHaveAttribute(
-    'aria-pressed',
+    'aria-checked',
     'true',
   );
   await page.getByTestId('journal-attachment-view-icon').click();
   await expect(page.getByTestId('journal-attachment-view-icon')).toHaveAttribute(
-    'aria-pressed',
+    'aria-checked',
     'true',
   );
   await page.goto('/journals');

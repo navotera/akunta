@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import TableSearch from '$lib/components/datatable/TableSearch.svelte';
@@ -364,7 +365,7 @@
         <DateInput value={form.end_date ?? ''} onChange={(iso) => (form.end_date = iso || null)} />
       </label>
       <label class="col-span-2 flex items-center gap-2">
-        <input type="checkbox" bind:checked={form.auto_post} disabled={!can('journal.post')} />
+        <Checkbox bind:checked={form.auto_post} disabled={!can('journal.post')} />
         <span>Auto-post setelah jalankan</span>
       </label>
       {#if canSaveSchedule && !can('journal.post')}

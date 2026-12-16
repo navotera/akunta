@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Collapsible } from 'bits-ui';
   import Select from '$lib/components/ui/Select.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import { onDestroy, onMount, tick } from 'svelte';
   import { goto, replaceState } from '$app/navigation';
   import { page } from '$app/stores';
@@ -1215,23 +1216,24 @@
           <tr>
             {#if canBatchReplace || canApproveBatch}
               <th class="w-12 px-3 py-3 text-left"
-                ><input
-                  type="checkbox"
-                  class="accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                ><Checkbox
                   checked={canApproveBatch ? approvalPageSelected : allPageSelected}
+                  indeterminate={canApproveBatch
+                    ? !approvalPageSelected &&
+                      approvalPage.some((journal) => approvalIds.has(journal.id))
+                    : !allPageSelected &&
+                      selectablePage.some((journal) => selectedIds.has(journal.id))}
                   disabled={canApproveBatch
                     ? approvalPage.length === 0 || approvalSelecting || approvalBusy
                     : selectablePage.length === 0 || selectingAll}
-                  onchange={(event) =>
+                  onCheckedChange={(checked) =>
                     canApproveBatch
-                      ? approvalPage.forEach((journal) =>
-                          selectApproval(journal, event.currentTarget.checked),
-                        )
-                      : selectPage(event.currentTarget.checked)}
-                  aria-label={canApproveBatch
+                      ? approvalPage.forEach((journal) => selectApproval(journal, checked))
+                      : selectPage(checked)}
+                  ariaLabel={canApproveBatch
                     ? 'Pilih jurnal di halaman ini untuk approval'
                     : 'Pilih semua jurnal yang dapat diedit di halaman ini'}
-                  data-testid={canApproveBatch ? 'bulk-approval-select-page' : 'batch-select-page'}
+                  testId={canApproveBatch ? 'bulk-approval-select-page' : 'batch-select-page'}
                 /></th
               >
             {/if}
@@ -1296,9 +1298,7 @@
             >
               {#if canBatchReplace || canApproveBatch}
                 <td class="px-3 py-3">
-                  <input
-                    type="checkbox"
-                    class="accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  <Checkbox
                     checked={canApproveBatch ? approvalIds.has(j.id) : selectedIds.has(j.id)}
                     disabled={canApproveBatch
                       ? !approvalPage.some((item) => item.id === j.id) ||
@@ -1308,14 +1308,12 @@
                     title={canApproveBatch
                       ? 'Pilih jurnal untuk approval'
                       : selectionReason || 'Pilih jurnal untuk penggantian akun'}
-                    aria-label={`Pilih jurnal ${j.number}`}
+                    ariaLabel={`Pilih jurnal ${j.number}`}
                     aria-describedby={selectionReason ? `batch-reason-${j.id}` : undefined}
                     onclick={(event) => event.stopPropagation()}
-                    onchange={(event) =>
-                      canApproveBatch
-                        ? selectApproval(j, event.currentTarget.checked)
-                        : selectJournal(j, event.currentTarget.checked)}
-                    data-testid={canApproveBatch
+                    onCheckedChange={(checked) =>
+                      canApproveBatch ? selectApproval(j, checked) : selectJournal(j, checked)}
+                    testId={canApproveBatch
                       ? `bulk-approval-select-${j.id}`
                       : `batch-select-${j.id}`}
                   />

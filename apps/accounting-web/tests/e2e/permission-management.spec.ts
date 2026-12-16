@@ -289,7 +289,7 @@ test('sets the workspaces where a role group can be assigned', async ({ page }) 
   await page.getByTestId('select-role-operator').click();
   await page
     .getByRole('group', { name: 'Detail role' })
-    .getByRole('button', { name: 'Workspace' })
+    .getByRole('radio', { name: 'Workspace' })
     .click();
   const other = page.getByTestId(`role-workspace-operator-${OTHER_ENTITY}`);
   await expect(other).toBeChecked();
@@ -527,7 +527,7 @@ test('creates and renames a custom role, assigns multiple users, and prevents re
   await chooseOption(page.getByRole('combobox', { name: 'Izin awal dari' }), 'Operator');
   await page.getByRole('button', { name: 'Buat Role', exact: true }).click();
   await expect(page.getByTestId('select-role-workspace_assistant')).toHaveAttribute(
-    'aria-pressed',
+    'aria-checked',
     'true',
   );
   await page.getByRole('button', { name: 'Bagan Akun', exact: true }).click();
@@ -541,7 +541,7 @@ test('creates and renames a custom role, assigns multiple users, and prevents re
   await page.getByRole('searchbox', { name: 'Cari role', exact: true }).fill('support');
   await expect(page.getByTestId('select-role-operator')).toHaveCount(0);
   await page.getByRole('searchbox', { name: 'Cari role', exact: true }).clear();
-  await page.getByRole('button', { name: 'Anggota', exact: true }).click();
+  await page.getByRole('radio', { name: 'Anggota', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Tetapkan Accounting Support ke Andi' }).check();
   await page.getByRole('checkbox', { name: 'Tetapkan Accounting Support ke Budi' }).check();
   await page.getByRole('button', { name: 'Terapkan ke 2 user', exact: true }).click();
@@ -951,11 +951,11 @@ for (const reportPage of ['neraca-saldo', 'neraca', 'laba-rugi', 'buku-besar', '
     });
     await page.goto(`/laporan/${reportPage}`);
     const toggle = page.getByRole('group', { name: 'Pilih buku laporan', exact: true });
-    await expect(toggle.getByRole('button', { name: 'Fiskal', exact: true })).toHaveAttribute(
-      'aria-pressed',
+    await expect(toggle.getByRole('radio', { name: 'Fiskal', exact: true })).toHaveAttribute(
+      'aria-checked',
       'true',
     );
-    await expect(toggle.getByRole('button', { name: 'Intern', exact: true })).toBeDisabled();
+    await expect(toggle.getByRole('radio', { name: 'Intern', exact: true })).toBeDisabled();
     await expect.poll(() => modes.length).toBeGreaterThan(0);
     expect(modes.every((mode) => mode === 'fiscal')).toBe(true);
     await expect(page.getByTestId('access-denied-content')).toHaveCount(0);

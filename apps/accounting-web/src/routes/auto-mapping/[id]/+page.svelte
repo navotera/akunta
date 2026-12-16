@@ -1,6 +1,10 @@
 <script lang="ts">
   import { Collapsible } from 'bits-ui';
   import Select from '$lib/components/ui/Select.svelte';
+  import SegmentedControl, {
+    type SegmentedOption,
+  } from '$lib/components/ui/SegmentedControl.svelte';
+  import Switch from '$lib/components/ui/Switch.svelte';
   import { can } from '$lib/stores/permissions.svelte.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -17,6 +21,19 @@
   import { tenant } from '$lib/stores/tenant.svelte.js';
   import { formatDate, formatDateTime, getTodayIso } from '$lib/utils/date.js';
   import { formatRupiah } from '@akunta/ui';
+
+  const JOURNAL_MODE_OPTIONS: SegmentedOption<'internal' | 'fiscal'>[] = [
+    { value: 'internal', label: 'Intern' },
+    { value: 'fiscal', label: 'Fiskal' },
+  ];
+  const journalModeItemClass = (mode: 'internal' | 'fiscal', active: boolean) =>
+    `rounded-sm px-2 py-1 text-xs font-semibold transition-colors ${
+      active
+        ? mode === 'internal'
+          ? 'bg-primary text-white shadow-sm'
+          : 'bg-[#f6c000] text-white shadow-sm'
+        : 'text-text-muted hover:text-text-default'
+    }`;
 
   let raw = $state<AutoMappingRaw | null>(null);
   let variants = $state<AutoMappingRule[]>([]);
@@ -802,38 +819,21 @@
                   </p>
                 </div>
                 <div class="flex shrink-0 items-center gap-1.5">
-                  <div
+                  <SegmentedControl
+                    value={mapping.journal_mode ?? ''}
+                    options={JOURNAL_MODE_OPTIONS}
+                    onValueChange={(mode) => (mapping.journal_mode = mode)}
                     class="order-2 inline-flex rounded-md border border-border-default bg-[#f5f6f8] p-0.5"
-                  >
-                    <button
-                      type="button"
-                      class="rounded-sm px-2 py-1 text-xs font-semibold transition-colors {mapping.journal_mode ===
-                      'internal'
-                        ? 'bg-primary text-white shadow-sm'
-                        : 'text-text-muted hover:text-text-default'}"
-                      onclick={() => (mapping.journal_mode = 'internal')}
-                      aria-pressed={mapping.journal_mode === 'internal'}>Intern</button
-                    >
-                    <button
-                      type="button"
-                      class="rounded-sm px-2 py-1 text-xs font-semibold transition-colors {mapping.journal_mode ===
-                      'fiscal'
-                        ? 'bg-[#f6c000] text-white shadow-sm'
-                        : 'text-text-muted hover:text-text-default'}"
-                      onclick={() => (mapping.journal_mode = 'fiscal')}
-                      aria-pressed={mapping.journal_mode === 'fiscal'}>Fiskal</button
-                    >
-                  </div>
-                  <button
-                    type="button"
+                    itemClass={journalModeItemClass}
+                  />
+                  <Switch
                     class="order-1 inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-primary bg-primary-light px-3 text-sm font-semibold text-primary"
-                    onclick={() => {
+                    checked={true}
+                    onCheckedChange={() => {
                       previewOpen = false;
                       message = null;
                     }}
-                    role="switch"
-                    aria-checked="true"
-                    aria-label="Kembali ke form mapping"
+                    ariaLabel="Kembali ke form mapping"
                   >
                     <span>Preview</span>
                     <span class="relative inline-flex h-5 w-9 items-center rounded-full bg-primary">
@@ -841,7 +841,7 @@
                         class="absolute left-0.5 h-4 w-4 translate-x-4 rounded-full bg-white shadow-sm"
                       ></span>
                     </span>
-                  </button>
+                  </Switch>
                 </div>
               </div>
               <div class="grid gap-4 border-b border-border-soft p-5 md:grid-cols-2">
@@ -991,32 +991,17 @@
                   </p>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <div
+                  <SegmentedControl
+                    value={mapping.journal_mode ?? ''}
+                    options={JOURNAL_MODE_OPTIONS}
+                    onValueChange={(mode) => (mapping.journal_mode = mode)}
                     class="order-2 inline-flex rounded-md border border-border-default bg-[#f5f6f8] p-0.5"
-                  >
-                    <button
-                      type="button"
-                      class="rounded-sm px-2 py-1 text-xs font-semibold transition-colors {mapping.journal_mode ===
-                      'internal'
-                        ? 'bg-primary text-white shadow-sm'
-                        : 'text-text-muted hover:text-text-default'}"
-                      onclick={() => (mapping.journal_mode = 'internal')}
-                      aria-pressed={mapping.journal_mode === 'internal'}>Intern</button
-                    >
-                    <button
-                      type="button"
-                      class="rounded-sm px-2 py-1 text-xs font-semibold transition-colors {mapping.journal_mode ===
-                      'fiscal'
-                        ? 'bg-[#f6c000] text-white shadow-sm'
-                        : 'text-text-muted hover:text-text-default'}"
-                      onclick={() => (mapping.journal_mode = 'fiscal')}
-                      aria-pressed={mapping.journal_mode === 'fiscal'}>Fiskal</button
-                    >
-                  </div>
-                  <button
-                    type="button"
+                    itemClass={journalModeItemClass}
+                  />
+                  <Switch
                     class="order-1 inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-white px-3 text-sm font-semibold text-gray-600 hover:border-primary hover:text-primary"
-                    onclick={() => {
+                    checked={previewOpen}
+                    onCheckedChange={() => {
                       previewOpen = !previewOpen;
                       messageType = canSave ? 'success' : 'warning';
                       message = previewOpen
@@ -1025,9 +1010,7 @@
                           : 'Preview jurnal akan tampil setelah mapping lengkap.'
                         : null;
                     }}
-                    role="switch"
-                    aria-checked={previewOpen}
-                    aria-label="Aktifkan preview jurnal"
+                    ariaLabel="Aktifkan preview jurnal"
                   >
                     <span>Preview</span>
                     <span
@@ -1041,7 +1024,7 @@
                           : 'translate-x-0'}"
                       ></span>
                     </span>
-                  </button>
+                  </Switch>
                 </div>
               </div>
               <div
@@ -1092,14 +1075,12 @@
                         ? 'Tanggal hari ini (otomatis)'
                         : mapping.date_field || 'Drop field tanggal di sini'}
                     </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={useTodayDate}
+                    <Switch
+                      checked={useTodayDate}
                       class="inline-flex shrink-0 items-center gap-2 text-xs font-semibold {useTodayDate
                         ? 'text-primary'
                         : 'text-text-muted'}"
-                      onclick={() => toggleTodayDate(!useTodayDate)}
+                      onCheckedChange={() => toggleTodayDate(!useTodayDate)}
                     >
                       <span
                         class="relative h-5 w-9 rounded-full transition-colors {useTodayDate
@@ -1112,7 +1093,7 @@
                         ></span>
                       </span>
                       Hari ini
-                    </button>
+                    </Switch>
                   </div>
                   {#if dateDropError}
                     <div class="mt-1 text-xs font-medium text-[#a16a00]">{dateDropError}</div>

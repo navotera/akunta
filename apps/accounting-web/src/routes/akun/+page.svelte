@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
+  import Switch from '$lib/components/ui/Switch.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import {
@@ -1192,16 +1193,13 @@
         </div>
         <div class="grid content-start gap-2">
           <div class="flex items-center gap-2 rounded-md border border-border-soft bg-page-bg p-3">
-            <button
-              type="button"
-              class="ak-toggle ak-toggle--primary"
-              class:ak-toggle--on={form.is_active}
-              role="switch"
-              aria-checked={form.is_active}
-              aria-label="Aktif"
+            <Switch
+              class="ak-toggle ak-toggle--primary {form.is_active ? 'ak-toggle--on' : ''}"
+              checked={form.is_active === true}
+              ariaLabel="Aktif"
               disabled={editingIsSystem || !canActivate}
-              onclick={() => (form.is_active = !form.is_active)}
-            ></button>
+              onCheckedChange={(checked) => (form.is_active = checked)}
+            />
             <span>
               <span class="block font-medium">Aktif</span>
               <span class="block text-xs text-text-muted">Tersedia untuk transaksi baru</span>
@@ -1212,16 +1210,13 @@
               ? 'cursor-not-allowed opacity-60'
               : ''}"
           >
-            <button
-              type="button"
-              class="ak-toggle ak-toggle--primary"
-              class:ak-toggle--on={form.is_postable}
-              role="switch"
-              aria-checked={form.is_postable}
-              aria-label="Postable"
+            <Switch
+              class="ak-toggle ak-toggle--primary {form.is_postable ? 'ak-toggle--on' : ''}"
+              checked={form.is_postable === true}
+              ariaLabel="Postable"
               disabled={editingIsSystem || editingHasChildren || !canEditStructure}
-              onclick={() => (form.is_postable = !form.is_postable)}
-            ></button>
+              onCheckedChange={(checked) => (form.is_postable = checked)}
+            />
             <span>
               <span class="block font-medium">Postable</span>
               <span class="block text-xs text-text-muted"

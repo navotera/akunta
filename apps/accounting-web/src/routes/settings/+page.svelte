@@ -2,6 +2,9 @@
   import { Popover, Tabs } from 'bits-ui';
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
+  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+  import Switch from '$lib/components/ui/Switch.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import TableSearch from '$lib/components/datatable/TableSearch.svelte';
@@ -1202,30 +1205,26 @@
               Pilih gambar kecil atau ikon lampiran. Klik keduanya untuk membuka preview dan galeri.
             </p>
           </div>
-          <div
+          <SegmentedControl
+            value={journalAttachmentView.value}
+            options={[
+              {
+                value: 'thumbnail',
+                label: 'Thumbnail',
+                testId: 'journal-attachment-view-thumbnail',
+              },
+              { value: 'icon', label: 'Ikon saja', testId: 'journal-attachment-view-icon' },
+            ]}
+            onValueChange={(view) => journalAttachmentView.set(view)}
+            ariaLabel="Tampilan lampiran daftar jurnal"
             class="inline-flex rounded-md border border-border-default p-1"
-            role="group"
-            aria-label="Tampilan lampiran daftar jurnal"
-          >
-            <button
-              type="button"
-              class="rounded px-3 py-1.5 text-sm {journalAttachmentView.value === 'thumbnail'
-                ? 'bg-primary-light font-semibold text-primary'
-                : 'text-text-muted hover:text-text-default'}"
-              aria-pressed={journalAttachmentView.value === 'thumbnail'}
-              onclick={() => journalAttachmentView.set('thumbnail')}
-              data-testid="journal-attachment-view-thumbnail">Thumbnail</button
-            >
-            <button
-              type="button"
-              class="rounded px-3 py-1.5 text-sm {journalAttachmentView.value === 'icon'
-                ? 'bg-primary-light font-semibold text-primary'
-                : 'text-text-muted hover:text-text-default'}"
-              aria-pressed={journalAttachmentView.value === 'icon'}
-              onclick={() => journalAttachmentView.set('icon')}
-              data-testid="journal-attachment-view-icon">Ikon saja</button
-            >
-          </div>
+            itemClass={(_, active) =>
+              `rounded px-3 py-1.5 text-sm ${
+                active
+                  ? 'bg-primary-light font-semibold text-primary'
+                  : 'text-text-muted hover:text-text-default'
+              }`}
+          />
         </div>
       {:else if activeSection === 'workspace'}
         <div class="flex items-start justify-between gap-4">
@@ -1490,15 +1489,13 @@
                     {/if}
                   </div>
                 {:else if isAdmin}
-                  <button
-                    type="button"
+                  <Switch
                     class="relative h-6 w-11 shrink-0 overflow-hidden rounded-full transition-colors {workspaceItem.is_active
                       ? 'bg-paid'
                       : 'bg-border-default'} disabled:cursor-wait disabled:opacity-60"
-                    role="switch"
-                    aria-checked={workspaceItem.is_active}
-                    aria-label={`${workspaceItem.is_active ? 'Nonaktifkan' : 'Aktifkan'} workspace ${workspaceItem.name}`}
-                    onclick={() => {
+                    checked={workspaceItem.is_active}
+                    ariaLabel={`${workspaceItem.is_active ? 'Nonaktifkan' : 'Aktifkan'} workspace ${workspaceItem.name}`}
+                    onCheckedChange={() => {
                       const record = workspaceRecords.find((item) => item.id === workspaceItem.id);
                       if (record) void toggleWorkspaceActive(record);
                     }}
@@ -1510,7 +1507,7 @@
                         ? 'translate-x-5'
                         : 'translate-x-0'}"
                     ></span>
-                  </button>
+                  </Switch>
                 {/if}
               </div>
             {/each}
@@ -1678,7 +1675,7 @@
                 ></textarea>
               </label>
               <label class="mt-4 flex items-center gap-2 text-sm">
-                <input type="checkbox" bind:checked={workspaceActive} />
+                <Checkbox bind:checked={workspaceActive} />
                 Workspace aktif
               </label>
               {#if workspaceError}<p class="mt-3 text-xs text-danger">{workspaceError}</p>{/if}
@@ -2169,7 +2166,7 @@
               ></textarea>
             </label>
             <label class="flex items-center gap-2 text-sm">
-              <input type="checkbox" bind:checked={workspaceActive} />
+              <Checkbox bind:checked={workspaceActive} />
               Workspace aktif
             </label>
             {#if workspaceError}<p class="text-xs text-danger" role="alert">
@@ -2624,39 +2621,34 @@
           <p class="mt-5 text-sm text-text-muted">Memuat user dan role…</p>
         {:else}
           <div class="mt-6">
-            <div
+            <SegmentedControl
+              value={userManagementTab}
+              options={[
+                { value: 'assigned', label: 'Assigned User', id: 'assigned-users-tab' },
+                { value: 'available', label: 'Available User', id: 'available-users-tab' },
+              ]}
+              onValueChange={(tab) => {
+                userManagementTab = tab;
+                if (tab === 'assigned') closeUserAssignmentForm();
+              }}
+              ariaLabel="Manajemen user workspace"
               class="flex items-end gap-1 overflow-x-auto border-b border-border-default"
-              role="group"
-              aria-label="Manajemen user workspace"
+              itemClass={(_, active) =>
+                `inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${active ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:border-border-default hover:text-text-default'}`}
             >
-              <button
-                id="assigned-users-tab"
-                type="button"
-                aria-pressed={userManagementTab === 'assigned'}
-                class={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${userManagementTab === 'assigned' ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:border-border-default hover:text-text-default'}`}
-                onclick={() => {
-                  userManagementTab = 'assigned';
-                  closeUserAssignmentForm();
-                }}
-              >
-                Assigned User
-                <span class="ak-pill bg-primary-light text-primary">
-                  {roleManagement?.users.length ?? 0}
-                </span>
-              </button>
-              <button
-                id="available-users-tab"
-                type="button"
-                aria-pressed={userManagementTab === 'available'}
-                class={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${userManagementTab === 'available' ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:border-border-default hover:text-text-default'}`}
-                onclick={() => (userManagementTab = 'available')}
-              >
-                Available User
-                <span class="ak-pill bg-page-bg text-text-muted">
-                  {roleManagement?.unassigned_users.length ?? 0}
-                </span>
-              </button>
-            </div>
+              {#snippet item(option)}
+                {option.label}
+                {#if option.value === 'assigned'}
+                  <span class="ak-pill bg-primary-light text-primary">
+                    {roleManagement?.users.length ?? 0}
+                  </span>
+                {:else}
+                  <span class="ak-pill bg-page-bg text-text-muted">
+                    {roleManagement?.unassigned_users.length ?? 0}
+                  </span>
+                {/if}
+              {/snippet}
+            </SegmentedControl>
 
             {#if userManagementTab === 'assigned'}
               <section id="assigned-users-panel" class="mt-4" aria-labelledby="assigned-users-tab">
