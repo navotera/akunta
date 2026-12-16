@@ -238,7 +238,7 @@
       {/if}
     </div>
   {:else if pulse}
-    <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold">Dashboard</h1>
         <p class="text-sm text-text-muted">
@@ -247,60 +247,92 @@
           )}
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <select
-          class="rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-sm"
-          aria-label="Tahun"
-          data-testid="dashboard-year"
-          bind:value={filterYear}
-          onchange={() => void applyFilter()}
-          disabled={refreshing}
+      {#if hasFiscalBook}
+        <div class="inline-flex rounded-md border border-border-default bg-card-bg p-1">
+          <button
+            type="button"
+            class="rounded px-4 py-1.5 text-sm font-semibold {dashboardMode === 'internal'
+              ? 'bg-primary text-white'
+              : 'text-text-muted hover:text-text-default'}"
+            onclick={() => void switchDashboardMode('internal')}>Intern</button
+          >
+          <button
+            type="button"
+            class="rounded px-4 py-1.5 text-sm font-semibold {dashboardMode === 'fiscal'
+              ? 'bg-warning text-white'
+              : 'text-text-muted hover:text-text-default'}"
+            onclick={() => void switchDashboardMode('fiscal')}>Fiskal</button
+          >
+        </div>
+      {/if}
+    </header>
+
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <div
+          class="inline-flex items-center rounded-md border border-border-default bg-card-bg p-1 text-sm"
         >
-          {#each pulse.available_years as year (year)}
-            <option value={year}>{year}</option>
-          {/each}
-        </select>
-        <select
-          class="rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-sm"
-          aria-label="Bulan"
-          data-testid="dashboard-month"
-          bind:value={filterMonth}
-          onchange={() => void applyFilter()}
-          disabled={refreshing}
-        >
-          <option value={null}>Satu tahun</option>
-          {#each monthNames as name, index (name)}
-            <option value={index + 1}>{name}</option>
-          {/each}
-        </select>
-        <button
-          type="button"
-          class="rounded-md border border-border-default bg-card-bg px-3 py-1.5 text-sm font-semibold hover:bg-page-bg disabled:opacity-60"
-          onclick={() => void downloadSummary()}
-          disabled={downloading || refreshing}
-        >
-          {downloading ? 'Menyiapkan…' : 'Download Summary'}
-        </button>
-        {#if hasFiscalBook}
-          <div class="inline-flex rounded-md border border-border-default bg-card-bg p-1">
-            <button
-              type="button"
-              class="rounded px-4 py-1.5 text-sm font-semibold {dashboardMode === 'internal'
-                ? 'bg-primary text-white'
-                : 'text-text-muted hover:text-text-default'}"
-              onclick={() => void switchDashboardMode('internal')}>Intern</button
-            >
-            <button
-              type="button"
-              class="rounded px-4 py-1.5 text-sm font-semibold {dashboardMode === 'fiscal'
-                ? 'bg-warning text-white'
-                : 'text-text-muted hover:text-text-default'}"
-              onclick={() => void switchDashboardMode('fiscal')}>Fiskal</button
-            >
-          </div>
+          <span class="px-2 text-xs font-medium text-text-muted">Periode</span>
+          <select
+            class="cursor-pointer rounded bg-transparent px-2 py-1.5 font-semibold hover:bg-page-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait"
+            aria-label="Tahun"
+            data-testid="dashboard-year"
+            bind:value={filterYear}
+            onchange={() => void applyFilter()}
+            disabled={refreshing}
+          >
+            {#each pulse.available_years as year (year)}
+              <option value={year}>{year}</option>
+            {/each}
+          </select>
+          <span class="mx-1 h-5 w-px bg-border-default" aria-hidden="true"></span>
+          <select
+            class="cursor-pointer rounded bg-transparent px-2 py-1.5 font-semibold hover:bg-page-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait"
+            aria-label="Bulan"
+            data-testid="dashboard-month"
+            bind:value={filterMonth}
+            onchange={() => void applyFilter()}
+            disabled={refreshing}
+          >
+            <option value={null}>Satu tahun</option>
+            {#each monthNames as name, index (name)}
+              <option value={index + 1}>{name}</option>
+            {/each}
+          </select>
+        </div>
+        {#if refreshing}
+          <span
+            class="inline-flex items-center gap-2 text-xs text-text-muted"
+            role="status"
+            data-testid="dashboard-refreshing"
+          >
+            <span
+              class="h-4 w-4 animate-spin rounded-full border-2 border-border-default border-t-primary"
+            ></span>
+            Memuat data…
+          </span>
         {/if}
       </div>
-    </header>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 py-2.5 text-sm font-semibold hover:bg-page-bg disabled:cursor-wait disabled:opacity-60"
+        onclick={() => void downloadSummary()}
+        disabled={downloading || refreshing}
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          ><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg
+        >
+        {downloading ? 'Menyiapkan…' : 'Download Summary'}
+      </button>
+    </div>
     {#if downloadError}
       <div
         class="mb-4 rounded-md border border-danger bg-danger-light p-3 text-sm text-danger"
@@ -310,306 +342,316 @@
       </div>
     {/if}
 
-    {#if dashboardMode === 'fiscal'}
-      {#if fiscalLoading}
-        <div class="text-text-muted">Menganalisis buku Fiskal…</div>
-      {:else if fiscalError}
-        <div class="rounded-md border border-danger bg-danger-light p-3 text-sm text-danger">
-          {fiscalError}
-        </div>
-      {:else if fiscalReport}
-        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {#each [{ label: 'Laba Buku Fiskal', value: Number(fiscalReport.book_net_income) }, { label: 'Koreksi Positif', value: Number(fiscalReport.positive_adjustments) }, { label: 'Koreksi Negatif', value: Number(fiscalReport.negative_adjustments) }, { label: 'Estimasi Penghasilan Kena Pajak', value: estimatedTaxableIncome }] as item (item.label)}
+    <div
+      class="transition-opacity {refreshing ? 'pointer-events-none opacity-50' : ''}"
+      aria-busy={refreshing}
+    >
+      {#if dashboardMode === 'fiscal'}
+        {#if fiscalLoading}
+          <div class="text-text-muted">Menganalisis buku Fiskal…</div>
+        {:else if fiscalError}
+          <div class="rounded-md border border-danger bg-danger-light p-3 text-sm text-danger">
+            {fiscalError}
+          </div>
+        {:else if fiscalReport}
+          <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {#each [{ label: 'Laba Buku Fiskal', value: Number(fiscalReport.book_net_income) }, { label: 'Koreksi Positif', value: Number(fiscalReport.positive_adjustments) }, { label: 'Koreksi Negatif', value: Number(fiscalReport.negative_adjustments) }, { label: 'Estimasi Penghasilan Kena Pajak', value: estimatedTaxableIncome }] as item (item.label)}
+              <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
+                <div class="text-xs font-medium text-text-muted">{item.label}</div>
+                <div class="mt-2 text-xl font-bold tabnum">{formatRupiah(item.value)}</div>
+              </article>
+            {/each}
+          </section>
+
+          <section class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1.45fr]">
+            <article class="rounded-lg border border-warning/30 bg-card-bg p-5 shadow-xs">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div class="text-xs font-semibold uppercase tracking-wider text-warning">
+                    Potensi PPh terutang
+                  </div>
+                  <div class="mt-2 text-3xl font-bold tabnum">
+                    {formatRupiah(estimatedIncomeTax)}
+                  </div>
+                </div>
+                <label class="text-xs text-text-muted">
+                  Tarif simulasi
+                  <span class="mt-1 flex items-center gap-1">
+                    <input
+                      class="w-20 rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-right text-sm"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                      value={taxRate}
+                      onchange={updateTaxRate}
+                    />
+                    <span>%</span>
+                  </span>
+                </label>
+              </div>
+              <p class="mt-4 text-xs leading-5 text-text-muted">
+                Simulasi periode aktif. Kredit pajak, kompensasi rugi, fasilitas tarif, dan pajak
+                final belum diperhitungkan.
+              </p>
+              <a
+                href="/fiskal/koreksi"
+                class="mt-4 inline-flex rounded-md bg-warning px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
+                >Buka Koreksi &amp; Provisi Pajak</a
+              >
+            </article>
+
+            <article
+              class="overflow-hidden rounded-lg border border-border-default bg-card-bg shadow-xs"
+            >
+              <header class="border-b border-border-soft px-4 py-3">
+                <h2 class="text-sm font-bold">Dampak Koreksi Fiskal</h2>
+                <p class="text-xs text-text-muted">{pulse.range.label}</p>
+              </header>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
+                    <tr
+                      ><th class="px-4 py-2 text-left">Akun</th><th class="px-4 py-2 text-right"
+                        >Buku</th
+                      ><th class="px-4 py-2 text-right">Koreksi +</th><th
+                        class="px-4 py-2 text-right">Koreksi −</th
+                      ><th class="px-4 py-2 text-right">Final</th></tr
+                    >
+                  </thead>
+                  <tbody>
+                    {#each fiscalReport.rows
+                      .filter((row) => Number(row.positive_adjustment) || Number(row.negative_adjustment))
+                      .slice(0, 8) as row (row.account_id)}
+                      <tr class="border-t border-border-soft">
+                        <td class="px-4 py-3"
+                          ><div class="font-mono text-xs">{row.code}</div>
+                          <div class="text-xs text-text-muted">{row.name}</div></td
+                        >
+                        <td class="px-4 py-3 text-right text-xs">{formatRupiah(row.book_amount)}</td
+                        >
+                        <td class="px-4 py-3 text-right text-xs text-warning"
+                          >{formatRupiah(row.positive_adjustment)}</td
+                        >
+                        <td class="px-4 py-3 text-right text-xs text-paid"
+                          >{formatRupiah(row.negative_adjustment)}</td
+                        >
+                        <td class="px-4 py-3 text-right text-xs font-semibold"
+                          >{formatRupiah(row.final_amount)}</td
+                        >
+                      </tr>
+                    {:else}
+                      <tr
+                        ><td colspan="5" class="px-4 py-10 text-center text-text-muted"
+                          >Belum ada koreksi Fiskal approved pada periode aktif.</td
+                        ></tr
+                      >
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+        {/if}
+      {:else}
+        <section class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {#each [{ label: 'Saldo Kas & Bank', current: pulse.cash_balance.current, previous: pulse.cash_balance.previous, hint: `${pulse.cash_balance.account_count} akun` }, { label: 'Pendapatan', current: pulse.revenue.current, previous: pulse.revenue.previous, hint: `vs ${pulse.previous_range?.label ?? 'periode sebelumnya'}` }, { label: 'Beban', current: pulse.expenses.current, previous: pulse.expenses.previous, hint: `vs ${pulse.previous_range?.label ?? 'periode sebelumnya'}` }, { label: 'Laba Bersih', current: pulse.net_income.current, previous: pulse.net_income.previous, hint: pulse.period_label }] as kpi (kpi.label)}
+            {@const delta = pctDelta(kpi.current, kpi.previous)}
             <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
-              <div class="text-xs font-medium text-text-muted">{item.label}</div>
-              <div class="mt-2 text-xl font-bold tabnum">{formatRupiah(item.value)}</div>
+              <div class="mb-2 flex items-start justify-between">
+                <span class="text-[0.7rem] font-medium text-text-muted">{kpi.label}</span>
+                <span
+                  class="text-[0.7rem] font-medium {delta?.positive === false
+                    ? 'text-danger'
+                    : 'text-paid'}">{delta?.value ?? '—'}</span
+                >
+              </div>
+              <div class="flex items-end justify-between gap-2">
+                <div>
+                  <div class="text-[1.4rem] font-bold tabnum leading-none">
+                    <span class="mr-1 text-xs font-medium text-text-muted">Rp</span>{compact(
+                      kpi.current,
+                    )}
+                  </div>
+                  <div class="mt-1 text-[0.65rem] text-text-muted">{kpi.hint}</div>
+                </div>
+                <Spark data={trendIncome.length ? trendIncome : [0]} />
+              </div>
             </article>
           {/each}
         </section>
 
-        <section class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1.45fr]">
-          <article class="rounded-lg border border-warning/30 bg-card-bg p-5 shadow-xs">
-            <div class="flex flex-wrap items-start justify-between gap-3">
+        <section class="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-[1.65fr_1fr]">
+          <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
+            <div class="mb-3 flex items-baseline justify-between">
               <div>
-                <div class="text-xs font-semibold uppercase tracking-wider text-warning">
-                  Potensi PPh terutang
-                </div>
-                <div class="mt-2 text-3xl font-bold tabnum">{formatRupiah(estimatedIncomeTax)}</div>
+                <h2 class="text-sm font-bold">Tren Pendapatan &amp; Beban</h2>
+                <p class="text-[0.7rem] text-text-muted">
+                  Jurnal Intern posted · {pulse.range.label}
+                </p>
               </div>
-              <label class="text-xs text-text-muted">
-                Tarif simulasi
-                <span class="mt-1 flex items-center gap-1">
-                  <input
-                    class="w-20 rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-right text-sm"
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.1"
-                    value={taxRate}
-                    onchange={updateTaxRate}
-                  />
-                  <span>%</span>
-                </span>
-              </label>
             </div>
-            <p class="mt-4 text-xs leading-5 text-text-muted">
-              Simulasi periode aktif. Kredit pajak, kompensasi rugi, fasilitas tarif, dan pajak
-              final belum diperhitungkan.
-            </p>
-            <a
-              href="/fiskal/koreksi"
-              class="mt-4 inline-flex rounded-md bg-warning px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
-              >Buka Koreksi &amp; Provisi Pajak</a
-            >
+            <CashflowChart income={trendIncome} expense={trendExpense} labels={trendLabels} />
           </article>
 
+          <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
+            <h2 class="mb-3 text-sm font-bold">Komposisi Pendapatan</h2>
+            {#if pulse.revenue_composition.length}
+              <div class="flex items-center gap-4">
+                <div class="relative shrink-0">
+                  <Donut data={donutSlices} size={140} />
+                  <div class="absolute inset-0 grid place-items-center text-center">
+                    <div>
+                      <div class="text-[0.65rem] text-text-muted">Total</div>
+                      <div class="text-sm font-semibold">Rp {compact(revenueTotal)}</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="min-w-0 flex-1 space-y-2">
+                  {#each pulse.revenue_composition as item, index (item.account_id)}
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="h-2 w-2 shrink-0 rounded-sm"
+                        style={`background:${colors[index % colors.length]}`}
+                      ></span>
+                      <div class="min-w-0 flex-1">
+                        <div class="truncate text-xs font-medium">{item.label}</div>
+                        <div class="text-[0.65rem] text-text-muted">{item.code}</div>
+                      </div>
+                      <div class="text-right text-xs font-semibold">Rp {compact(item.amount)}</div>
+                    </div>
+                  {/each}
+                </div>
+              </div>
+            {:else}
+              <div class="py-12 text-center text-sm text-text-muted">
+                Belum ada pendapatan posted pada periode aktif.
+              </div>
+            {/if}
+          </article>
+        </section>
+
+        <section class="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-[1.4fr_1fr]">
           <article
             class="overflow-hidden rounded-lg border border-border-default bg-card-bg shadow-xs"
           >
             <header class="border-b border-border-soft px-4 py-3">
-              <h2 class="text-sm font-bold">Dampak Koreksi Fiskal</h2>
-              <p class="text-xs text-text-muted">{pulse.range.label}</p>
+              <h2 class="text-sm font-bold">Saldo Aset &amp; Liabilitas Terbesar</h2>
+              <p class="text-xs text-text-muted">
+                Saldo buku Intern sampai akhir {pulse.range.label}
+              </p>
             </header>
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
-                  <tr
-                    ><th class="px-4 py-2 text-left">Akun</th><th class="px-4 py-2 text-right"
-                      >Buku</th
-                    ><th class="px-4 py-2 text-right">Koreksi +</th><th class="px-4 py-2 text-right"
-                      >Koreksi −</th
-                    ><th class="px-4 py-2 text-right">Final</th></tr
+            <table class="w-full text-sm">
+              <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted"
+                ><tr
+                  ><th class="px-4 py-2 text-left">Akun</th><th class="px-4 py-2 text-left"
+                    >Kelompok</th
+                  ><th class="px-4 py-2 text-right">Saldo</th></tr
+                ></thead
+              >
+              <tbody>
+                {#each pulse.balance_accounts as account (account.account_id)}
+                  <tr class="border-t border-border-soft"
+                    ><td class="px-4 py-2.5"
+                      ><span class="mr-2 font-mono text-xs text-text-muted">{account.code}</span
+                      >{account.label}</td
+                    ><td class="px-4 py-2.5 text-xs capitalize text-text-muted"
+                      >{account.type === 'asset' ? 'Aset' : 'Liabilitas'}</td
+                    ><td class="px-4 py-2.5 text-right font-mono text-xs"
+                      >{formatRupiah(account.amount)}</td
+                    ></tr
                   >
-                </thead>
-                <tbody>
-                  {#each fiscalReport.rows
-                    .filter((row) => Number(row.positive_adjustment) || Number(row.negative_adjustment))
-                    .slice(0, 8) as row (row.account_id)}
-                    <tr class="border-t border-border-soft">
-                      <td class="px-4 py-3"
-                        ><div class="font-mono text-xs">{row.code}</div>
-                        <div class="text-xs text-text-muted">{row.name}</div></td
-                      >
-                      <td class="px-4 py-3 text-right text-xs">{formatRupiah(row.book_amount)}</td>
-                      <td class="px-4 py-3 text-right text-xs text-warning"
-                        >{formatRupiah(row.positive_adjustment)}</td
-                      >
-                      <td class="px-4 py-3 text-right text-xs text-paid"
-                        >{formatRupiah(row.negative_adjustment)}</td
-                      >
-                      <td class="px-4 py-3 text-right text-xs font-semibold"
-                        >{formatRupiah(row.final_amount)}</td
-                      >
-                    </tr>
-                  {:else}
-                    <tr
-                      ><td colspan="5" class="px-4 py-10 text-center text-text-muted"
-                        >Belum ada koreksi Fiskal approved pada periode aktif.</td
-                      ></tr
-                    >
-                  {/each}
-                </tbody>
-              </table>
+                {:else}
+                  <tr
+                    ><td colspan="3" class="px-4 py-10 text-center text-text-muted"
+                      >Belum ada saldo posted.</td
+                    ></tr
+                  >
+                {/each}
+              </tbody>
+            </table>
+          </article>
+
+          <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="text-sm font-bold">Perlu Review</h2>
+              <span class="ak-pill bg-warning-light text-warning"
+                >{pulse.journals.submitted_count}</span
+              >
+            </div>
+            <div class="space-y-2">
+              {#each pulse.pending_journals as journal (journal.id)}
+                <button
+                  class="flex w-full items-center gap-3 rounded-md border border-border-default p-3 text-left hover:bg-page-bg"
+                  onclick={() => goto(`/journals/${journal.id}`)}
+                >
+                  <div class="min-w-0 flex-1">
+                    <div class="truncate text-xs font-semibold">{journal.number}</div>
+                    <div class="truncate text-[0.65rem] text-text-muted">
+                      {journal.memo ?? 'Tanpa keterangan'} · {formatDate(journal.date)}
+                    </div>
+                  </div>
+                  <span class="text-xs font-semibold">{formatRupiah(journal.total)}</span>
+                </button>
+              {:else}
+                <div class="py-10 text-center text-sm text-text-muted">
+                  Tidak ada jurnal menunggu review.
+                </div>
+              {/each}
             </div>
           </article>
         </section>
-      {/if}
-    {:else}
-      <section class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {#each [{ label: 'Saldo Kas & Bank', current: pulse.cash_balance.current, previous: pulse.cash_balance.previous, hint: `${pulse.cash_balance.account_count} akun` }, { label: 'Pendapatan', current: pulse.revenue.current, previous: pulse.revenue.previous, hint: `vs ${pulse.previous_range?.label ?? 'periode sebelumnya'}` }, { label: 'Beban', current: pulse.expenses.current, previous: pulse.expenses.previous, hint: `vs ${pulse.previous_range?.label ?? 'periode sebelumnya'}` }, { label: 'Laba Bersih', current: pulse.net_income.current, previous: pulse.net_income.previous, hint: pulse.period_label }] as kpi (kpi.label)}
-          {@const delta = pctDelta(kpi.current, kpi.previous)}
-          <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
-            <div class="mb-2 flex items-start justify-between">
-              <span class="text-[0.7rem] font-medium text-text-muted">{kpi.label}</span>
-              <span
-                class="text-[0.7rem] font-medium {delta?.positive === false
-                  ? 'text-danger'
-                  : 'text-paid'}">{delta?.value ?? '—'}</span
-              >
-            </div>
-            <div class="flex items-end justify-between gap-2">
-              <div>
-                <div class="text-[1.4rem] font-bold tabnum leading-none">
-                  <span class="mr-1 text-xs font-medium text-text-muted">Rp</span>{compact(
-                    kpi.current,
-                  )}
-                </div>
-                <div class="mt-1 text-[0.65rem] text-text-muted">{kpi.hint}</div>
-              </div>
-              <Spark data={trendIncome.length ? trendIncome : [0]} />
-            </div>
-          </article>
-        {/each}
-      </section>
 
-      <section class="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-[1.65fr_1fr]">
-        <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
-          <div class="mb-3 flex items-baseline justify-between">
+        <section class="rounded-lg border border-border-default bg-card-bg shadow-xs">
+          <header class="flex items-center justify-between border-b border-border-soft px-4 py-3">
             <div>
-              <h2 class="text-sm font-bold">Tren Pendapatan &amp; Beban</h2>
-              <p class="text-[0.7rem] text-text-muted">
-                Jurnal Intern posted · {pulse.range.label}
+              <strong class="text-sm font-bold">Jurnal Periode Aktif</strong>
+              <p class="text-xs text-text-muted">
+                {pulse.journals.posted_count} posted · {pulse.journals.draft_count} diajukan · {pulse
+                  .journals.rejected_count} perlu revisi
               </p>
             </div>
-          </div>
-          <CashflowChart income={trendIncome} expense={trendExpense} labels={trendLabels} />
-        </article>
-
-        <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
-          <h2 class="mb-3 text-sm font-bold">Komposisi Pendapatan</h2>
-          {#if pulse.revenue_composition.length}
-            <div class="flex items-center gap-4">
-              <div class="relative shrink-0">
-                <Donut data={donutSlices} size={140} />
-                <div class="absolute inset-0 grid place-items-center text-center">
-                  <div>
-                    <div class="text-[0.65rem] text-text-muted">Total</div>
-                    <div class="text-sm font-semibold">Rp {compact(revenueTotal)}</div>
-                  </div>
-                </div>
-              </div>
-              <div class="min-w-0 flex-1 space-y-2">
-                {#each pulse.revenue_composition as item, index (item.account_id)}
-                  <div class="flex items-center gap-2">
-                    <span
-                      class="h-2 w-2 shrink-0 rounded-sm"
-                      style={`background:${colors[index % colors.length]}`}
-                    ></span>
-                    <div class="min-w-0 flex-1">
-                      <div class="truncate text-xs font-medium">{item.label}</div>
-                      <div class="text-[0.65rem] text-text-muted">{item.code}</div>
-                    </div>
-                    <div class="text-right text-xs font-semibold">Rp {compact(item.amount)}</div>
-                  </div>
-                {/each}
-              </div>
-            </div>
-          {:else}
-            <div class="py-12 text-center text-sm text-text-muted">
-              Belum ada pendapatan posted pada periode aktif.
-            </div>
-          {/if}
-        </article>
-      </section>
-
-      <section class="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-[1.4fr_1fr]">
-        <article
-          class="overflow-hidden rounded-lg border border-border-default bg-card-bg shadow-xs"
-        >
-          <header class="border-b border-border-soft px-4 py-3">
-            <h2 class="text-sm font-bold">Saldo Aset &amp; Liabilitas Terbesar</h2>
-            <p class="text-xs text-text-muted">
-              Saldo buku Intern sampai akhir {pulse.range.label}
-            </p>
+            <a class="text-xs text-primary hover:underline" href="/journals">Lihat semua →</a>
           </header>
-          <table class="w-full text-sm">
-            <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted"
-              ><tr
-                ><th class="px-4 py-2 text-left">Akun</th><th class="px-4 py-2 text-left"
-                  >Kelompok</th
-                ><th class="px-4 py-2 text-right">Saldo</th></tr
-              ></thead
-            >
-            <tbody>
-              {#each pulse.balance_accounts as account (account.account_id)}
-                <tr class="border-t border-border-soft"
-                  ><td class="px-4 py-2.5"
-                    ><span class="mr-2 font-mono text-xs text-text-muted">{account.code}</span
-                    >{account.label}</td
-                  ><td class="px-4 py-2.5 text-xs capitalize text-text-muted"
-                    >{account.type === 'asset' ? 'Aset' : 'Liabilitas'}</td
-                  ><td class="px-4 py-2.5 text-right font-mono text-xs"
-                    >{formatRupiah(account.amount)}</td
-                  ></tr
-                >
-              {:else}
-                <tr
-                  ><td colspan="3" class="px-4 py-10 text-center text-text-muted"
-                    >Belum ada saldo posted.</td
-                  ></tr
-                >
-              {/each}
-            </tbody>
-          </table>
-        </article>
-
-        <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
-          <div class="mb-3 flex items-center justify-between">
-            <h2 class="text-sm font-bold">Perlu Review</h2>
-            <span class="ak-pill bg-warning-light text-warning"
-              >{pulse.journals.submitted_count}</span
-            >
-          </div>
-          <div class="space-y-2">
-            {#each pulse.pending_journals as journal (journal.id)}
-              <button
-                class="flex w-full items-center gap-3 rounded-md border border-border-default p-3 text-left hover:bg-page-bg"
-                onclick={() => goto(`/journals/${journal.id}`)}
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-page-bg text-[0.65rem] uppercase tracking-wider text-text-muted"
+                ><tr
+                  ><th class="px-4 py-2 text-left">No.</th><th class="px-4 py-2 text-left"
+                    >Tanggal</th
+                  ><th class="px-4 py-2 text-left">Keterangan</th><th class="px-4 py-2 text-right"
+                    >Total</th
+                  ><th class="px-4 py-2 text-left">Status</th></tr
+                ></thead
               >
-                <div class="min-w-0 flex-1">
-                  <div class="truncate text-xs font-semibold">{journal.number}</div>
-                  <div class="truncate text-[0.65rem] text-text-muted">
-                    {journal.memo ?? 'Tanpa keterangan'} · {formatDate(journal.date)}
-                  </div>
-                </div>
-                <span class="text-xs font-semibold">{formatRupiah(journal.total)}</span>
-              </button>
-            {:else}
-              <div class="py-10 text-center text-sm text-text-muted">
-                Tidak ada jurnal menunggu review.
-              </div>
-            {/each}
+              <tbody>
+                {#each recent as journal (journal.id)}
+                  <tr
+                    class="cursor-pointer border-t border-border-soft hover:bg-page-bg"
+                    onclick={() => goto(`/journals/${journal.id}`)}
+                    ><td class="px-4 py-2 font-mono text-xs">{journal.number}</td><td
+                      class="px-4 py-2 text-xs">{formatDate(journal.date)}</td
+                    ><td class="px-4 py-2 text-xs">{journal.memo ?? '—'}</td><td
+                      class="px-4 py-2 text-right font-mono text-xs"
+                      >{formatRupiah(journal.total)}</td
+                    ><td class="px-4 py-2"
+                      ><span class="ak-pill bg-page-bg text-text-muted"
+                        >{statusLabel(journal.status)}</span
+                      ></td
+                    ></tr
+                  >
+                {:else}
+                  <tr
+                    ><td colspan="5" class="px-4 py-10 text-center text-text-muted"
+                      >Belum ada jurnal pada periode aktif.</td
+                    ></tr
+                  >
+                {/each}
+              </tbody>
+            </table>
           </div>
-        </article>
-      </section>
-
-      <section class="rounded-lg border border-border-default bg-card-bg shadow-xs">
-        <header class="flex items-center justify-between border-b border-border-soft px-4 py-3">
-          <div>
-            <strong class="text-sm font-bold">Jurnal Periode Aktif</strong>
-            <p class="text-xs text-text-muted">
-              {pulse.journals.posted_count} posted · {pulse.journals.draft_count} diajukan · {pulse
-                .journals.rejected_count} perlu revisi
-            </p>
-          </div>
-          <a class="text-xs text-primary hover:underline" href="/journals">Lihat semua →</a>
-        </header>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="bg-page-bg text-[0.65rem] uppercase tracking-wider text-text-muted"
-              ><tr
-                ><th class="px-4 py-2 text-left">No.</th><th class="px-4 py-2 text-left">Tanggal</th
-                ><th class="px-4 py-2 text-left">Keterangan</th><th class="px-4 py-2 text-right"
-                  >Total</th
-                ><th class="px-4 py-2 text-left">Status</th></tr
-              ></thead
-            >
-            <tbody>
-              {#each recent as journal (journal.id)}
-                <tr
-                  class="cursor-pointer border-t border-border-soft hover:bg-page-bg"
-                  onclick={() => goto(`/journals/${journal.id}`)}
-                  ><td class="px-4 py-2 font-mono text-xs">{journal.number}</td><td
-                    class="px-4 py-2 text-xs">{formatDate(journal.date)}</td
-                  ><td class="px-4 py-2 text-xs">{journal.memo ?? '—'}</td><td
-                    class="px-4 py-2 text-right font-mono text-xs">{formatRupiah(journal.total)}</td
-                  ><td class="px-4 py-2"
-                    ><span class="ak-pill bg-page-bg text-text-muted"
-                      >{statusLabel(journal.status)}</span
-                    ></td
-                  ></tr
-                >
-              {:else}
-                <tr
-                  ><td colspan="5" class="px-4 py-10 text-center text-text-muted"
-                    >Belum ada jurnal pada periode aktif.</td
-                  ></tr
-                >
-              {/each}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    {/if}
+        </section>
+      {/if}
+    </div>
   {/if}
 </div>

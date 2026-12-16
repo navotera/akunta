@@ -97,6 +97,8 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
       }
       if (url.pathname === '/api/v1/spa/widgets/financial-pulse') {
         pulseQueries.push(url.search);
+        // A slow month switch, so the loading state can be observed.
+        if (url.searchParams.get('month')) await new Promise((resolve) => setTimeout(resolve, 800));
         await route.fulfill({ json: pulse(url.searchParams) });
         return;
       }
@@ -123,8 +125,13 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
   await expect(page.getByTestId('dashboard-year')).toHaveValue('2026');
 
   await page.getByTestId('dashboard-month').selectOption({ label: 'Maret' });
+  await expect(page.getByTestId('dashboard-refreshing')).toBeVisible();
+  await expect(page.getByTestId('dashboard-month')).toBeDisabled();
+  await expect(page.locator('[aria-busy="true"]')).toBeVisible();
   await expect(page.getByText('PT Contoh · Maret 2026')).toBeVisible();
   expect(pulseQueries.at(-1)).toContain('month=3');
+  await expect(page.getByTestId('dashboard-refreshing')).toHaveCount(0);
+  await expect(page.getByTestId('dashboard-month')).toBeEnabled();
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download Summary' }).click();
