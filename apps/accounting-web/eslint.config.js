@@ -27,6 +27,14 @@ export default [
       'svelte/valid-compile': 'warn',
       '@typescript-eslint/no-unused-expressions': 'off',
       'no-constant-binary-expression': 'off',
+      'svelte/no-restricted-html-elements': [
+        'error',
+        {
+          elements: ['select'],
+          message:
+            'Pakai $lib/components/ui/Select.svelte (bits-ui). Lihat AGENTS.md: bits-ui lebih dulu.',
+        },
+      ],
     },
   },
   {
