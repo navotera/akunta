@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Account } from '$lib/api/account.js';
   import ChevronIcon from '$lib/components/ui/ChevronIcon.svelte';
+  import { Check, Lock } from '@lucide/svelte';
   import AccountDescriptionTooltip from './AccountDescriptionTooltip.svelte';
   import Self from './CoaTreeNode.svelte';
 
@@ -68,8 +69,10 @@
     {/if}
     <span class="font-mono text-xs text-text-muted">{node.account.code}</span>
     {#if node.account.is_system}
-      <span class="text-xs text-info" title="Akun wajib sistem" aria-label="Akun wajib sistem"
-        >🔒</span
+      <span
+        class="inline-flex text-xs text-info"
+        title="Akun wajib sistem"
+        aria-label="Akun wajib sistem"><Lock class="h-3.5 w-3.5" aria-hidden="true" /></span
       >
     {/if}
     <span class="relative inline-block max-w-full">
@@ -101,8 +104,16 @@
       {node.account.normal_balance}
     </span>
   </span>
-  <span class="text-center text-xs">{node.account.is_postable ? '✓' : '—'}</span>
-  <span class="text-center text-xs">{node.account.is_active ? '✓' : '—'}</span>
+  <span class="text-center text-xs"
+    >{#if node.account.is_postable}<Check class="mx-auto h-3.5 w-3.5" aria-hidden="true" /><span
+        class="sr-only">Ya</span
+      >{:else}—{/if}</span
+  >
+  <span class="text-center text-xs"
+    >{#if node.account.is_active}<Check class="mx-auto h-3.5 w-3.5" aria-hidden="true" /><span
+        class="sr-only">Ya</span
+      >{:else}—{/if}</span
+  >
   <span class="text-center text-xs">
     <span
       class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold {node

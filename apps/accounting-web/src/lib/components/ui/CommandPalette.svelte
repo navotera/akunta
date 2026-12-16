@@ -6,58 +6,102 @@
   import { templateApi, type JournalTemplateSummary } from '$lib/api/template.js';
   import { periodApi, type Period } from '$lib/api/period.js';
   import { formatDate } from '$lib/utils/date.js';
+  import { Search } from '@lucide/svelte';
+  import { PAGE_ICONS, type LucideIcon } from '$lib/config/page-icons.js';
 
   interface Item {
     id: string;
     label: string;
     sub?: string;
     href: string;
-    icon: string;
+    icon: LucideIcon;
     group: string;
   }
 
   const PAGES: Item[] = [
-    { id: 'p:dashboard', label: 'Dashboard', href: '/dashboard', icon: '⌂', group: 'Halaman' },
-    { id: 'p:journals', label: 'Jurnal', href: '/journals', icon: '✎', group: 'Halaman' },
+    {
+      id: 'p:dashboard',
+      label: 'Dashboard',
+      href: '/dashboard',
+      icon: PAGE_ICONS.dashboard,
+      group: 'Halaman',
+    },
+    {
+      id: 'p:journals',
+      label: 'Jurnal',
+      href: '/journals',
+      icon: PAGE_ICONS.journals,
+      group: 'Halaman',
+    },
     {
       id: 'p:journal-new',
       label: 'Buat Jurnal',
       sub: 'Tambah jurnal baru',
       href: '/journals/new',
-      icon: '+',
+      icon: PAGE_ICONS.newJournal,
       group: 'Halaman',
     },
     {
       id: 'p:recurring',
       label: 'Jurnal Berulang',
       href: '/jurnal-berulang',
-      icon: '↻',
+      icon: PAGE_ICONS.recurringJournals,
       group: 'Halaman',
     },
-    { id: 'p:akun', label: 'Bagan Akun', href: '/akun', icon: '⊞', group: 'Halaman' },
-    { id: 'p:periode', label: 'Periode', href: '/periode', icon: '⌚', group: 'Halaman' },
+    {
+      id: 'p:akun',
+      label: 'Bagan Akun',
+      href: '/akun',
+      icon: PAGE_ICONS.accounts,
+      group: 'Halaman',
+    },
+    {
+      id: 'p:periode',
+      label: 'Periode',
+      href: '/periode',
+      icon: PAGE_ICONS.periods,
+      group: 'Halaman',
+    },
     {
       id: 'p:template',
       label: 'Template Jurnal',
       href: '/template-jurnal',
-      icon: '☰',
+      icon: PAGE_ICONS.journalTemplates,
       group: 'Halaman',
     },
     {
       id: 'p:tb',
       label: 'Neraca Saldo',
       href: '/laporan/neraca-saldo',
-      icon: '∑',
+      icon: PAGE_ICONS.trialBalance,
       group: 'Laporan',
     },
-    { id: 'p:is', label: 'Laba Rugi', href: '/laporan/laba-rugi', icon: '↗', group: 'Laporan' },
-    { id: 'p:bs', label: 'Neraca', href: '/laporan/neraca', icon: '⚖', group: 'Laporan' },
-    { id: 'p:gl', label: 'Buku Besar', href: '/laporan/buku-besar', icon: '☐', group: 'Laporan' },
+    {
+      id: 'p:is',
+      label: 'Laba Rugi',
+      href: '/laporan/laba-rugi',
+      icon: PAGE_ICONS.incomeStatement,
+      group: 'Laporan',
+    },
+    {
+      id: 'p:bs',
+      label: 'Neraca',
+      href: '/laporan/neraca',
+      icon: PAGE_ICONS.balanceSheet,
+      group: 'Laporan',
+    },
+    {
+      id: 'p:gl',
+      label: 'Buku Besar',
+      href: '/laporan/buku-besar',
+      icon: PAGE_ICONS.generalLedger,
+      group: 'Laporan',
+    },
     {
       id: 'p:bp',
       label: 'Buku Pembantu',
       href: '/laporan/buku-pembantu',
-      icon: '⌬',
+      icon: PAGE_ICONS.subsidiaryLedger,
       group: 'Laporan',
     },
   ];
@@ -125,7 +169,7 @@
             label: `${a.code} — ${a.name}`,
             sub: a.type,
             href: `/akun?focus=${encodeURIComponent(a.id)}`,
-            icon: '⊞',
+            icon: PAGE_ICONS.accounts,
             group: 'Akun',
           });
         }
@@ -135,7 +179,7 @@
             label: `${t.code} — ${t.name}`,
             sub: t.description ?? undefined,
             href: `/template-jurnal?focus=${encodeURIComponent(t.id)}`,
-            icon: '☰',
+            icon: PAGE_ICONS.journalTemplates,
             group: 'Template',
           });
         }
@@ -145,7 +189,7 @@
             label: p.name,
             sub: `${formatDate(p.start_date)} → ${formatDate(p.end_date)} · ${p.status}`,
             href: `/periode?focus=${encodeURIComponent(p.id)}`,
-            icon: '⌚',
+            icon: PAGE_ICONS.periods,
             group: 'Periode',
           });
         }
@@ -187,7 +231,7 @@
       <Dialog.Title class="sr-only">Pencarian cepat</Dialog.Title>
       <Command.Root shouldFilter={false} loop label="Pencarian">
         <div class="flex items-center gap-2 border-b border-border-default px-4 py-3">
-          <span class="text-text-muted" aria-hidden="true">⌕</span>
+          <Search class="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
           <Command.Input
             bind:value={query}
             placeholder="Cari halaman, akun, template, periode…"
@@ -226,7 +270,7 @@
                     >
                       <span
                         class="flex h-6 w-6 items-center justify-center text-text-muted"
-                        aria-hidden="true">{it.icon}</span
+                        aria-hidden="true"><it.icon class="h-4 w-4" aria-hidden="true" /></span
                       >
                       <span class="min-w-0 flex-1">
                         <span class="block truncate font-medium">{it.label}</span>

@@ -1,5 +1,19 @@
 <script lang="ts">
   import { Popover, Tabs } from 'bits-ui';
+  import {
+    Bell,
+    Brush,
+    Building2,
+    Clock,
+    DatabaseBackup,
+    Hash,
+    IdCard,
+    LayoutTemplate,
+    ShieldCheck,
+    SunMoon,
+    Users,
+  } from '@lucide/svelte';
+  import { PAGE_ICONS, type LucideIcon } from '$lib/config/page-icons.js';
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
@@ -82,57 +96,71 @@
     | 'branding'
     | 'coa-templates';
 
-  const sections: Array<{ id: SettingSection; label: string; description: string; icon: string }> =
-    [
-      { id: 'general', label: 'General', description: 'Preferensi dasar aplikasi', icon: '⚙' },
-      {
-        id: 'appearance',
-        label: 'Tampilan',
-        description: 'Preferensi tampilan pribadi',
-        icon: '◐',
-      },
-      { id: 'notification', label: 'Notification', description: 'Atur pemberitahuan', icon: '♢' },
-      { id: 'cron', label: 'Cron & Scheduler', description: 'Status job otomatis', icon: '⚡' },
-      { id: 'users', label: 'User & Roles', description: 'Pengguna dan hak akses', icon: '♙' },
-      {
-        id: 'permissions',
-        label: 'Role Management',
-        description: 'Role, izin, dan anggota',
-        icon: '✓',
-      },
-      { id: 'integration', label: 'Integration', description: 'Koneksi dengan Ecopa', icon: '↔' },
-      { id: 'branding', label: 'Branding', description: 'Nama dan logo aplikasi', icon: 'B' },
-      {
-        id: 'coa-templates',
-        label: 'Template Bagan Akun',
-        description: 'Template COA organisasi',
-        icon: 'T',
-      },
-      {
-        id: 'fake-data',
-        label: 'Fake Data & Pemulihan',
-        description: 'Pulihkan data latihan bawaan',
-        icon: 'F',
-      },
-    ];
+  const sections: Array<{
+    id: SettingSection;
+    label: string;
+    description: string;
+    icon: LucideIcon;
+  }> = [
+    {
+      id: 'general',
+      label: 'General',
+      description: 'Preferensi dasar aplikasi',
+      icon: PAGE_ICONS.settings,
+    },
+    {
+      id: 'appearance',
+      label: 'Tampilan',
+      description: 'Preferensi tampilan pribadi',
+      icon: SunMoon,
+    },
+    { id: 'notification', label: 'Notification', description: 'Atur pemberitahuan', icon: Bell },
+    { id: 'cron', label: 'Cron & Scheduler', description: 'Status job otomatis', icon: Clock },
+    { id: 'users', label: 'User & Roles', description: 'Pengguna dan hak akses', icon: Users },
+    {
+      id: 'permissions',
+      label: 'Role Management',
+      description: 'Role, izin, dan anggota',
+      icon: ShieldCheck,
+    },
+    {
+      id: 'integration',
+      label: 'Integration',
+      description: 'Koneksi dengan Ecopa',
+      icon: PAGE_ICONS.integrations,
+    },
+    { id: 'branding', label: 'Branding', description: 'Nama dan logo aplikasi', icon: Brush },
+    {
+      id: 'coa-templates',
+      label: 'Template Bagan Akun',
+      description: 'Template COA organisasi',
+      icon: LayoutTemplate,
+    },
+    {
+      id: 'fake-data',
+      label: 'Fake Data & Pemulihan',
+      description: 'Pulihkan data latihan bawaan',
+      icon: DatabaseBackup,
+    },
+  ];
 
   sections.splice(1, 0, {
     id: 'workspace',
     label: 'Workspace',
     description: 'Entitas dan ruang kerja',
-    icon: 'W',
+    icon: Building2,
   });
   sections.splice(2, 0, {
     id: 'entity-profile',
     label: 'Entity Profile',
     description: 'Profil legal dan kontak entitas',
-    icon: 'E',
+    icon: IdCard,
   });
   sections.splice(2, 0, {
     id: 'number-formats',
     label: 'Format Kode',
     description: 'Nomor jurnal dan transaksi',
-    icon: '#',
+    icon: Hash,
   });
 
   const DEFAULT_JOURNAL_NUMBER_FORMATS: Record<string, string> = {
@@ -1042,7 +1070,9 @@
           aria-current={activeSection === section.id ? 'page' : undefined}
           data-testid={`settings-nav-${section.id}`}
         >
-          <span class="w-5 text-center text-base" aria-hidden="true">{section.icon}</span>
+          <span class="flex w-5 justify-center" aria-hidden="true"
+            ><section.icon class="h-4 w-4" /></span
+          >
           <span class="min-w-0">
             <strong class="block text-sm font-semibold">{section.label}</strong>
             <span class="block truncate text-xs opacity-75">{section.description}</span>

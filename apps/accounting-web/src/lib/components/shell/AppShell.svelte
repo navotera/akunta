@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import { Collapsible, DropdownMenu } from 'bits-ui';
   import ChevronIcon from '$lib/components/ui/ChevronIcon.svelte';
+  import { Bell, Check, Menu, RefreshCw, Search } from '@lucide/svelte';
+  import { PAGE_ICONS, ecosystemIcon, type LucideIcon } from '$lib/config/page-icons.js';
   import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/stores';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -39,7 +41,7 @@
   interface NavItem {
     href?: string;
     label: string;
-    icon?: string;
+    icon?: LucideIcon;
     match?: string[];
     children?: NavItem[];
   }
@@ -52,39 +54,53 @@
     {
       title: 'Jurnal',
       items: [
-        { href: '/journals', label: 'Jurnal', icon: '✎', match: ['/journals'] },
-        { href: '/template-jurnal', label: 'Template Jurnal', icon: '☰' },
-        { href: '/jurnal-berulang', label: 'Jurnal Berulang', icon: '↻' },
-        { href: '/auto-mapping', label: 'Auto Mapping', icon: '⇄' },
+        { href: '/journals', label: 'Jurnal', icon: PAGE_ICONS.journals, match: ['/journals'] },
+        { href: '/template-jurnal', label: 'Template Jurnal', icon: PAGE_ICONS.journalTemplates },
+        { href: '/jurnal-berulang', label: 'Jurnal Berulang', icon: PAGE_ICONS.recurringJournals },
+        { href: '/auto-mapping', label: 'Auto Mapping', icon: PAGE_ICONS.autoMapping },
       ],
     },
     {
       title: 'Master',
       items: [
-        { href: '/akun', label: 'Bagan Akun', icon: '⊞' },
-        { href: '/periode', label: 'Periode', icon: '⌚' },
-        { href: '/settings', label: 'Setting', icon: '⚙' },
+        { href: '/akun', label: 'Bagan Akun', icon: PAGE_ICONS.accounts },
+        { href: '/periode', label: 'Periode', icon: PAGE_ICONS.periods },
+        { href: '/settings', label: 'Setting', icon: PAGE_ICONS.settings },
       ],
     },
     {
       title: 'Laporan',
       items: [
-        { href: '/laporan/neraca-saldo', label: 'Neraca Saldo', icon: '∑' },
-        { href: '/laporan/laba-rugi', label: 'Laba Rugi', icon: '↗' },
-        { href: '/laporan/neraca', label: 'Neraca', icon: '⚖' },
-        { href: '/laporan/buku-besar', label: 'Buku Besar', icon: '☐' },
-        { href: '/laporan/buku-pembantu', label: 'Buku Pembantu', icon: '⌬' },
+        { href: '/laporan/neraca-saldo', label: 'Neraca Saldo', icon: PAGE_ICONS.trialBalance },
+        { href: '/laporan/laba-rugi', label: 'Laba Rugi', icon: PAGE_ICONS.incomeStatement },
+        { href: '/laporan/neraca', label: 'Neraca', icon: PAGE_ICONS.balanceSheet },
+        { href: '/laporan/buku-besar', label: 'Buku Besar', icon: PAGE_ICONS.generalLedger },
+        {
+          href: '/laporan/buku-pembantu',
+          label: 'Buku Pembantu',
+          icon: PAGE_ICONS.subsidiaryLedger,
+        },
       ],
     },
     {
       title: 'Fiskal',
-      items: [{ href: '/fiskal/koreksi', label: 'Koreksi & Provisi Pajak', icon: 'F' }],
+      items: [
+        {
+          href: '/fiskal/koreksi',
+          label: 'Koreksi & Provisi Pajak',
+          icon: PAGE_ICONS.fiscalAdjustments,
+        },
+      ],
     },
     {
       title: 'Bantuan',
       items: [
-        { href: '/documentation', label: 'Panduan Pengguna', icon: '▤' },
-        { href: '/settings?section=issue-report', label: 'Laporan Issue', icon: '!' },
+        { href: '/documentation', label: 'Panduan Pengguna', icon: PAGE_ICONS.documentation },
+        {
+          href: '/settings?section=issue-report',
+          label: 'Laporan Issue',
+          icon: PAGE_ICONS.issueReport,
+        },
       ],
     },
   ];
@@ -324,17 +340,6 @@
     }
   });
 
-  const ECO_ICON: Record<string, string> = {
-    sales: '🛒',
-    buy: '📦',
-    inventory: '📦',
-    payroll: '👥',
-    invoice: '🧾',
-    tax: '⚖',
-    bank: '🏦',
-    app: '◎',
-  };
-
   const ECO_STATUS_CLASS: Record<EcosystemStatus, string> = {
     ok: 'ak-eco-dot--ok',
     warn: 'ak-eco-dot--warn',
@@ -499,7 +504,7 @@
       data-testid="palette-trigger"
       aria-label="Pencarian cepat"
     >
-      <span aria-hidden="true">⌕</span>
+      <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
       <span class="flex-1 text-left">Cari…</span>
       <kbd class="rounded px-1.5 py-0.5 text-[0.65rem] font-medium">⌘K</kbd>
     </button>
@@ -534,7 +539,12 @@
                                 class="flex flex-1 items-center gap-2"
                                 style="padding: 0.5rem 0.75rem; color: inherit; text-decoration: none;"
                               >
-                                <span class="ak-nav-icon">{it.icon ?? ''}</span>
+                                <span class="ak-nav-icon"
+                                  >{#if it.icon}<it.icon
+                                      class="h-4 w-4"
+                                      aria-hidden="true"
+                                    />{/if}</span
+                                >
                                 <span>{it.label}</span>
                               </a>
                             {:else}
@@ -544,7 +554,12 @@
                                 style="padding: 0.5rem 0.75rem; color: inherit; background: transparent;"
                                 onclick={() => toggleParent(it.label)}
                               >
-                                <span class="ak-nav-icon">{it.icon ?? ''}</span>
+                                <span class="ak-nav-icon"
+                                  >{#if it.icon}<it.icon
+                                      class="h-4 w-4"
+                                      aria-hidden="true"
+                                    />{/if}</span
+                                >
                                 <span>{it.label}</span>
                               </button>
                             {/if}
@@ -596,7 +611,9 @@
                           onclick={it.label === 'Laporan Issue' ? openIssueReport : undefined}
                           class="ak-nav-item {isActive(it) ? 'is-active' : ''}"
                         >
-                          <span class="ak-nav-icon">{it.icon ?? ''}</span>
+                          <span class="ak-nav-icon"
+                            >{#if it.icon}<it.icon class="h-4 w-4" aria-hidden="true" />{/if}</span
+                          >
                           <span>{it.label}</span>
                         </a>
                       {/if}
@@ -626,7 +643,7 @@
             aria-label="Refresh sinkronisasi"
             title="Refresh"
           >
-            ↻
+            <RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
         <Collapsible.Content>
@@ -641,6 +658,7 @@
                   </li>
                 {:else}
                   {#each displayedApps as app (app.slug)}
+                    {@const AppIcon = ecosystemIcon(app.icon_key)}
                     <li>
                       <button
                         type="button"
@@ -652,7 +670,7 @@
                         title={app.url ?? app.label}
                       >
                         <span class="ak-nav-icon" aria-hidden="true"
-                          >{ECO_ICON[app.icon_key] ?? ECO_ICON.app}</span
+                          ><AppIcon class="h-4 w-4" /></span
                         >
                         <span class="flex-1 truncate">{app.label}</span>
                         {#if app.count !== null}
@@ -699,7 +717,7 @@
           class="flex h-8 w-8 items-center justify-center rounded-md border border-border-default text-text-muted hover:bg-page-bg md:hidden"
           aria-label="Menu"
         >
-          ☰
+          <Menu class="h-4 w-4" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -707,7 +725,7 @@
           onclick={() => palette.show()}
           aria-label="Pencarian cepat"
         >
-          <span aria-hidden="true">⌕</span>
+          <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
           <span class="hidden sm:inline">Cari…</span>
           <kbd
             class="hidden sm:inline rounded border border-border-soft bg-page-bg px-1.5 py-0.5 text-[0.65rem] font-medium"
@@ -779,7 +797,10 @@
                             >Demo 2026 · v{t.demo_dataset_version ?? 'legacy'}</span
                           >
                         {/if}
-                        {#if tenant.id === t.id}<span class="text-primary">✓</span>{/if}
+                        {#if tenant.id === t.id}<Check
+                            class="h-4 w-4 text-primary"
+                            aria-hidden="true"
+                          />{/if}
                       </span>
                     </DropdownMenu.Item>
                   {/each}
@@ -873,7 +894,7 @@
           class="flex h-9 w-9 items-center justify-center rounded-md border border-border-default text-text-muted hover:bg-page-bg"
           aria-label="Notifikasi"
         >
-          🔔
+          <Bell class="h-4 w-4" aria-hidden="true" />
         </button>
         {#if auth.user}
           <DropdownMenu.Root bind:open={userMenuOpen}>

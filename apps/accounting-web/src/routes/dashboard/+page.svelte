@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ArrowRight } from '@lucide/svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
@@ -631,7 +632,10 @@
                   .journals.rejected_count} perlu revisi
               </p>
             </div>
-            <a class="text-xs text-primary hover:underline" href="/journals">Lihat semua →</a>
+            <a
+              class="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+              href="/journals">Lihat semua <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" /></a
+            >
           </header>
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
