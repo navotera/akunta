@@ -36,6 +36,9 @@
     onSearch?: (query: string) => void;
     /** Shown instead of the options while a server-side search is running. */
     loadingText?: string | null;
+    disabled?: boolean;
+    /** Adds a leading option that clears the selection by calling onSelect(''). */
+    noneLabel?: string | null;
   }
 
   let {
@@ -49,7 +52,11 @@
     testId,
     onSearch,
     loadingText = null,
+    disabled = false,
+    noneLabel = null,
   }: Props = $props();
+
+  const NONE = '\u0000none';
 
   let open = $state(false);
   let query = $state('');
@@ -89,7 +96,7 @@
   }
 
   function onKeydown(e: KeyboardEvent) {
-    if (e.key === 'Enter' && !filtered.some((o) => !o.disabled)) e.preventDefault();
+    if (e.key === 'Enter' && !noneLabel && !filtered.some((o) => !o.disabled)) e.preventDefault();
   }
 </script>
 
@@ -99,8 +106,12 @@
   bind:open
   inputValue={query}
   allowDeselect={false}
+  {disabled}
   {onOpenChange}
-  onValueChange={(id) => id && onSelect(id)}
+  onValueChange={(id) => {
+    if (id === NONE) onSelect('');
+    else if (id) onSelect(id);
+  }}
 >
   <Combobox.Trigger
     bind:ref={triggerEl}
@@ -151,6 +162,14 @@
         {#if loadingText}
           <div class="px-2.5 py-3 text-center text-xs text-text-muted">{loadingText}</div>
         {:else}
+          {#if noneLabel}
+            <Combobox.Item
+              value={NONE}
+              label={noneLabel}
+              class="flex cursor-pointer select-none items-center px-2.5 py-1.5 text-left text-sm text-text-muted outline-none data-[highlighted]:bg-page-bg"
+              >{noneLabel}</Combobox.Item
+            >
+          {/if}
           {#each filtered as o (o.id)}
             <Combobox.Item
               value={o.id}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
+  import Combobox from '$lib/components/ui/Combobox.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -42,8 +43,7 @@
   let accounts = $state<Account[]>([]);
   let internalAccounts = $state<Account[]>([]);
   let journals = $state<JournalSummary[]>([]);
-  let journalSearch = $state('');
-  let journalPickerOpen = $state(false);
+  let journalQuery = $state('');
   let activePeriodId = $state<string | null>(null);
   let report = $state<FiscalReconciliationData | null>(null);
   let taxProvision = $state<TaxProvision | null>(null);
@@ -76,7 +76,7 @@
 
   let filteredJournals = $derived(
     journals.filter((journal) => {
-      const query = journalSearch.trim().toLowerCase();
+      const query = journalQuery.trim().toLowerCase();
       return (
         !query ||
         [journal.number, journal.memo, journal.transaction_code, journal.reference]
@@ -118,8 +118,6 @@
     evidence = [];
     savedEvidence = [];
     formError = null;
-    journalSearch = '';
-    journalPickerOpen = false;
     accountLocked = false;
   }
 
@@ -213,9 +211,6 @@
     evidence = [];
     savedEvidence = [];
     formError = null;
-    const selectedJournal = journals.find((journal) => journal.id === item.journal_id);
-    journalSearch = selectedJournal ? journalLabel(selectedJournal) : '';
-    journalPickerOpen = false;
     formOpen = true;
     evidenceLoading = true;
     try {
@@ -308,17 +303,10 @@
     return `${journal.number} · ${journal.memo ?? ''}`.trim();
   }
 
-  function selectJournal(journal: JournalSummary): void {
-    form.journal_id = journal.id;
-    journalSearch = journalLabel(journal);
-    journalPickerOpen = false;
-  }
-
-  function updateJournalSearch(value: string): void {
-    journalSearch = value;
-    form.journal_id = '';
-    journalPickerOpen = true;
-  }
+  let selectedJournalLabel = $derived.by(() => {
+    const selected = journals.find((journal) => journal.id === form.journal_id);
+    return selected ? journalLabel(selected) : '';
+  });
 
   async function saveAdjustment() {
     if (!form.account_id || !form.amount || !form.reason.trim()) return;
@@ -921,64 +909,34 @@
           />
         {/if}
       </label>
-      <div class="relative text-sm sm:col-span-2">
+      <div class="text-sm sm:col-span-2">
         <span class="mb-1 block font-medium">Jurnal Fiskal sumber (opsional)</span>
         <div class="flex gap-2">
-          <input
-            class="w-full rounded-md border border-border-default px-3 py-2"
-            value={journalSearch}
-            oninput={(event) => updateJournalSearch(event.currentTarget.value)}
-            onfocus={() => (journalPickerOpen = true)}
+          <Combobox
+            options={filteredJournals.map((journal) => ({
+              id: journal.id,
+              label: journalLabel(journal),
+            }))}
+            value={form.journal_id}
+            selectedLabel={selectedJournalLabel}
             placeholder="Cari nomor atau keterangan jurnal"
+            emptyText="Tidak ada jurnal Fiskal pada periode aktif yang cocok."
+            noneLabel="Tanpa jurnal tertentu"
             disabled={readOnly}
-            autocomplete="off"
+            onSearch={(query) => (journalQuery = query)}
+            onSelect={(id) => (form.journal_id = id)}
           />
           {#if form.journal_id && !readOnly}
             <button
               type="button"
               class="rounded-md border border-border-default px-3 py-2 text-text-muted hover:bg-page-bg"
-              onclick={() => {
-                form.journal_id = '';
-                journalSearch = '';
-                journalPickerOpen = false;
-              }}
+              onclick={() => (form.journal_id = '')}
               aria-label="Hapus jurnal Fiskal sumber"
             >
               ×
             </button>
           {/if}
         </div>
-        {#if journalPickerOpen && !readOnly}
-          <div
-            class="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-md border border-border-default bg-card-bg shadow-lg"
-          >
-            <button
-              type="button"
-              class="w-full px-3 py-2 text-left text-sm text-text-muted hover:bg-page-bg"
-              onclick={() => {
-                form.journal_id = '';
-                journalSearch = '';
-                journalPickerOpen = false;
-              }}
-            >
-              Tanpa jurnal tertentu
-            </button>
-            {#each filteredJournals as journal (journal.id)}
-              <button
-                type="button"
-                class="block w-full border-t border-border-soft px-3 py-2 text-left text-sm hover:bg-page-bg"
-                onclick={() => selectJournal(journal)}
-              >
-                <span class="block font-medium">{journal.number}</span>
-                <span class="block truncate text-xs text-text-muted">{journal.memo}</span>
-              </button>
-            {:else}
-              <p class="border-t border-border-soft px-3 py-2 text-xs text-text-muted">
-                Tidak ada jurnal Fiskal pada periode aktif yang cocok.
-              </p>
-            {/each}
-          </div>
-        {/if}
         <span class="mt-1 block text-xs text-text-muted"
           >Hanya jurnal Fiskal tersimpan pada periode aktif yang tersedia.</span
         >
