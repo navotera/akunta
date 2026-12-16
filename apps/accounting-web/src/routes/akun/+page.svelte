@@ -1,4 +1,12 @@
 <script lang="ts">
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useDataTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount, tick } from 'svelte';
@@ -408,7 +416,20 @@
     filterPostable = '';
     filterFake = '';
   }
-  const listReturn = createListReturn(
+  const table = useDataTable(() => listFiltered);
+  const listReturn = createListReturn<{
+    collapsedAccounts: typeof collapsedAccounts;
+    viewMode: typeof viewMode;
+    treeSearch: string;
+    listSearch: string;
+    filterType: typeof filterType;
+    filterNormalBalance: typeof filterNormalBalance;
+    filterAvailability: typeof filterAvailability;
+    filterStatus: typeof filterStatus;
+    filterPostable: typeof filterPostable;
+    filterFake: typeof filterFake;
+    table?: TableState;
+  }>(
     'accounts',
     () => ({
       collapsedAccounts,
@@ -421,6 +442,7 @@
       filterStatus,
       filterPostable,
       filterFake,
+      table: tableState(table),
     }),
     (saved) => {
       ({
@@ -435,6 +457,7 @@
         filterPostable,
         filterFake,
       } = saved);
+      restoreTableState(table, saved.table);
     },
     () => !loading && !(editing || creating),
   );
@@ -611,17 +634,17 @@
       <table class="ak-table">
         <thead>
           <tr>
-            <th>Kode</th>
-            <th>Nama</th>
-            <th>Tipe</th>
-            <th>Normal</th>
-            <th class="text-center">Postable</th>
-            <th class="text-center">Status</th>
-            <th class="text-center">Ketersediaan</th>
+            <SortTh {table} field="code">Kode</SortTh>
+            <SortTh {table} field="name">Nama</SortTh>
+            <SortTh {table} field="type">Tipe</SortTh>
+            <SortTh {table} field="normal_balance">Normal</SortTh>
+            <SortTh {table} field="is_postable" class="text-center">Postable</SortTh>
+            <SortTh {table} field="is_active" class="text-center">Status</SortTh>
+            <SortTh {table} field="availability" class="text-center">Ketersediaan</SortTh>
           </tr>
         </thead>
         <tbody>
-          {#each listFiltered as a (a.id)}
+          {#each table.rows as a (a.id)}
             {@const isParent = items.some((child) => child.parent_account_id === a.id)}
             <tr
               data-return-row={`accounts:${a.id}`}
@@ -704,6 +727,7 @@
           {/each}
         </tbody>
       </table>
+      <TablePager {table} label="Navigasi halaman akun" />
     </div>
   {:else if viewMode === 'tree'}
     <div class="rounded-lg border border-border-default bg-card-bg shadow-xs">
