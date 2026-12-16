@@ -342,9 +342,7 @@
             <span aria-hidden="true">▤</span>
             Pusat Bantuan Akunta
           </div>
-          <h1 class="text-2xl font-bold tracking-tight text-text-default sm:text-3xl">
-            Panduan Pengguna
-          </h1>
+          <h1 class="text-2xl font-bold">Panduan Pengguna</h1>
           <p class="mt-2 max-w-2xl text-sm leading-6 text-text-muted">
             Pelajari workflow Akunta dari setup awal sampai laporan. Panduan ditulis untuk pengguna
             awam dan dapat diikuti langkah demi langkah.
@@ -1028,7 +1026,7 @@
                 >
                 <button
                   type="submit"
-                  class="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                  class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={noteSaving}>{noteSaving ? 'Menyimpan…' : 'Simpan Catatan'}</button
                 >
               </div>
@@ -1065,7 +1063,7 @@
                       >
                       <button
                         type="button"
-                        class="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                        class="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={noteSaving}
                         onclick={() => void saveNote()}
                       >

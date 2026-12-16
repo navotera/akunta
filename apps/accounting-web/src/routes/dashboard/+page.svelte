@@ -219,7 +219,7 @@
   }
 </script>
 
-<div class="px-6 py-5">
+<div class="px-6 py-6">
   {#if loading}
     <div class="text-text-muted">Memuat dashboard…</div>
   {:else if error}
@@ -240,8 +240,9 @@
   {:else if pulse}
     <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
+        <p class="text-xs font-medium text-text-muted">Beranda / Dashboard</p>
         <h1 class="text-2xl font-bold">Dashboard</h1>
-        <p class="text-sm text-text-muted">
+        <p class="mt-1 text-sm text-text-muted">
           {tenant.name} · {pulse.range.label} · {formatDate(pulse.range.from)}–{formatDate(
             pulse.range.to,
           )}
@@ -382,7 +383,9 @@
             {#each [{ label: 'Laba Buku Fiskal', value: Number(fiscalReport.book_net_income) }, { label: 'Koreksi Positif', value: Number(fiscalReport.positive_adjustments) }, { label: 'Koreksi Negatif', value: Number(fiscalReport.negative_adjustments) }, { label: 'Estimasi Penghasilan Kena Pajak', value: estimatedTaxableIncome }] as item (item.label)}
               <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
                 <div class="text-xs font-medium text-text-muted">{item.label}</div>
-                <div class="mt-2 text-xl font-bold tabnum">{formatRupiah(item.value)}</div>
+                <div class="mt-2 font-mono text-xl font-bold tabnum">
+                  {formatRupiah(item.value)}
+                </div>
               </article>
             {/each}
           </section>
@@ -394,7 +397,7 @@
                   <div class="text-xs font-semibold uppercase tracking-wider text-warning">
                     Potensi PPh terutang
                   </div>
-                  <div class="mt-2 text-3xl font-bold tabnum">
+                  <div class="mt-2 font-mono text-3xl font-bold tabnum">
                     {formatRupiah(estimatedIncomeTax)}
                   </div>
                 </div>
@@ -452,15 +455,16 @@
                           ><div class="font-mono text-xs">{row.code}</div>
                           <div class="text-xs text-text-muted">{row.name}</div></td
                         >
-                        <td class="px-4 py-3 text-right text-xs">{formatRupiah(row.book_amount)}</td
+                        <td class="px-4 py-3 text-right font-mono text-xs tabnum"
+                          >{formatRupiah(row.book_amount)}</td
                         >
-                        <td class="px-4 py-3 text-right text-xs text-warning"
+                        <td class="px-4 py-3 text-right font-mono text-xs tabnum text-warning"
                           >{formatRupiah(row.positive_adjustment)}</td
                         >
-                        <td class="px-4 py-3 text-right text-xs text-paid"
+                        <td class="px-4 py-3 text-right font-mono text-xs tabnum text-paid"
                           >{formatRupiah(row.negative_adjustment)}</td
                         >
-                        <td class="px-4 py-3 text-right text-xs font-semibold"
+                        <td class="px-4 py-3 text-right font-mono text-xs tabnum font-semibold"
                           >{formatRupiah(row.final_amount)}</td
                         >
                       </tr>
@@ -492,7 +496,7 @@
               </div>
               <div class="flex items-end justify-between gap-2">
                 <div>
-                  <div class="text-[1.4rem] font-bold tabnum leading-none">
+                  <div class="font-mono text-[1.4rem] font-bold tabnum leading-none">
                     <span class="mr-1 text-xs font-medium text-text-muted">Rp</span>{compact(
                       kpi.current,
                     )}
@@ -527,7 +531,9 @@
                   <div class="absolute inset-0 grid place-items-center text-center">
                     <div>
                       <div class="text-[0.65rem] text-text-muted">Total</div>
-                      <div class="text-sm font-semibold">Rp {compact(revenueTotal)}</div>
+                      <div class="font-mono text-sm font-semibold tabnum">
+                        Rp {compact(revenueTotal)}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -542,7 +548,9 @@
                         <div class="truncate text-xs font-medium">{item.label}</div>
                         <div class="text-[0.65rem] text-text-muted">{item.code}</div>
                       </div>
-                      <div class="text-right text-xs font-semibold">Rp {compact(item.amount)}</div>
+                      <div class="text-right font-mono text-xs font-semibold tabnum">
+                        Rp {compact(item.amount)}
+                      </div>
                     </div>
                   {/each}
                 </div>
@@ -615,7 +623,9 @@
                       {journal.memo ?? 'Tanpa keterangan'} · {formatDate(journal.date)}
                     </div>
                   </div>
-                  <span class="text-xs font-semibold">{formatRupiah(journal.total)}</span>
+                  <span class="font-mono text-xs font-semibold tabnum"
+                    >{formatRupiah(journal.total)}</span
+                  >
                 </button>
               {:else}
                 <div class="py-10 text-center text-sm text-text-muted">

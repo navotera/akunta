@@ -223,6 +223,7 @@
 <div class="px-6 py-6">
   <header class="mb-5 flex items-center justify-between">
     <div>
+      <p class="text-xs font-medium text-text-muted">Master / Periode</p>
       <h1 class="text-2xl font-bold">Periode Akuntansi</h1>
     </div>
     {#if can('period.create')}

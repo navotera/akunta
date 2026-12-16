@@ -855,7 +855,7 @@
                 role="status"
                 data-testid="journal-attachments-review-lock"
               >
-                Upload lampiran tidak aktif saat jurnal dalam tahap In Review.
+                Upload lampiran tidak aktif saat jurnal dalam tahap Di review.
                 {#if canWithdrawReview}
                   <a
                     href="#journal-cancel-review"

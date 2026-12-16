@@ -51,7 +51,7 @@
       title: 'Jurnal',
       items: [
         { href: '/journals', label: 'Jurnal', icon: '✎', match: ['/journals'] },
-        { href: '/template-jurnal', label: 'Journal Template', icon: '☰' },
+        { href: '/template-jurnal', label: 'Template Jurnal', icon: '☰' },
         { href: '/jurnal-berulang', label: 'Jurnal Berulang', icon: '↻' },
         { href: '/auto-mapping', label: 'Auto Mapping', icon: '⇄' },
       ],

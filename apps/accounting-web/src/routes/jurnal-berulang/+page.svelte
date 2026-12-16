@@ -199,7 +199,7 @@
     <div>
       <p class="text-xs font-medium text-text-muted">Jurnal / Jurnal Berulang</p>
       <h1 class="text-2xl font-bold">Jurnal Berulang</h1>
-      <p class="text-sm text-text-muted">{items.length} schedule</p>
+      <p class="mt-1 text-sm text-text-muted">{items.length} schedule</p>
     </div>
     {#if can('recurring.create')}
       <button

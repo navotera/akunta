@@ -445,7 +445,7 @@
     <div>
       <p class="text-xs font-medium text-text-muted">Master / Akun</p>
       <h1 class="text-2xl font-bold">Bagan Akun</h1>
-      <p class="text-sm text-text-muted">{items.length} akun</p>
+      <p class="mt-1 text-sm text-text-muted">{items.length} akun</p>
     </div>
     <div class="flex items-center gap-2">
       {#if can('settings.coa_template.manage')}

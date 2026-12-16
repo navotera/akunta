@@ -18,7 +18,7 @@
       <div>
         <h1 class="text-2xl font-bold leading-tight text-text-default">{title}</h1>
         {#if subtitle}
-          <p class="mt-0.5 text-sm text-text-muted">{subtitle}</p>
+          <p class="mt-1 text-sm text-text-muted">{subtitle}</p>
         {/if}
       </div>
       {#if actions}
