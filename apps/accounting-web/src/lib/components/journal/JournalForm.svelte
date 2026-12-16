@@ -27,6 +27,7 @@
   import DateInput from '$lib/components/ui/DateInput.svelte';
   import SavedAttachments from './SavedAttachments.svelte';
   import AttachmentPreview from './AttachmentPreview.svelte';
+  import Dialog from '$lib/components/ui/Dialog.svelte';
   import PermissionNotice from '$lib/components/ui/PermissionNotice.svelte';
   import {
     notifyPermissionDenied,
@@ -581,10 +582,6 @@
     attachmentToPreview = null;
   }
 
-  function handleWindowKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape' && attachmentToPreview) closeAttachmentPreview();
-  }
-
   function restoreAuditSnapshot(item: JournalAuditTrailItem) {
     const snapshot = item.snapshot;
     if (!snapshot) return;
@@ -646,8 +643,6 @@
     }
   }
 </script>
-
-<svelte:window on:keydown={handleWindowKeydown} />
 
 <div class="ak-journal-shell">
   <fieldset disabled={formLocked} class="contents">
@@ -1286,114 +1281,87 @@
   {/if}
 
   {#if attachmentToPreview && attachmentPreviewUrl}
-    <div
-      class="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4"
-      role="presentation"
-      onclick={closeAttachmentPreview}
+    <Dialog
+      open
+      title={attachmentToPreview.name}
+      size="2xl"
+      class="max-h-[90vh]"
+      onClose={closeAttachmentPreview}
     >
-      <div
-        class="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg bg-card-bg shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="attachment-preview-title"
-        tabindex="-1"
-        onclick={(event) => event.stopPropagation()}
-        onkeydown={(event) => event.stopPropagation()}
-      >
-        <header
-          class="flex items-center justify-between gap-3 border-b border-border-default px-4 py-3"
+      {#snippet actions()}
+        <button
+          type="button"
+          class="shrink-0 rounded-md border border-border-default px-3 py-1.5 text-sm font-semibold hover:bg-page-bg"
+          onclick={closeAttachmentPreview}
+          aria-label="Tutup preview lampiran"
         >
-          <h2 id="attachment-preview-title" class="min-w-0 truncate text-sm font-bold">
-            {attachmentToPreview.name}
-          </h2>
-          <button
-            type="button"
-            class="shrink-0 rounded-md border border-border-default px-3 py-1.5 text-sm font-semibold hover:bg-page-bg"
-            onclick={closeAttachmentPreview}
-            aria-label="Tutup preview lampiran"
+          Tutup
+        </button>
+      {/snippet}
+      <div
+        class="flex min-h-[24rem] items-center justify-center overflow-auto rounded-md bg-page-bg p-4"
+      >
+        {#if attachmentToPreview.type.startsWith('image/')}
+          <img
+            src={attachmentPreviewUrl}
+            alt={attachmentToPreview.name}
+            class="max-h-[72vh] max-w-full object-contain"
+          />
+        {:else if attachmentToPreview.type === 'application/pdf'}
+          <iframe
+            src={attachmentPreviewUrl}
+            title={`Preview ${attachmentToPreview.name}`}
+            class="h-[72vh] w-full rounded border border-border-default bg-white"
+          ></iframe>
+        {:else}
+          <a
+            href={attachmentPreviewUrl}
+            target="_blank"
+            rel="noreferrer"
+            class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
           >
-            Tutup
-          </button>
-        </header>
-        <div class="flex min-h-[24rem] items-center justify-center overflow-auto bg-page-bg p-4">
-          {#if attachmentToPreview.type.startsWith('image/')}
-            <img
-              src={attachmentPreviewUrl}
-              alt={attachmentToPreview.name}
-              class="max-h-[72vh] max-w-full object-contain"
-            />
-          {:else if attachmentToPreview.type === 'application/pdf'}
-            <iframe
-              src={attachmentPreviewUrl}
-              title={`Preview ${attachmentToPreview.name}`}
-              class="h-[72vh] w-full rounded border border-border-default bg-white"
-            ></iframe>
-          {:else}
-            <a
-              href={attachmentPreviewUrl}
-              target="_blank"
-              rel="noreferrer"
-              class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
-            >
-              Buka lampiran
-            </a>
-          {/if}
-        </div>
+            Buka lampiran
+          </a>
+        {/if}
       </div>
-    </div>
+    </Dialog>
   {/if}
 
   {#if attachmentToRemove !== null && attachments[attachmentToRemove]}
-    <div class="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4">
-      <div
-        class="w-full max-w-sm rounded-lg border border-border-default bg-card-bg p-5 shadow-lg"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="remove-attachment-title"
-        tabindex="-1"
-      >
-        <h2 id="remove-attachment-title" class="text-base font-bold text-text-default">
-          Hapus lampiran?
-        </h2>
-        <p class="mt-2 text-sm text-text-muted">
-          Lampiran <span class="font-medium text-text-default"
-            >{attachments[attachmentToRemove].name}</span
-          > akan dihapus dari formulir.
-        </p>
-        <div class="mt-5 flex justify-end gap-3">
-          <button
-            type="button"
-            class="rounded-md border border-border-default px-3 py-2 text-sm font-semibold hover:bg-page-bg"
-            onclick={() => (attachmentToRemove = null)}>Batal</button
-          >
-          <button
-            type="button"
-            class="rounded-md bg-danger px-3 py-2 text-sm font-semibold text-white hover:opacity-90"
-            onclick={confirmRemoveAttachment}>Hapus Lampiran</button
-          >
-        </div>
-      </div>
-    </div>
+    <Dialog open title="Hapus lampiran?" size="sm" onClose={() => (attachmentToRemove = null)}>
+      <p class="text-sm text-text-muted">
+        Lampiran <span class="font-medium text-text-default"
+          >{attachments[attachmentToRemove].name}</span
+        > akan dihapus dari formulir.
+      </p>
+      {#snippet footer()}
+        <button
+          type="button"
+          class="rounded-md border border-border-default px-3 py-2 text-sm font-semibold hover:bg-page-bg"
+          onclick={() => (attachmentToRemove = null)}>Batal</button
+        >
+        <button
+          type="button"
+          class="rounded-md bg-danger px-3 py-2 text-sm font-semibold text-white hover:opacity-90"
+          onclick={confirmRemoveAttachment}>Hapus Lampiran</button
+        >
+      {/snippet}
+    </Dialog>
   {/if}
 
   {#if pendingJournalMode}
-    <div class="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4">
-      <div
-        class="w-full max-w-md rounded-lg border border-border-default bg-card-bg p-5 shadow-lg"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mode-attachment-warning-title"
-        tabindex="-1"
-        data-testid="journal-mode-attachment-warning"
-      >
-        <h2 id="mode-attachment-warning-title" class="text-base font-bold text-text-default">
-          Sertakan lampiran ke mode {modeLabel(pendingJournalMode)}?
-        </h2>
-        <p class="mt-2 text-sm text-text-muted">
-          {attachments.length} lampiran yang dipilih pada mode {modeLabel(journalMode)} masih ada di formulir.
-          Apakah lampiran ini ingin disertakan ke mode {modeLabel(pendingJournalMode)}?
-        </p>
-        <div class="mt-5 flex flex-wrap justify-end gap-3">
+    <Dialog
+      open
+      title={`Sertakan lampiran ke mode ${modeLabel(pendingJournalMode)}?`}
+      testId="journal-mode-attachment-warning"
+      onClose={() => (pendingJournalMode = null)}
+    >
+      <p class="text-sm text-text-muted">
+        {attachments.length} lampiran yang dipilih pada mode {modeLabel(journalMode)} masih ada di formulir.
+        Apakah lampiran ini ingin disertakan ke mode {modeLabel(pendingJournalMode)}?
+      </p>
+      {#snippet footer()}
+        <div class="flex flex-wrap justify-end gap-3">
           <button
             type="button"
             class="rounded-md border border-border-default px-3 py-2 text-sm font-semibold hover:bg-page-bg"
@@ -1410,7 +1378,7 @@
             onclick={() => confirmModeChange(true)}>Sertakan Lampiran</button
           >
         </div>
-      </div>
-    </div>
+      {/snippet}
+    </Dialog>
   {/if}
 </div>

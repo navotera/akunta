@@ -22,6 +22,7 @@
   import Combobox, { type ComboOption } from '$lib/components/ui/Combobox.svelte';
   import AccountCombobox from '$lib/components/ui/AccountCombobox.svelte';
   import AttachmentPreview from '$lib/components/journal/AttachmentPreview.svelte';
+  import Dialog from '$lib/components/ui/Dialog.svelte';
   import { formatRupiah } from '@akunta/ui';
   import { formatDate } from '$lib/utils/date.js';
   import {
@@ -83,7 +84,7 @@
   let selectionSkipped = $state(0);
   let selectionError = $state<string | null>(null);
   let selectionRequest = 0;
-  let batchDialog = $state<HTMLDialogElement>();
+  let batchOpen = $state(false);
   let replacementAccountId = $state('');
   let batchPreview = $state<AccountReplacementPreview | null>(null);
   let batchBusy = $state(false);
@@ -657,7 +658,7 @@
     replacementAccountId = '';
     batchPreview = null;
     batchError = null;
-    batchDialog?.showModal();
+    batchOpen = true;
   }
 
   function batchInput() {
@@ -692,7 +693,7 @@
         preview_token: batchPreview.preview_token,
       });
       batchMessage = `${result.entries_count} baris pada ${result.journal_count} jurnal berhasil diganti ke akun ${result.replacement_account.code} — ${result.replacement_account.name}. Perubahan tercatat di audit trail.`;
-      batchDialog?.close();
+      batchOpen = false;
       batchPreview = null;
       await load();
     } catch (error) {
@@ -1491,27 +1492,22 @@
   {/if}
 
   {#if canBatchReplace && accountDeletion}
-    <dialog
-      bind:this={batchDialog}
-      class="w-[90vw] max-w-2xl max-h-[85vh] overflow-y-auto rounded-lg border border-border-default bg-card-bg p-0 text-text-default backdrop:bg-black/40"
-      aria-labelledby="batch-account-title"
-      oncancel={(event) => {
-        if (batchBusy) event.preventDefault();
-      }}
-      data-testid="batch-account-dialog"
+    <Dialog
+      open={batchOpen}
+      title="Ganti Akun Sekaligus"
+      description={`Akun sumber: ${accountDeletion.account.code} — ${accountDeletion.account.name}`}
+      size="lg"
+      dismissible={!batchBusy}
+      testId="batch-account-dialog"
+      class="max-h-[85vh]"
+      onClose={() => (batchOpen = false)}
     >
-      <div class="flex items-start justify-between gap-3 border-b border-border-soft p-4">
-        <div>
-          <h2 id="batch-account-title" class="text-lg font-bold">Ganti Akun Sekaligus</h2>
-          <p class="mt-1 text-sm text-text-muted">
-            Akun sumber: {accountDeletion.account.code} — {accountDeletion.account.name}
-          </p>
-        </div>
+      {#snippet actions()}
         <button
           type="button"
           class="rounded-md p-2 hover:bg-page-bg disabled:opacity-50"
           disabled={batchBusy}
-          onclick={() => batchDialog?.close()}
+          onclick={() => (batchOpen = false)}
           aria-label="Tutup penggantian akun"
           ><svg
             class="h-4 w-4"
@@ -1522,8 +1518,8 @@
             aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg
           ></button
         >
-      </div>
-      <div class="space-y-4 p-4">
+      {/snippet}
+      <div class="space-y-4">
         <p class="text-sm">
           Semua baris debit/kredit yang memakai akun sumber pada jurnal terpilih akan diganti.
           Nominal, status, dan buku jurnal tetap dipertahankan.
@@ -1588,14 +1584,12 @@
             {batchError} Tinjau ulang ringkasan atau muat ulang daftar sebelum melanjutkan.
           </p>{/if}
       </div>
-      <div
-        class="sticky bottom-0 flex justify-end gap-2 border-t border-border-soft bg-card-bg p-4"
-      >
+      {#snippet footer()}
         <button
           type="button"
           class="rounded-md border border-border-default px-3 py-2 text-sm font-semibold disabled:opacity-50"
           disabled={batchBusy}
-          onclick={() => batchDialog?.close()}>Batal</button
+          onclick={() => (batchOpen = false)}>Batal</button
         >
         {#if batchPreview}<button
             type="button"
@@ -1613,8 +1607,8 @@
             data-testid="batch-account-review"
             >{batchBusy ? 'Menyiapkan…' : 'Tinjau Perubahan'}</button
           >{/if}
-      </div>
-    </dialog>
+      {/snippet}
+    </Dialog>
   {/if}
 </div>
 

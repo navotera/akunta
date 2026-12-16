@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
@@ -1521,30 +1522,27 @@
         {/if}
 
         {#if workspaceFormOpen}
-          <div
-            class="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
-            role="presentation"
-            onclick={(event) => event.currentTarget === event.target && (workspaceFormOpen = false)}
+          <Dialog
+            open
+            title={editingWorkspace ? 'Edit Workspace' : 'Workspace Baru'}
+            onClose={() => (workspaceFormOpen = false)}
           >
+            {#snippet actions()}
+              <button
+                type="button"
+                class="text-xl text-text-muted"
+                onclick={() => (workspaceFormOpen = false)}
+                aria-label="Tutup">×</button
+              >
+            {/snippet}
             <form
-              class="w-full max-w-md rounded-lg bg-card-bg p-6 shadow-xl"
+              class="contents"
               onsubmit={(event) => {
                 event.preventDefault();
                 void saveWorkspace();
               }}
             >
-              <div class="flex items-center justify-between gap-4">
-                <h3 class="text-lg font-bold">
-                  {editingWorkspace ? 'Edit Workspace' : 'Workspace Baru'}
-                </h3>
-                <button
-                  type="button"
-                  class="text-xl text-text-muted"
-                  onclick={() => (workspaceFormOpen = false)}
-                  aria-label="Tutup">×</button
-                >
-              </div>
-              <label class="mt-5 block">
+              <label class="block">
                 <span class="mb-1 block text-sm font-semibold">Nama workspace</span>
                 <input
                   class="w-full rounded-md border border-border-default px-3 py-2 text-sm"
@@ -1688,17 +1686,18 @@
                 </button>
               </div>
             </form>
-          </div>
+          </Dialog>
         {/if}
 
         {#if deletingWorkspace}
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-            role="presentation"
-            onclick={(event) => event.currentTarget === event.target && closeWorkspaceDelete()}
+          <Dialog
+            open
+            title="Arsipkan workspace?"
+            dismissible={!workspaceDeleting}
+            onClose={closeWorkspaceDelete}
           >
             <form
-              class="w-full max-w-md rounded-lg bg-card-bg p-6 shadow-xl"
+              class="contents"
               onsubmit={(event) => {
                 event.preventDefault();
                 void deleteWorkspace();
@@ -1723,8 +1722,7 @@
                   </svg>
                 </span>
                 <div>
-                  <h3 class="text-lg font-bold">Arsipkan workspace?</h3>
-                  <p class="mt-1 text-sm leading-6 text-text-muted">
+                  <p class="text-sm leading-6 text-text-muted">
                     Workspace dan seluruh datanya akan dipindahkan ke Archive. Data baru dihapus
                     permanen oleh background queue setelah satu tahun jika tidak di-restore.
                   </p>
@@ -1763,17 +1761,18 @@
                 </button>
               </div>
             </form>
-          </div>
+          </Dialog>
         {/if}
 
         {#if purgingWorkspace}
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-            role="presentation"
-            onclick={(event) => event.currentTarget === event.target && closeWorkspacePurge()}
+          <Dialog
+            open
+            title="Hapus workspace permanen?"
+            dismissible={!workspacePurging}
+            onClose={closeWorkspacePurge}
           >
             <form
-              class="w-full max-w-md rounded-lg bg-card-bg p-6 shadow-xl"
+              class="contents"
               onsubmit={(event) => {
                 event.preventDefault();
                 void purgeWorkspace();
@@ -1798,8 +1797,7 @@
                   </svg>
                 </span>
                 <div>
-                  <h3 class="text-lg font-bold">Hapus workspace permanen?</h3>
-                  <p class="mt-1 text-sm leading-6 text-text-muted">
+                  <p class="text-sm leading-6 text-text-muted">
                     Seluruh data workspace akan dihapus oleh background queue dan tidak dapat
                     di-restore kembali.
                   </p>
@@ -1838,7 +1836,7 @@
                 </button>
               </div>
             </form>
-          </div>
+          </Dialog>
         {/if}
       {:else if activeSection === 'number-formats'}
         <h2 class="text-lg font-bold">Format Kode Jurnal & Transaksi</h2>
@@ -2176,32 +2174,23 @@
           </form>
         {/if}
         {#if logoPreviewOpen && (logoPreviewUrl || editingWorkspace?.logo_url)}
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6"
-            role="presentation"
-            onclick={(event) => event.currentTarget === event.target && (logoPreviewOpen = false)}
-          >
-            <div
-              class="relative max-h-[85vh] max-w-[85vw] rounded-xl bg-card-bg p-5 shadow-2xl"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Preview logo"
-            >
+          <Dialog open title="Preview logo" size="xl" onClose={() => (logoPreviewOpen = false)}>
+            {#snippet actions()}
               <button
                 type="button"
-                class="absolute right-2 top-2 rounded-full bg-card-bg px-2 py-1 text-lg text-text-muted shadow hover:text-text-default"
+                class="rounded-full bg-card-bg px-2 py-1 text-lg text-text-muted shadow hover:text-text-default"
                 onclick={() => (logoPreviewOpen = false)}
                 aria-label="Tutup preview logo"
               >
                 ×
               </button>
-              <img
-                src={logoPreviewUrl ?? editingWorkspace?.logo_url ?? ''}
-                alt="Preview logo entitas"
-                class="max-h-[75vh] max-w-[80vw] object-contain"
-              />
-            </div>
-          </div>
+            {/snippet}
+            <img
+              src={logoPreviewUrl ?? editingWorkspace?.logo_url ?? ''}
+              alt="Preview logo entitas"
+              class="mx-auto max-h-[70vh] max-w-full object-contain"
+            />
+          </Dialog>
         {/if}
       {:else if activeSection === 'notification'}
         <h2 class="text-lg font-bold">Notification</h2>
@@ -2465,143 +2454,128 @@
           </div>
         </div>
         {#if resetPreview}
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-            role="presentation"
-            onclick={(event) =>
-              event.currentTarget === event.target && !resetBusy && (resetPreview = null)}
+          <Dialog
+            open
+            title="Konfirmasi Pemulihan Data Demo"
+            description={`Data demo bawaan PT. Fake Data akan dibangun ulang ke ${resetPreview.dataset_label} versi ${resetPreview.target_version}. Perubahan pada data demo akan diganti. Data tambahan yang dibuat manual tetap disimpan. Pemulihan dicatat di audit trail.`}
+            size="lg"
+            dismissible={!resetBusy}
+            testId="demo-reset-dialog"
+            onClose={() => (resetPreview = null)}
           >
-            <div
-              class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-card-bg p-6 shadow-2xl"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="reset-demo-title"
-              data-testid="demo-reset-dialog"
-            >
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                  <h3 id="reset-demo-title" class="mt-1 text-xl font-bold">
-                    Konfirmasi Pemulihan Data Demo
-                  </h3>
-                  <p class="mt-2 text-sm leading-6 text-text-muted">
-                    Data demo bawaan PT. Fake Data akan dibangun ulang ke {resetPreview.dataset_label}
-                    versi {resetPreview.target_version}. Perubahan pada data demo akan diganti. Data
-                    tambahan yang dibuat manual tetap disimpan. Pemulihan dicatat di audit trail.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  class="rounded-md px-2 py-1 text-xl text-text-muted hover:bg-page-bg"
-                  onclick={() => (resetPreview = null)}
-                  disabled={resetBusy}
-                  aria-label="Tutup ringkasan pemulihan">×</button
-                >
+            {#snippet actions()}
+              <button
+                type="button"
+                class="rounded-md px-2 py-1 text-xl text-text-muted hover:bg-page-bg"
+                onclick={() => (resetPreview = null)}
+                disabled={resetBusy}
+                aria-label="Tutup ringkasan pemulihan">×</button
+              >
+            {/snippet}
+
+            <div class="mt-5 grid gap-3 sm:grid-cols-3">
+              <div class="rounded-md bg-page-bg p-3">
+                <p class="text-xs text-text-muted">Versi saat ini</p>
+                <p class="mt-1 font-bold">v{resetPreview.current_version}</p>
               </div>
-
-              <div class="mt-5 grid gap-3 sm:grid-cols-3">
-                <div class="rounded-md bg-page-bg p-3">
-                  <p class="text-xs text-text-muted">Versi saat ini</p>
-                  <p class="mt-1 font-bold">v{resetPreview.current_version}</p>
-                </div>
-                <div class="rounded-md bg-page-bg p-3">
-                  <p class="text-xs text-text-muted">Versi tujuan</p>
-                  <p class="mt-1 font-bold">v{resetPreview.target_version}</p>
-                </div>
-                <div class="rounded-md bg-page-bg p-3">
-                  <p class="text-xs text-text-muted">Data demo yang ditinjau</p>
-                  <p class="mt-1 font-bold">{resetPreview.managed_records.total}</p>
-                </div>
+              <div class="rounded-md bg-page-bg p-3">
+                <p class="text-xs text-text-muted">Versi tujuan</p>
+                <p class="mt-1 font-bold">v{resetPreview.target_version}</p>
               </div>
-
-              <div class="mt-5 grid gap-5 md:grid-cols-2">
-                <div>
-                  <h4 class="text-sm font-semibold">Data demo yang dibangun ulang</h4>
-                  <div class="mt-2 space-y-1.5">
-                    {#each Object.entries(resetPreview.managed_records.groups) as [key, count]}
-                      <div class="flex justify-between rounded-md bg-page-bg px-3 py-2 text-sm">
-                        <span>{fakeGroupLabel(key)}</span><strong>{count}</strong>
-                      </div>
-                    {/each}
-                  </div>
-                </div>
-                <div>
-                  <h4 class="text-sm font-semibold">Data tambahan yang tetap disimpan</h4>
-                  <div class="mt-2 space-y-1.5">
-                    {#each Object.entries(resetPreview.preserved_manual_records) as [key, count]}
-                      <div class="flex justify-between rounded-md bg-page-bg px-3 py-2 text-sm">
-                        <span>{fakeGroupLabel(key)}</span><strong>{count}</strong>
-                      </div>
-                    {/each}
-                  </div>
-                </div>
-              </div>
-
-              {#if resetPreview.managed_records.stale_markers > 0}
-                <p
-                  class="mt-4 rounded-md border border-border-default bg-page-bg p-3 text-sm text-text-default"
-                >
-                  {resetPreview.managed_records.stale_markers} catatan data demo sudah terhapus. Data
-                  contoh yang hilang akan dibuat kembali dari data bawaan.
-                </p>
-              {/if}
-              {#if resetPreview.managed_records.trashed_journals}
-                <p class="mt-3 text-sm text-text-muted">
-                  Termasuk {resetPreview.managed_records.trashed_journals} jurnal demo di Trashed. Jurnal
-                  tersebut akan diganti dengan jurnal contoh bawaan.
-                </p>
-              {/if}
-              {#if fakeDataFailed && fakeDataMessage}
-                <div
-                  class="mt-4 rounded-md border border-danger/30 bg-danger-light p-3 text-sm text-danger"
-                  role="alert"
-                  data-testid="demo-restore-error"
-                >
-                  <p>{fakeDataMessage}</p>
-                  {#if resetPreviewExpired}<button
-                      type="button"
-                      class="mt-2 font-semibold underline"
-                      disabled={resetPreviewLoading}
-                      onclick={previewDatasetReset}>Perbarui Ringkasan</button
-                    >{/if}
-                </div>
-              {/if}
-
-              <label class="mt-5 block">
-                <span class="text-sm font-semibold">
-                  Ketik <code class="rounded bg-page-bg px-1.5 py-0.5"
-                    >{resetPreview.confirmation_phrase}</code
-                  >
-                  untuk mengonfirmasi
-                </span>
-                <input
-                  class="mt-2 w-full rounded-md border border-border-default px-3 py-2 text-sm"
-                  bind:value={resetConfirmation}
-                  autocomplete="off"
-                  data-testid="demo-reset-confirmation"
-                />
-              </label>
-
-              <div class="mt-6 flex justify-end gap-2">
-                <button
-                  type="button"
-                  class="rounded-md border border-border-default px-4 py-2 text-sm font-semibold"
-                  onclick={() => (resetPreview = null)}
-                  disabled={resetBusy}>Batal</button
-                >
-                <button
-                  type="button"
-                  class="rounded-md bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                  onclick={resetNativeDataset}
-                  disabled={resetBusy ||
-                    resetPreviewExpired ||
-                    resetConfirmation !== resetPreview.confirmation_phrase}
-                  data-testid="execute-demo-reset"
-                >
-                  {resetBusy ? 'Memulihkan data demo…' : 'Pulihkan Sekarang'}
-                </button>
+              <div class="rounded-md bg-page-bg p-3">
+                <p class="text-xs text-text-muted">Data demo yang ditinjau</p>
+                <p class="mt-1 font-bold">{resetPreview.managed_records.total}</p>
               </div>
             </div>
-          </div>
+
+            <div class="mt-5 grid gap-5 md:grid-cols-2">
+              <div>
+                <h4 class="text-sm font-semibold">Data demo yang dibangun ulang</h4>
+                <div class="mt-2 space-y-1.5">
+                  {#each Object.entries(resetPreview.managed_records.groups) as [key, count]}
+                    <div class="flex justify-between rounded-md bg-page-bg px-3 py-2 text-sm">
+                      <span>{fakeGroupLabel(key)}</span><strong>{count}</strong>
+                    </div>
+                  {/each}
+                </div>
+              </div>
+              <div>
+                <h4 class="text-sm font-semibold">Data tambahan yang tetap disimpan</h4>
+                <div class="mt-2 space-y-1.5">
+                  {#each Object.entries(resetPreview.preserved_manual_records) as [key, count]}
+                    <div class="flex justify-between rounded-md bg-page-bg px-3 py-2 text-sm">
+                      <span>{fakeGroupLabel(key)}</span><strong>{count}</strong>
+                    </div>
+                  {/each}
+                </div>
+              </div>
+            </div>
+
+            {#if resetPreview.managed_records.stale_markers > 0}
+              <p
+                class="mt-4 rounded-md border border-border-default bg-page-bg p-3 text-sm text-text-default"
+              >
+                {resetPreview.managed_records.stale_markers} catatan data demo sudah terhapus. Data contoh
+                yang hilang akan dibuat kembali dari data bawaan.
+              </p>
+            {/if}
+            {#if resetPreview.managed_records.trashed_journals}
+              <p class="mt-3 text-sm text-text-muted">
+                Termasuk {resetPreview.managed_records.trashed_journals} jurnal demo di Trashed. Jurnal
+                tersebut akan diganti dengan jurnal contoh bawaan.
+              </p>
+            {/if}
+            {#if fakeDataFailed && fakeDataMessage}
+              <div
+                class="mt-4 rounded-md border border-danger/30 bg-danger-light p-3 text-sm text-danger"
+                role="alert"
+                data-testid="demo-restore-error"
+              >
+                <p>{fakeDataMessage}</p>
+                {#if resetPreviewExpired}<button
+                    type="button"
+                    class="mt-2 font-semibold underline"
+                    disabled={resetPreviewLoading}
+                    onclick={previewDatasetReset}>Perbarui Ringkasan</button
+                  >{/if}
+              </div>
+            {/if}
+
+            <label class="mt-5 block">
+              <span class="text-sm font-semibold">
+                Ketik <code class="rounded bg-page-bg px-1.5 py-0.5"
+                  >{resetPreview.confirmation_phrase}</code
+                >
+                untuk mengonfirmasi
+              </span>
+              <input
+                class="mt-2 w-full rounded-md border border-border-default px-3 py-2 text-sm"
+                bind:value={resetConfirmation}
+                autocomplete="off"
+                data-testid="demo-reset-confirmation"
+              />
+            </label>
+
+            {#snippet footer()}
+              <button
+                type="button"
+                class="rounded-md border border-border-default px-4 py-2 text-sm font-semibold"
+                onclick={() => (resetPreview = null)}
+                disabled={resetBusy}>Batal</button
+              >
+              <button
+                type="button"
+                class="rounded-md bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                onclick={resetNativeDataset}
+                disabled={resetBusy ||
+                  resetPreviewExpired ||
+                  resetConfirmation !== resetPreview?.confirmation_phrase}
+                data-testid="execute-demo-reset"
+              >
+                {resetBusy ? 'Memulihkan data demo…' : 'Pulihkan Sekarang'}
+              </button>
+            {/snippet}
+          </Dialog>
         {/if}
         {#if fakeDataMessage && !resetPreview}<p
             class="mt-4 text-sm {fakeDataFailed ? 'text-danger' : 'text-paid'}"
@@ -2867,42 +2841,30 @@
           </div>
 
           {#if userAssignmentFormOpen && selectedAvailableUser}
-            <div
-              class="fixed inset-0 z-40 bg-slate-950/35 backdrop-blur-[1px]"
-              aria-hidden="true"
-            ></div>
-            <div
-              class="fixed inset-0 z-50 flex items-center justify-center p-4"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="assign-user-dialog-title"
-              tabindex="-1"
+            <Dialog
+              open
+              title="Assign user ke workspace"
+              description="Tentukan role Akunta untuk user ini."
+              onClose={closeUserAssignmentForm}
             >
+              {#snippet actions()}
+                <button
+                  type="button"
+                  class="rounded-md p-2 text-text-muted transition hover:bg-page-bg hover:text-text-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  onclick={closeUserAssignmentForm}
+                  aria-label="Tutup popup assign user"
+                >
+                  ×
+                </button>
+              {/snippet}
               <form
-                class="w-full max-w-lg rounded-xl border border-border-default bg-card-bg p-5 shadow-xl"
+                class="contents"
                 onsubmit={(event) => {
                   event.preventDefault();
                   void assignManagedUser();
                 }}
               >
-                <div class="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 id="assign-user-dialog-title" class="text-base font-bold text-text-default">
-                      Assign user ke workspace
-                    </h3>
-                    <p class="mt-1 text-sm text-text-muted">Tentukan role Akunta untuk user ini.</p>
-                  </div>
-                  <button
-                    type="button"
-                    class="rounded-md p-2 text-text-muted transition hover:bg-page-bg hover:text-text-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    onclick={closeUserAssignmentForm}
-                    aria-label="Tutup popup assign user"
-                  >
-                    ×
-                  </button>
-                </div>
-
-                <div class="mt-5 rounded-lg border border-border-soft bg-page-bg px-4 py-3">
+                <div class="rounded-lg border border-border-soft bg-page-bg px-4 py-3">
                   <p class="font-semibold text-text-default">{selectedAvailableUser.name}</p>
                   <p class="mt-1 text-sm text-text-muted">{selectedAvailableUser.email}</p>
                 </div>
@@ -2942,7 +2904,7 @@
                   </button>
                 </div>
               </form>
-            </div>
+            </Dialog>
           {/if}
         {/if}
         {#if roleManagementMessage}

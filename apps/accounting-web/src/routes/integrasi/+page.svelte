@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Dialog from '$lib/components/ui/Dialog.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import TableSearch from '$lib/components/datatable/TableSearch.svelte';
@@ -883,159 +884,151 @@
   </div>
 </div>
 
-<!-- Tambah integrasi: chooser modal -->
 {#if showAddModal}
-  <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4"
-    onclick={() => (showAddModal = false)}
-    role="presentation"
+  <Dialog
+    open
+    title={revealedWebhook
+      ? 'URL webhook siap ✓'
+      : addType === null
+        ? 'Tambah integrasi'
+        : 'Tambah WebHook link'}
+    description={revealedWebhook
+      ? 'Salin URL lengkap ini dan gunakan sebagai endpoint POST di aplikasi pengirim.'
+      : addType === null
+        ? 'Pilih jenis integrasi yang ingin ditambahkan.'
+        : 'Pilih event yang boleh diterima melalui URL webhook yang dibuat Akunta.'}
+    size="lg"
+    onClose={() => (showAddModal = false)}
   >
-    <div
-      class="w-full max-w-2xl rounded-lg bg-card-bg p-6 shadow-lg"
-      onclick={(e) => e.stopPropagation()}
-      role="dialog"
-      aria-modal="true"
-    >
-      {#if revealedWebhook}
-        <h2 class="mb-2 text-lg font-bold">URL webhook siap ✓</h2>
-        <p class="mb-2 text-sm text-text-muted">
-          Salin URL lengkap ini dan gunakan sebagai endpoint POST di aplikasi pengirim.
-        </p>
-        <div class="flex items-center gap-2 rounded-md border border-border-default bg-page-bg p-3">
-          <span class="min-w-0 flex-1 break-all font-mono text-xs">{revealedWebhook.url}</span>
-          <button
-            type="button"
-            class="shrink-0 rounded-md p-1.5 text-text-muted hover:bg-card-bg hover:text-primary"
-            onclick={() => copyWebhook(revealedWebhook!.url)}
-            aria-label="Salin webhook URL"
-            title="Salin webhook URL"
+    {#if revealedWebhook}
+      <div class="flex items-center gap-2 rounded-md border border-border-default bg-page-bg p-3">
+        <span class="min-w-0 flex-1 break-all font-mono text-xs">{revealedWebhook.url}</span>
+        <button
+          type="button"
+          class="shrink-0 rounded-md p-1.5 text-text-muted hover:bg-card-bg hover:text-primary"
+          onclick={() => copyWebhook(revealedWebhook!.url)}
+          aria-label="Salin webhook URL"
+          title="Salin webhook URL"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            class="h-4 w-4"
+            aria-hidden="true"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              class="h-4 w-4"
-              aria-hidden="true"
+            <rect width="13" height="13" x="9" y="9" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+        </button>
+      </div>
+    {:else if addType === null}
+      <div class="grid grid-cols-1 gap-2">
+        <button
+          type="button"
+          class="flex items-start gap-3 rounded-md border border-border-default p-3 text-left hover:border-primary"
+          onclick={() => pickType('sister')}
+        >
+          <span class="text-xl">🏢</span>
+          <span class="flex-1">
+            <span class="block text-sm font-semibold">Sister app via Ecopa ↗</span>
+            <span class="block text-xs text-text-muted"
+              >POSO, Payroll, Inventory, dst — registrasi di Ecopa Apps Management. Akan dibuka di
+              tab baru.</span
             >
-              <rect width="13" height="13" x="9" y="9" rx="2" ry="2" />
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
-          </button>
-        </div>
-      {:else if addType === null}
-        <h2 class="mb-1 text-lg font-bold">Tambah integrasi</h2>
-        <p class="mb-4 text-sm text-text-muted">Pilih jenis integrasi yang ingin ditambahkan.</p>
-        <div class="grid grid-cols-1 gap-2">
-          <button
-            type="button"
-            class="flex items-start gap-3 rounded-md border border-border-default p-3 text-left hover:border-primary"
-            onclick={() => pickType('sister')}
-          >
-            <span class="text-xl">🏢</span>
-            <span class="flex-1">
-              <span class="block text-sm font-semibold">Sister app via Ecopa ↗</span>
-              <span class="block text-xs text-text-muted"
-                >POSO, Payroll, Inventory, dst — registrasi di Ecopa Apps Management. Akan dibuka di
-                tab baru.</span
+          </span>
+        </button>
+        <button
+          type="button"
+          class="flex items-start gap-3 rounded-md border border-border-default p-3 text-left hover:border-primary"
+          onclick={() => pickType('webhook')}
+        >
+          <span class="text-xl">🪝</span>
+          <span class="flex-1">
+            <span class="block text-sm font-semibold">Webhook custom</span>
+            <span class="block text-xs text-text-muted"
+              >Outbound delivery ke endpoint non-Ecopa saat event Akunta terjadi.</span
+            >
+          </span>
+        </button>
+      </div>
+      <div class="mt-4 flex justify-end">
+        <button
+          type="button"
+          class="rounded-md border border-border-default px-3 py-1.5 text-sm"
+          onclick={() => (showAddModal = false)}>Batal</button
+        >
+      </div>
+    {:else}
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div>
+          <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+            Event list
+          </p>
+          <div class="flex flex-wrap gap-2">
+            {#each WEBHOOK_EVENTS as event}
+              <button
+                type="button"
+                class="rounded-full border px-3 py-1.5 font-mono text-xs font-semibold transition {webhookForm.event ===
+                event
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-border-default bg-card-bg text-text-muted hover:border-primary hover:text-primary'}"
+                onclick={() => (webhookForm.event = event)}
+                aria-pressed={webhookForm.event === event}
               >
-            </span>
-          </button>
-          <button
-            type="button"
-            class="flex items-start gap-3 rounded-md border border-border-default p-3 text-left hover:border-primary"
-            onclick={() => pickType('webhook')}
-          >
-            <span class="text-xl">🪝</span>
-            <span class="flex-1">
-              <span class="block text-sm font-semibold">Webhook custom</span>
-              <span class="block text-xs text-text-muted"
-                >Outbound delivery ke endpoint non-Ecopa saat event Akunta terjadi.</span
-              >
-            </span>
-          </button>
-        </div>
-        <div class="mt-4 flex justify-end">
-          <button
-            type="button"
-            class="rounded-md border border-border-default px-3 py-1.5 text-sm"
-            onclick={() => (showAddModal = false)}>Batal</button
-          >
-        </div>
-      {:else}
-        <h2 class="mb-1 text-lg font-bold">Tambah WebHook link</h2>
-        <p class="mb-4 text-sm text-text-muted">
-          Pilih event yang boleh diterima melalui URL webhook yang dibuat Akunta.
-        </p>
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <div>
-            <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Event list
-            </p>
-            <div class="flex flex-wrap gap-2">
-              {#each WEBHOOK_EVENTS as event}
-                <button
-                  type="button"
-                  class="rounded-full border px-3 py-1.5 font-mono text-xs font-semibold transition {webhookForm.event ===
-                  event
-                    ? 'border-primary bg-primary text-white'
-                    : 'border-border-default bg-card-bg text-text-muted hover:border-primary hover:text-primary'}"
-                  onclick={() => (webhookForm.event = event)}
-                  aria-pressed={webhookForm.event === event}
-                >
-                  {event}
-                </button>
-              {/each}
-            </div>
-            {#if fieldErr('event')}<span class="mt-2 block text-xs text-danger"
-                >{fieldErr('event')}</span
-              >{/if}
+                {event}
+              </button>
+            {/each}
           </div>
-          <div class="rounded-md border border-border-default bg-page-bg p-4">
-            <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Informasi event
-            </p>
-            <p class="font-mono text-sm font-semibold text-text-default">{webhookForm.event}</p>
-            <p class="mt-2 text-sm leading-6 text-text-muted">
-              {WEBHOOK_EVENT_INFO[webhookForm.event] ?? 'Event webhook dari Akunta.'}
-            </p>
-          </div>
+          {#if fieldErr('event')}<span class="mt-2 block text-xs text-danger"
+              >{fieldErr('event')}</span
+            >{/if}
         </div>
-        <div class="mt-5 space-y-3 text-sm">
-          <label class="block">
-            <span class="mb-1 block font-medium">Description (opsional)</span>
-            <textarea
-              class="w-full rounded-md border border-border-default px-2 py-1.5"
-              rows="2"
-              maxlength="500"
-              bind:value={webhookForm.description}
-              placeholder="Contoh: Webhook untuk aplikasi POSO"
-            ></textarea>
-          </label>
-          <label class="flex items-center gap-2">
-            <input type="checkbox" bind:checked={webhookForm.is_active} />
-            <span class="text-sm">Aktif sekarang</span>
-          </label>
-          {#if fieldErr('_')}<div class="text-xs text-danger">{fieldErr('_')}</div>{/if}
+        <div class="rounded-md border border-border-default bg-page-bg p-4">
+          <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+            Informasi event
+          </p>
+          <p class="font-mono text-sm font-semibold text-text-default">{webhookForm.event}</p>
+          <p class="mt-2 text-sm leading-6 text-text-muted">
+            {WEBHOOK_EVENT_INFO[webhookForm.event] ?? 'Event webhook dari Akunta.'}
+          </p>
         </div>
-        <div class="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            class="rounded-md border border-border-default px-3 py-1.5 text-sm"
-            onclick={() => (showAddModal = false)}
-            disabled={saving}>Batal</button
-          >
-          <button
-            type="button"
-            class="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"
-            onclick={submitWebhook}
-            disabled={saving || !webhookForm.event}
-          >
-            {saving ? 'Menyimpan…' : 'Simpan webhook'}
-          </button>
-        </div>
-      {/if}
-    </div>
-  </div>
+      </div>
+      <div class="mt-5 space-y-3 text-sm">
+        <label class="block">
+          <span class="mb-1 block font-medium">Description (opsional)</span>
+          <textarea
+            class="w-full rounded-md border border-border-default px-2 py-1.5"
+            rows="2"
+            maxlength="500"
+            bind:value={webhookForm.description}
+            placeholder="Contoh: Webhook untuk aplikasi POSO"
+          ></textarea>
+        </label>
+        <label class="flex items-center gap-2">
+          <input type="checkbox" bind:checked={webhookForm.is_active} />
+          <span class="text-sm">Aktif sekarang</span>
+        </label>
+        {#if fieldErr('_')}<div class="text-xs text-danger">{fieldErr('_')}</div>{/if}
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button
+          type="button"
+          class="rounded-md border border-border-default px-3 py-1.5 text-sm"
+          onclick={() => (showAddModal = false)}
+          disabled={saving}>Batal</button
+        >
+        <button
+          type="button"
+          class="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"
+          onclick={submitWebhook}
+          disabled={saving || !webhookForm.event}
+        >
+          {saving ? 'Menyimpan…' : 'Simpan webhook'}
+        </button>
+      </div>
+    {/if}
+  </Dialog>
 {/if}

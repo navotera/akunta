@@ -125,7 +125,7 @@
       aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
     >
   </Combobox.Trigger>
-  <Combobox.Portal to={triggerEl?.closest('dialog') ?? 'body'}>
+  <Combobox.Portal>
     <Combobox.Content
       customAnchor={triggerEl}
       sideOffset={4}

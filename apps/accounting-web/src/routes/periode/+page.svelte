@@ -20,6 +20,7 @@
   import { tenant } from '$lib/stores/tenant.svelte.js';
   import { ApiError } from '$lib/api/client.js';
   import DateInput from '$lib/components/ui/DateInput.svelte';
+  import Dialog from '$lib/components/ui/Dialog.svelte';
   import { formatDate } from '$lib/utils/date.js';
   import PermissionNotice from '$lib/components/ui/PermissionNotice.svelte';
   import { readOnlyNotice } from '$lib/utils/permission-feedback.js';
@@ -357,81 +358,73 @@
 </div>
 
 {#if creating || editing}
-  <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4"
-    onclick={closeForm}
-  >
-    <div
-      class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-card-bg p-6 shadow-lg"
-      onclick={(e) => e.stopPropagation()}
-      role="dialog"
-    >
-      <h2 class="mb-4 text-lg font-bold">{editing ? `Periode ${editing.name}` : 'Periode Baru'}</h2>
-      {#if fieldErr('_')}<p role="alert" class="mb-3 text-sm text-danger">{fieldErr('_')}</p>{/if}
-      {#if editing?.status === 'open' && !canSavePeriod}
-        <PermissionNotice
-          class="mb-3"
-          testId="period-read-only-notice"
-          message={readOnlyNotice('mengedit periode')}
-        />
-      {/if}
-      <fieldset disabled={Boolean(editing && (editing.status !== 'open' || !can('period.update')))}>
-        <div class="space-y-3 text-sm">
-          <label class="block">
-            <span class="block font-medium mb-1">Nama <span class="text-danger">*</span></span>
-            <input
-              class="w-full rounded-md border border-border-default px-2 py-1.5"
-              bind:value={form.name}
-            />
-            {#if fieldErr('name')}<span class="text-xs text-danger">{fieldErr('name')}</span>{/if}
-          </label>
-          <label class="block">
-            <span class="block font-medium mb-1">Mulai</span>
-            <DateInput value={form.start_date} onChange={(iso) => (form.start_date = iso)} />
-            {#if fieldErr('start_date')}<span class="text-xs text-danger"
-                >{fieldErr('start_date')}</span
-              >{/if}
-          </label>
-          <label class="block">
-            <span class="block font-medium mb-1">Selesai</span>
-            <DateInput value={form.end_date} onChange={(iso) => (form.end_date = iso)} />
-            {#if fieldErr('end_date')}<span class="text-xs text-danger">{fieldErr('end_date')}</span
-              >{/if}
-          </label>
-        </div>
-      </fieldset>
+  <Dialog open title={editing ? `Periode ${editing.name}` : 'Periode Baru'} onClose={closeForm}>
+    {#if fieldErr('_')}<p role="alert" class="mb-3 text-sm text-danger">{fieldErr('_')}</p>{/if}
+    {#if editing?.status === 'open' && !canSavePeriod}
+      <PermissionNotice
+        class="mb-3"
+        testId="period-read-only-notice"
+        message={readOnlyNotice('mengedit periode')}
+      />
+    {/if}
+    <fieldset disabled={Boolean(editing && (editing.status !== 'open' || !can('period.update')))}>
+      <div class="space-y-3 text-sm">
+        <label class="block">
+          <span class="block font-medium mb-1">Nama <span class="text-danger">*</span></span>
+          <input
+            class="w-full rounded-md border border-border-default px-2 py-1.5"
+            bind:value={form.name}
+          />
+          {#if fieldErr('name')}<span class="text-xs text-danger">{fieldErr('name')}</span>{/if}
+        </label>
+        <label class="block">
+          <span class="block font-medium mb-1">Mulai</span>
+          <DateInput value={form.start_date} onChange={(iso) => (form.start_date = iso)} />
+          {#if fieldErr('start_date')}<span class="text-xs text-danger"
+              >{fieldErr('start_date')}</span
+            >{/if}
+        </label>
+        <label class="block">
+          <span class="block font-medium mb-1">Selesai</span>
+          <DateInput value={form.end_date} onChange={(iso) => (form.end_date = iso)} />
+          {#if fieldErr('end_date')}<span class="text-xs text-danger">{fieldErr('end_date')}</span
+            >{/if}
+        </label>
+      </div>
+    </fieldset>
 
-      {#if editing && editing.status !== 'open'}
-        <div class="mt-4 border-t border-border-default pt-4">
-          <p class="mb-3 text-sm text-text-muted">
-            {canReopenPeriod
-              ? 'Aktivasi membuka akses edit sesuai permission pengguna. Alasan dan pelaku dicatat di audit.'
-              : 'Periode terkunci. Hubungi admin atau pengguna dengan izin membuka kembali periode.'}
-          </p>
-          {#if canReopenPeriod}
-            <label class="block text-sm font-medium"
-              >Alasan aktivasi <span class="text-danger">*</span>
-              <textarea
-                class="mt-1 w-full rounded-md border border-border-default bg-card-bg px-3 py-2"
-                bind:value={activationReason}
-                maxlength="1000"
-                rows="3"
-                data-testid="period-activation-reason"
-              ></textarea>
-            </label>
-            <label class="mt-3 flex items-start gap-2 text-sm"
-              ><input
-                class="mt-1"
-                type="checkbox"
-                bind:checked={activationConfirmed}
-                data-testid="period-activation-confirmed"
-              />Saya memahami jurnal pada periode ini dapat diubah kembali sesuai izin pengguna.</label
-            >
-          {/if}
-        </div>
-      {/if}
+    {#if editing && editing.status !== 'open'}
+      <div class="mt-4 border-t border-border-default pt-4">
+        <p class="mb-3 text-sm text-text-muted">
+          {canReopenPeriod
+            ? 'Aktivasi membuka akses edit sesuai permission pengguna. Alasan dan pelaku dicatat di audit.'
+            : 'Periode terkunci. Hubungi admin atau pengguna dengan izin membuka kembali periode.'}
+        </p>
+        {#if canReopenPeriod}
+          <label class="block text-sm font-medium"
+            >Alasan aktivasi <span class="text-danger">*</span>
+            <textarea
+              class="mt-1 w-full rounded-md border border-border-default bg-card-bg px-3 py-2"
+              bind:value={activationReason}
+              maxlength="1000"
+              rows="3"
+              data-testid="period-activation-reason"
+            ></textarea>
+          </label>
+          <label class="mt-3 flex items-start gap-2 text-sm"
+            ><input
+              class="mt-1"
+              type="checkbox"
+              bind:checked={activationConfirmed}
+              data-testid="period-activation-confirmed"
+            />Saya memahami jurnal pada periode ini dapat diubah kembali sesuai izin pengguna.</label
+          >
+        {/if}
+      </div>
+    {/if}
 
-      <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+    {#snippet footer()}
+      <div class="flex w-full flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2">
           {#if editing}
             {#if editing.status === 'open'}
@@ -506,27 +499,21 @@
           {/if}
         </div>
       </div>
-    </div>
-  </div>
+    {/snippet}
+  </Dialog>
 {/if}
 
 {#if reopenDenied}
-  <div class="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4">
-    <div
-      class="w-full max-w-sm rounded-lg bg-card-bg p-6 text-center shadow-lg"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="reopen-denied-title"
-    >
-      <h2 id="reopen-denied-title" class="text-lg font-bold">Akses Ditolak</h2>
-      <p class="mt-3 text-sm text-text-muted">Hubungi admin untuk mengaktifkan periode lain</p>
+  <Dialog open title="Akses Ditolak" size="sm" onClose={() => (reopenDenied = false)}>
+    <p class="text-sm text-text-muted">Hubungi admin untuk mengaktifkan periode lain</p>
+    {#snippet footer()}
       <button
         type="button"
-        class="mt-5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active"
+        class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active"
         onclick={() => (reopenDenied = false)}
       >
         Tutup
       </button>
-    </div>
-  </div>
+    {/snippet}
+  </Dialog>
 {/if}
