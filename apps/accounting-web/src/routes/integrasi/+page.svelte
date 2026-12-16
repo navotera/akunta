@@ -63,7 +63,7 @@
   let selectedLogsLoading = $state(false);
   let selectedLogsError = $state<string | null>(null);
   const webhooksTable = useDataTable(() => webhooks);
-  const selectedLogsTable = useDataTable(() => selectedWebhookLogs);
+  const selectedLogsTable = useDataTable(() => selectedWebhookLogs, { rowsPerPage: 10 });
   const deliveryLogsTable = useDataTable(() => deliveryLogs);
 
   async function loadWebhooks() {
@@ -93,7 +93,6 @@
   async function selectSection(section: 'webhooks' | 'logs' | 'docs') {
     if (activeSection !== section) {
       webhooksTable.clearSearch();
-      selectedLogsTable.clearSearch();
       deliveryLogsTable.clearSearch();
     }
     activeSection = section;
@@ -105,7 +104,7 @@
       selectedWebhookId = null;
       return;
     }
-    selectedLogsTable.clearSearch();
+    selectedLogsTable.setPage(1);
     selectedWebhookId = webhook.id;
     selectedLogsLoading = true;
     selectedLogsError = null;
@@ -626,10 +625,6 @@
                             >
                               Log koneksi webhook
                             </p>
-                            <TableSearch
-                              table={selectedLogsTable}
-                              placeholder="Cari log koneksi webhook…"
-                            />
                             <span class="text-xs text-text-muted">Klik baris untuk menutup</span>
                           </div>
                           {#if selectedLogsLoading}
@@ -691,6 +686,7 @@
                               <TablePager
                                 table={selectedLogsTable}
                                 label="Navigasi halaman log koneksi webhook"
+                                perPage={false}
                               />
                             </div>
                           {/if}
