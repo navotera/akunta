@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Collapsible, DropdownMenu } from 'bits-ui';
+  import ChevronIcon from '$lib/components/ui/ChevronIcon.svelte';
   import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/stores';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -512,7 +513,7 @@
         >
           <Collapsible.Trigger class="flex w-full items-center justify-between px-5 mb-1 text-left">
             <span class="ak-section-title">{g.title}</span>
-            <span class="text-sm text-text-muted" aria-hidden="true">{groupOpen ? '▾' : '▸'}</span>
+            <ChevronIcon open={groupOpen} collapsed="right" class="h-4 w-4 text-text-muted" />
           </Collapsible.Trigger>
           <Collapsible.Content>
             {#snippet child({ props, open: contentOpen })}
@@ -552,7 +553,7 @@
                               style="font-size: 1.5rem; line-height: 0.6; padding: 0.5rem 15px 0.5rem 0.4rem; background: transparent;"
                               aria-label={open ? 'Tutup' : 'Buka'}
                             >
-                              {open ? '▾' : '▸'}
+                              <ChevronIcon {open} collapsed="right" class="h-4 w-4" />
                             </Collapsible.Trigger>
                           </div>
                           <Collapsible.Content>
@@ -615,9 +616,7 @@
         <div class="flex items-center justify-between px-5 mb-1">
           <Collapsible.Trigger class="flex flex-1 items-center justify-between text-left">
             <span class="ak-section-title">Ekosistem</span>
-            <span class="text-sm text-text-muted" aria-hidden="true"
-              >{ecosystemOpen ? '▾' : '▸'}</span
-            >
+            <ChevronIcon open={ecosystemOpen} collapsed="right" class="h-4 w-4 text-text-muted" />
           </Collapsible.Trigger>
           <button
             type="button"
@@ -736,7 +735,7 @@
                   data-testid="active-demo-version">Demo 2026 · v{currentDemoVersion}</span
                 >
               {/if}
-              <span class="text-text-muted text-xs">▾</span>
+              <ChevronIcon open={entityMenuOpen} class="h-3.5 w-3.5 text-text-muted" />
             </DropdownMenu.Trigger>
 
             <DropdownMenu.Portal>
@@ -805,7 +804,7 @@
             >
               <span class="ak-period-dot ak-period-dot--active" aria-hidden="true"></span>
               <span class="max-w-[10rem] truncate">{period.active?.name ?? 'Pilih periode'}</span>
-              <span class="text-text-muted text-xs">▾</span>
+              <ChevronIcon open={periodMenuOpen} class="h-3.5 w-3.5 text-text-muted" />
             </DropdownMenu.Trigger>
 
             <DropdownMenu.Portal>
@@ -892,18 +891,7 @@
                 class="hidden max-w-[10rem] truncate text-sm font-medium text-text-default sm:block"
                 >{auth.user.name}</span
               >
-              <svg
-                viewBox="0 0 20 20"
-                class="h-3.5 w-3.5 text-text-muted transition-transform {userMenuOpen
-                  ? 'rotate-180'
-                  : ''}"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              >
-                <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              <ChevronIcon open={userMenuOpen} class="h-3.5 w-3.5 text-text-muted" />
             </DropdownMenu.Trigger>
 
             <DropdownMenu.Portal>

@@ -16,6 +16,7 @@
   "dependencies": {
     "@akunta/ui": "workspace:*",
     "@internationalized/date": "^3.12.4",
+    "@lucide/svelte": "^1.93.0",
     "@vincjo/datatables": "2.8.0",
     "bits-ui": "^2.24.1",
     "decimal.js": "^10.4.3",

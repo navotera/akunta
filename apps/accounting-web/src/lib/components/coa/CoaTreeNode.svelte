@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Account } from '$lib/api/account.js';
+  import ChevronIcon from '$lib/components/ui/ChevronIcon.svelte';
   import AccountDescriptionTooltip from './AccountDescriptionTooltip.svelte';
   import Self from './CoaTreeNode.svelte';
 
@@ -53,7 +54,7 @@
         }}
         aria-label={expanded ? 'Tutup' : 'Buka'}
       >
-        {expanded ? '▾' : '▸'}
+        <ChevronIcon open={expanded} collapsed="right" class="h-4 w-4" />
       </span>
     {:else}
       <span class="w-5 shrink-0" aria-hidden="true"></span>

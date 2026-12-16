@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Collapsible } from 'bits-ui';
+  import ChevronIcon from '$lib/components/ui/ChevronIcon.svelte';
   import type { JournalAuditTrailItem } from '$lib/api/journal.js';
 
   interface Props {
@@ -53,7 +54,7 @@
       <span class="rounded-full bg-page-bg px-2 py-0.5 text-[10px] font-semibold text-text-muted"
         >{items.length}</span
       >
-      <span class="ml-auto text-xs text-text-muted" aria-hidden="true">{expanded ? '▲' : '▼'}</span>
+      <ChevronIcon open={expanded} class="ml-auto h-3.5 w-3.5 text-text-muted" />
     </Collapsible.Trigger>
 
     <Collapsible.Content>
