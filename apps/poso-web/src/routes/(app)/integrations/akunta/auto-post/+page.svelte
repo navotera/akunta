@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import Icon from '$lib/components/Icon.svelte';
 
   // ─── Dummy data matching design (chat1 final pick: Variant C — Lookup Table) ───
@@ -160,6 +161,12 @@
   ]);
 
   let tx = $derived(SAMPLE_TXS.find((t) => t.id === sampleTxId) ?? SAMPLE_TXS[0]);
+  const journalTable = useStaticTable(() => [
+    { code: tx.resolvedCode, name: tx.resolvedName, resolved: true, side: 'debit', amount: tx.total },
+    { code: '4-1100', name: 'Pendapatan Penjualan', resolved: false, side: 'credit', amount: tx.subtotal },
+    { code: '2-2100', name: 'PPN Keluaran', resolved: false, side: 'credit', amount: tx.tax },
+    { code: tx.scCode, name: tx.scName, resolved: true, side: 'credit', amount: tx.sc },
+  ]);
   let filteredTxs = $derived(
     SAMPLE_TXS.filter((t) => {
       if (!txQuery) return true;
@@ -674,26 +681,18 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td><span class="font-mono text-muted mr-2">{tx.resolvedCode}</span>{tx.resolvedName} <span class="poso-resolved-tag">resolved</span></td>
-                    <td class="text-right tabular-nums">{fmtIDR(tx.total)}</td>
-                    <td class="text-muted">—</td>
-                  </tr>
-                  <tr>
-                    <td><span class="font-mono text-muted mr-2">4-1100</span>Pendapatan Penjualan</td>
-                    <td class="text-muted">—</td>
-                    <td class="text-right tabular-nums">{fmtIDR(tx.subtotal)}</td>
-                  </tr>
-                  <tr>
-                    <td><span class="font-mono text-muted mr-2">2-2100</span>PPN Keluaran</td>
-                    <td class="text-muted">—</td>
-                    <td class="text-right tabular-nums">{fmtIDR(tx.tax)}</td>
-                  </tr>
-                  <tr>
-                    <td><span class="font-mono text-muted mr-2">{tx.scCode}</span>{tx.scName} <span class="poso-resolved-tag">resolved</span></td>
-                    <td class="text-muted">—</td>
-                    <td class="text-right tabular-nums">{fmtIDR(tx.sc)}</td>
-                  </tr>
+                  {#each journalTable.rows as row}
+                    <tr>
+                      <td><span class="font-mono text-muted mr-2">{row.code}</span>{row.name}{#if row.resolved}{' '}<span class="poso-resolved-tag">resolved</span>{/if}</td>
+                      {#if row.side === 'debit'}
+                        <td class="text-right tabular-nums">{fmtIDR(row.amount)}</td>
+                        <td class="text-muted">—</td>
+                      {:else}
+                        <td class="text-muted">—</td>
+                        <td class="text-right tabular-nums">{fmtIDR(row.amount)}</td>
+                      {/if}
+                    </tr>
+                  {/each}
                   <tr class="poso-jurnal-total">
                     <td>Balanced ✓</td>
                     <td class="text-right tabular-nums">{fmtIDR(tx.total)}</td>

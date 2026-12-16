@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api, ApiError } from '$lib/api/client';
   import { getJournalTemplateMappings, getJournalTemplates, type JournalTemplate } from '$lib/api/accounting';
+  import { useStaticTable } from './datatable/table.svelte';
   import { formatRupiah } from '$lib/data/fixtures';
   import { posoContext } from '$lib/stores/context.svelte.js';
 
@@ -36,6 +37,8 @@
     { id: 1, product: '', description: '', quantity: 1, unit: 'Pcs', price: 0, discount: 0, tax: 11 },
     { id: 2, product: '', description: '', quantity: 1, unit: 'Pcs', price: 0, discount: 0, tax: 11 }
   ]);
+
+  const lineTable = useStaticTable(() => rows);
 
   let party = $state('');
   let contact = $state('');
@@ -293,7 +296,8 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-line bg-white">
-              {#each rows as row, index (row.id)}
+              {#each lineTable.rows.slice(0, rows.length) as _, index (rows[index].id)}
+                {@const row = rows[index]}
                 <tr>
                   <td class="px-3 py-3 text-muted">{index + 1}</td>
                   <td class="px-3 py-3"><input class="field h-10" bind:value={row.product} placeholder="Pilih produk / jasa..." /></td>

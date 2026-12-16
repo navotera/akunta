@@ -9,6 +9,7 @@
     type AutoMappingRaw,
     type AutoMappingRule,
   } from '$lib/api/auto-mapping.js';
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import AjaxAccountCombobox from '$lib/components/ui/AjaxAccountCombobox.svelte';
   import PermissionNotice from '$lib/components/ui/PermissionNotice.svelte';
   import { tenant } from '$lib/stores/tenant.svelte.js';
@@ -31,6 +32,7 @@
       { side: 'credit', account_field: '', amount_field: '', memo_field: '' },
     ],
   });
+  const linesTable = useStaticTable(() => mapping.lines);
   let dragging = $state<string | null>(null);
   let useTodayDate = $state(false);
   let previousDateField = $state('');
@@ -711,7 +713,7 @@
                 ></thead
               >
               <tbody>
-                {#each mapping.lines as line, index (index)}
+                {#each linesTable.rows as line, index (index)}
                   <tr class="border-t border-border-soft text-sm text-text-default"
                     ><td class="py-3">{index + 1}</td><td
                       class="py-3 font-semibold {line.side === 'debit'
@@ -953,7 +955,7 @@
                       ><th class="pb-3">Nominal</th><th class="pb-3">Deskripsi (Item)</th></tr
                     ></thead
                   ><tbody>
-                    {#each mapping.lines as line, index (index)}<tr
+                    {#each linesTable.rows as line, index (index)}<tr
                         class="border-t border-border-soft text-sm text-text-default"
                         ><td class="py-3">{index + 1}</td><td
                           class="py-3 font-semibold {line.side === 'debit'
@@ -1215,8 +1217,9 @@
                       ><th class="pb-3">Nominal</th><th class="w-10 pb-3">Aksi</th></tr
                     ></thead
                   ><tbody
-                    >{#each mapping.lines as line, index (index)}<tr
-                        class="align-top {index > 0 ? '[&>td]:!pt-0' : ''}"
+                    >{#each linesTable.rows.slice(0, mapping.lines.length) as _, index (index)}
+                      {@const line = mapping.lines[index]}
+                      <tr class="align-top {index > 0 ? '[&>td]:!pt-0' : ''}"
                         ><td class="py-3 text-sm text-text-muted"
                           ><div class="flex h-9 items-center">{index + 1}</div></td
                         ><td class="py-3 pr-2"
