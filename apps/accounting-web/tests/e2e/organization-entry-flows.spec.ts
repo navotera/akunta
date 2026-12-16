@@ -151,3 +151,47 @@ test('flow 2: an Organization Owner of a new organisation is sent to the wizard 
   // The Platform Owner's installation endpoint is not used by an Organization Owner.
   expect(calls.some((call) => call.path.includes('installation-onboarding'))).toBe(false);
 });
+
+test('a finished wizard opens the dashboard instead of bouncing back to onboarding', async ({
+  page,
+}) => {
+  // The session was loaded while the wizard was unfinished; the server now reports it done.
+  let meCalls = 0;
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/v1/me') {
+        meCalls++;
+        const state = meCalls === 1 ? 'needs_setup' : 'ready';
+        await route.fulfill({ json: me({ state, admin: true, withWorkspace: true }) });
+        return;
+      }
+      if (path === '/api/v1/spa/organization-onboarding/status') {
+        await route.fulfill({
+          json: { data: { state: 'ready', organization: { id: '7', name: 'PT ABA' } } },
+        });
+        return;
+      }
+      if (path === '/api/v1/spa/installation-onboarding/status') {
+        await route.fulfill({ json: { data: { completed: true } } });
+        return;
+      }
+      await route.fulfill({ json: { data: [] } });
+    },
+  );
+
+  const visited: string[] = [];
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
+  });
+
+  await page.goto('/onboarding');
+  await expect(page).not.toHaveURL(/\/onboarding$/);
+  // Still out of the wizard after the shell has had time to act on the session.
+  await page.waitForTimeout(1000);
+  await expect(page).not.toHaveURL(/\/onboarding$/);
+  expect(meCalls).toBeGreaterThanOrEqual(2);
+  // The stale session used to send the shell back to the wizard before it settled.
+  expect(visited.slice(visited.indexOf('/dashboard'))).not.toContain('/onboarding');
+});

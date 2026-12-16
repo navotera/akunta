@@ -49,7 +49,7 @@
       const entry = await organizationOnboardingApi.status();
       entryState = entry.state;
       if (entry.state === 'ready') {
-        goto('/dashboard', { replaceState: true });
+        await enterDashboard();
         return;
       }
       if (entry.state === 'workspace_missing' || entry.state === 'no_role') {
@@ -163,8 +163,14 @@
     }
   }
 
+  // The cached organization state still says the wizard is unfinished; the shell would bounce back here.
+  async function enterDashboard() {
+    await auth.refresh();
+    await goto('/dashboard', { replaceState: true });
+  }
+
   function finish() {
-    goto('/dashboard');
+    void enterDashboard();
   }
 
   async function redirectIfInstallationCompleted(exception: unknown): Promise<boolean> {
