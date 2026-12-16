@@ -2029,3 +2029,22 @@ organisasi Ecopa). Semua data v1 menjadi milik organisasi default Ecopa.
    `bind:value` harus menunjuk array sumber, bukan snapshot baris library.
 5. Kolom nominal berupa string diurutkan lewat callback `Number(...)`; kode akun
    memakai kolasi numerik `id-ID` agar 1101 / 1101.10 / 12 berurutan benar.
+
+## Locked 2026-12-16 — primitif UI frontend memakai bits-ui (headless)
+
+### Keputusan
+
+1. Accounting Web memakai **bits-ui** (Svelte 5, headless) untuk semua kontrol
+   interaktif: Select, Combobox, Dialog, DropdownMenu, Popover, Collapsible,
+   dan primitif lain yang tersedia. Styling tetap memakai token Tailwind proyek
+   (`--m-*`), sehingga tidak ada tema library yang menggantikan token.
+2. Halaman memakai wrapper bersama di `src/lib/components/ui/` (`Select.svelte`,
+   `Combobox.svelte`, `Dialog.svelte`). `<select>` native dan modal manual tidak
+   dipakai lagi di halaman.
+3. Fitur baru memakai wrapper yang ada, lalu primitif bits-ui, dan baru membuat
+   komponen interaktif sendiri jika bits-ui tidak menyediakannya (alasan dicatat
+   di PR). Lihat `AGENTS.md` bagian "Komponen UI frontend: bits-ui lebih dulu".
+4. Library komponen bergaya (shadcn-svelte, Flowbite, Skeleton, daisyUI) tidak
+   dipakai: versi terbarunya mensyaratkan Tailwind 4 atau membawa tema sendiri.
+5. E2E memilih opsi lewat `tests/e2e/support/select.ts` (`chooseOption`), bukan
+   `selectOption` native.
