@@ -83,7 +83,7 @@ Route::get('/sso/login', function () {
         $spaUrl = rtrim((string) config('app.spa_url'), '/');
 
         if (app(InstallationOnboardingService::class)->isCompleted()) {
-            $target = $spaUrl !== '' ? $spaUrl.'/dashboard' : '/dashboard';
+            $target = $spaUrl !== '' ? $spaUrl.'/dashboard?resume=1' : '/dashboard?resume=1';
 
             return redirect()->away($target);
         }

@@ -4,6 +4,7 @@
   import IntegrationSetupWizard from '$lib/components/shell/IntegrationSetupWizard.svelte';
   import { ecopaIntegrationApi } from '$lib/api/ecopa-integration.js';
   import { auth } from '$lib/stores/auth.svelte.js';
+  import { RESUME_HREF } from '$lib/stores/workspace.svelte.js';
 
   let setupRequired = $state<boolean | null>(null);
   let integrationError = $state<string | null>(null);
@@ -21,7 +22,7 @@
 
   async function continueToApplication(local = false) {
     const user = await auth.refresh();
-    await goto(user ? '/dashboard' : local ? '/login?local=1' : '/login', {
+    await goto(user ? RESUME_HREF : local ? '/login?local=1' : '/login', {
       replaceState: true,
     });
   }

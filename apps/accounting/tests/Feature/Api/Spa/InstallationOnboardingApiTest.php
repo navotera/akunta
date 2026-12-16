@@ -96,5 +96,5 @@ it('redirects later Ecopa admins to the dashboard after installation onboarding'
     $this->actingAs($admin)
         ->withSession(['ecopa.app_role' => 'admin'])
         ->get('/sso/login')
-        ->assertRedirect('http://spa.test/dashboard');
+        ->assertRedirect('http://spa.test/dashboard?resume=1');
 });

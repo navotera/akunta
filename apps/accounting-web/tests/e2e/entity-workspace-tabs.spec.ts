@@ -159,6 +159,9 @@ async function mockWorkspaces(page: Page) {
             period,
             previous_period: null,
             period_label: '2026',
+            range: { from: '2026-01-01', to: '2026-12-31', label: '2026', year: 2026, month: null },
+            previous_range: null,
+            available_years: [2026],
             revenue: { current: '0', previous: '0' },
             expenses: { current: '0', previous: '0' },
             net_income: { current: '0', previous: '0' },
@@ -308,4 +311,17 @@ test('restores each entity journal draft when returning to its open input tab', 
   await expect(page).toHaveURL('/journals/new');
   await expect(page.getByTestId('journal-memo')).toHaveValue('Latihan entity B');
   expect(pageErrors).toEqual([]);
+});
+
+test('opens Dashboard for a plain /dashboard URL and resumes the last page only after login', async ({
+  page,
+}) => {
+  await mockWorkspaces(page);
+  await page.goto('/periode');
+  await expect(labels(page)).toContainText(['Periode']);
+  await page.goto('/dashboard?resume=1');
+  await expect(page).toHaveURL('/periode');
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL('/dashboard');
+  await expect(labels(page)).toContainText(['Dashboard', 'Periode']);
 });

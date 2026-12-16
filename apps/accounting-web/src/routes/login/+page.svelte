@@ -3,6 +3,7 @@
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
+  import { RESUME_HREF } from '$lib/stores/workspace.svelte.js';
   import { branding } from '$lib/stores/branding.svelte.js';
   import { redirectToEcopaLogin } from '$lib/api/client.js';
   import { ecopaIntegrationApi } from '$lib/api/ecopa-integration.js';
@@ -57,7 +58,7 @@
     formError = null;
     try {
       await auth.localLogin();
-      goto('/dashboard', { replaceState: true });
+      goto(RESUME_HREF, { replaceState: true });
     } catch (err) {
       formError = err instanceof Error ? err.message : String(err);
     } finally {
@@ -86,7 +87,7 @@
     formError = null;
     try {
       await auth.login(email, password, remember);
-      goto('/dashboard');
+      goto(RESUME_HREF);
     } catch (err) {
       formError = err instanceof Error ? err.message : String(err);
     } finally {
