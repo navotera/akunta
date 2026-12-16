@@ -2,6 +2,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { goto, replaceState } from '$app/navigation';
   import { page } from '$app/stores';
+  import { TableHandler } from '@vincjo/datatables/server';
   import { auth } from '$lib/stores/auth.svelte.js';
   import { journalAttachmentView } from '$lib/stores/journal-attachment-view.svelte.js';
   import { tenant } from '$lib/stores/tenant.svelte.js';
@@ -27,7 +28,21 @@
     permissionDeniedMessage,
   } from '$lib/utils/permission-feedback.js';
 
-  let items = $state<JournalSummary[]>([]);
+  const table = new TableHandler<JournalSummary>([], { rowsPerPage: 50 });
+  const sort = $derived(table.getState().sort);
+  const headers = [
+    { field: 'number', label: 'Kode Jurnal' },
+    { field: 'reference', label: 'No. Bukti' },
+    { field: 'journal_mode', label: 'Mode' },
+    { field: 'date', label: 'Tanggal' },
+    { field: 'memo', label: 'Keterangan' },
+    { field: 'total', label: 'Total' },
+    { field: 'status', label: 'Status' },
+  ] as const;
+  const sortableHeaders = headers.map((header) => ({
+    ...header,
+    builder: table.createSort(header.field),
+  }));
   let loading = $state(true);
   let total = $state(0);
   let statusCounts = $state<Record<JournalStatusTab, number>>({
@@ -37,9 +52,7 @@
     rejected: 0,
     reversed: 0,
   });
-  let currentPage = $state(1);
   let lastPage = $state(1);
-  let perPage = $state(50);
   let highlightJournalId = $state<string | null>(null);
   let tableScrollElement = $state<HTMLDivElement>();
   let highlightBounds = $state<{ top: number; height: number; width: number } | null>(null);
@@ -85,7 +98,7 @@
   let approvalRequest = 0;
   const approvalIds = $derived(new Set(approvalSelection.map((journal) => journal.id)));
   const approvalPage = $derived(
-    items.filter(
+    table.rows.filter(
       (journal) =>
         journal.status === 'submitted' &&
         !journal.deleted_at &&
@@ -111,8 +124,8 @@
       !isInspector,
     ),
   );
-  const selectablePage = $derived(items.filter((journal) => !batchSelectionReason(journal)));
-  const unavailableOnPage = $derived(items.length - selectablePage.length);
+  const selectablePage = $derived(table.rows.filter((journal) => !batchSelectionReason(journal)));
+  const unavailableOnPage = $derived(table.rows.length - selectablePage.length);
   const allPageSelected = $derived(
     selectablePage.length > 0 && selectablePage.every((journal) => selectedIds.has(journal.id)),
   );
@@ -155,6 +168,7 @@
     filters: JournalFilters;
     page: number;
     perPage: number;
+    sort?: typeof sort;
     scrollLeft: number;
     lastOpenedId: string | null;
   };
@@ -168,8 +182,9 @@
       journalMode,
       periodStatus,
       filters: { ...appliedFilters },
-      page: currentPage,
-      perPage,
+      page: table.currentPage,
+      perPage: table.rowsPerPage,
+      sort,
       scrollLeft: horizontalScroll,
       lastOpenedId: highlightJournalId,
     };
@@ -315,12 +330,14 @@
     try {
       const res = await journalApi.list({
         ...listParams(),
-        per_page: perPage,
+        per_page: table.rowsPerPage,
         page: pageNumber,
+        sort: sort?.field,
+        direction: sort?.direction,
       });
-      items = res.data;
+      table.rows = res.data;
       total = res.meta.total;
-      currentPage = res.meta.current_page;
+      table.currentPage = res.meta.current_page;
       lastPage = res.meta.last_page;
       accountDeletion = res.meta.account_deletion ?? null;
       statusCounts = {
@@ -333,7 +350,7 @@
       trashedCount = res.meta.trashed_count ?? 0;
       saveListContext();
       syncListUrl();
-      if (scrollToHighlight && items.some((item) => item.id === highlightJournalId)) {
+      if (scrollToHighlight && table.rows.some((item) => item.id === highlightJournalId)) {
         scrollToHighlight = false;
         scrollAfterLoad = true;
       } else if (scrollToHighlight) {
@@ -432,6 +449,8 @@
       'date_from',
       'date_to',
       'search',
+      'sort',
+      'direction',
     ].some((key) => params.has(key));
     if (!hasListQuery && storedContext) {
       if (statusTabs.some((tab) => tab.value === storedContext.status))
@@ -442,7 +461,14 @@
       appliedFilters = { ...emptyFilters(), ...storedContext.filters };
     }
     const requestedPerPage = Number(params.get('per_page') ?? storedContext?.perPage);
-    if ([10, 25, 50, 100].includes(requestedPerPage)) perPage = requestedPerPage;
+    if ([10, 25, 50, 100].includes(requestedPerPage)) table.rowsPerPage = requestedPerPage;
+    const requestedSort = hasListQuery ? params.get('sort') : storedContext?.sort?.field;
+    const requestedDirection = hasListQuery
+      ? params.get('direction')
+      : storedContext?.sort?.direction;
+    if (requestedDirection === 'asc' || requestedDirection === 'desc') {
+      sortableHeaders.find(({ field }) => field === requestedSort)?.builder[requestedDirection]();
+    }
     highlightJournalId = params.get('focus_journal') ?? storedContext?.lastOpenedId ?? null;
     scrollToHighlight = Boolean(highlightJournalId);
     const requestedStatus = params.get('status');
@@ -469,7 +495,7 @@
       load(Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : restoredPage),
       loadFilterOptions(),
     ]);
-    if (currentPage > lastPage && total > 0) await load(lastPage);
+    if (table.currentPage > lastPage && total > 0) await load(lastPage);
   });
 
   function statusColor(s: JournalSummary['status']): string {
@@ -512,8 +538,12 @@
     for (const [key, value] of Object.entries(appliedFilters)) {
       if (value) params.set(key, value);
     }
-    if (currentPage > 1) params.set('page', String(currentPage));
-    if (perPage !== 50) params.set('per_page', String(perPage));
+    if (table.currentPage > 1) params.set('page', String(table.currentPage));
+    if (table.rowsPerPage !== 50) params.set('per_page', String(table.rowsPerPage));
+    if (sort?.field && sort.direction) {
+      params.set('sort', sort.field);
+      params.set('direction', sort.direction);
+    }
     return params;
   }
 
@@ -1192,18 +1222,52 @@
                 /></th
               >
             {/if}
-            <th class="px-4 py-3 text-left">Kode Jurnal</th>
-            <th class="px-4 py-3 text-left">No. Bukti</th>
-            <th class="px-4 py-3 text-left">Mode</th>
-            <th class="px-4 py-3 text-left">Tanggal</th>
-            <th class="px-4 py-3 text-left">Keterangan</th>
-            <th class="px-4 py-3 text-right">Total</th>
-            <th class="px-4 py-3 text-left">Status</th>
+            {#each sortableHeaders as { field, label, builder } (field)}
+              <th
+                class="px-4 py-3 {field === 'total' ? 'text-right' : 'text-left'}"
+                aria-sort={builder.direction === 'asc'
+                  ? 'ascending'
+                  : builder.direction === 'desc'
+                    ? 'descending'
+                    : 'none'}
+              >
+                <button
+                  type="button"
+                  class="relative w-full [text-align:inherit] [text-transform:inherit] tracking-[inherit] hover:text-text-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  onclick={() => {
+                    builder.set();
+                    void load(1, true);
+                  }}
+                >
+                  {label}
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 10 10"
+                    aria-hidden="true"
+                    class="absolute top-1/2 -translate-y-1/2 {field === 'total'
+                      ? '-right-3'
+                      : '-left-3'} {builder.isActive ? 'opacity-100' : 'opacity-30'}"
+                  >
+                    <path
+                      d="M5 1 8 4H2z"
+                      fill="currentColor"
+                      opacity={builder.direction === 'desc' ? 0.3 : 1}
+                    />
+                    <path
+                      d="M5 9 2 6h6z"
+                      fill="currentColor"
+                      opacity={builder.direction === 'asc' ? 0.3 : 1}
+                    />
+                  </svg>
+                </button>
+              </th>
+            {/each}
             <th class="px-4 py-3 text-left">Aksi</th>
           </tr>
         </thead>
         <tbody>
-          {#each items as j (j.id)}
+          {#each table.rows as j (j.id)}
             {@const selectionReason = canBatchReplace ? batchDisabledReason(j) : ''}
             <tr
               id={`journal-row-${j.id}`}
@@ -1385,9 +1449,9 @@
         Per Page
         <select
           class="rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-text-default"
-          value={String(perPage)}
+          value={String(table.rowsPerPage)}
           onchange={(event) => {
-            perPage = Number(event.currentTarget.value);
+            table.rowsPerPage = Number(event.currentTarget.value);
             void load(1);
           }}
           data-testid="journal-per-page"
@@ -1400,20 +1464,21 @@
       </label>
       {#if lastPage > 1}
         <div class="flex items-center gap-3">
-          <span class="text-text-muted">Halaman {currentPage} dari {lastPage} · {total} jurnal</span
+          <span class="text-text-muted"
+            >Halaman {table.currentPage} dari {lastPage} · {total} jurnal</span
           >
           <div class="flex gap-2">
             <button
               type="button"
               class="rounded-md border border-border-default px-3 py-2 disabled:opacity-50"
-              disabled={currentPage <= 1 || loading}
-              onclick={() => void load(currentPage - 1, true)}>Sebelumnya</button
+              disabled={table.currentPage <= 1 || loading}
+              onclick={() => void load(table.currentPage - 1, true)}>Sebelumnya</button
             >
             <button
               type="button"
               class="rounded-md border border-border-default px-3 py-2 disabled:opacity-50"
-              disabled={currentPage >= lastPage || loading}
-              onclick={() => void load(currentPage + 1, true)}>Berikutnya</button
+              disabled={table.currentPage >= lastPage || loading}
+              onclick={() => void load(table.currentPage + 1, true)}>Berikutnya</button
             >
           </div>
         </div>

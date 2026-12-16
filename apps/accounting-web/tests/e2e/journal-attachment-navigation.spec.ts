@@ -232,6 +232,11 @@ async function mockJournals(
           },
         });
       } else {
+        if (
+          url.searchParams.get('sort') === 'number' &&
+          url.searchParams.get('direction') === 'desc'
+        )
+          visible.reverse();
         await route.fulfill({
           json: {
             data: attachmentCase ? visible : visible.slice(requestedPage - 1, requestedPage),
@@ -602,6 +607,37 @@ test('changes journal page size from the list footer', async ({ page }) => {
   await expect(page.getByTestId('journal-per-page')).toHaveValue('50');
   await page.getByTestId('journal-per-page').selectOption('25');
   await expect.poll(() => pageSizes.at(-1)).toBe('25');
+});
+
+test('sorts journals on the server and restores the sorted page after opening a row', async ({
+  page,
+}) => {
+  await mockJournals(page, ['journal.read', 'period.read', 'account.read']);
+  await page.goto('/journals?status=submitted&page=2');
+  await expect(page.getByTestId(`journal-row-${IDS[1]}`)).toBeVisible();
+
+  const header = page.getByRole('columnheader', { name: 'Kode Jurnal' });
+  const sortButton = header.getByRole('button');
+  await sortButton.click();
+  await expect(page).toHaveURL(/sort=number&direction=asc/);
+  await expect(header).toHaveAttribute('aria-sort', 'ascending');
+  await expect(page.getByTestId(`journal-row-${IDS[0]}`)).toBeVisible();
+
+  await sortButton.click();
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.getByTestId(`journal-row-${IDS[1]}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Berikutnya' }).click();
+  const secondRow = page.getByTestId(`journal-row-${IDS[0]}`);
+  await secondRow.click();
+  await expect(page).toHaveURL(
+    new RegExp(`/journals/${IDS[0]}\\?.*page=2.*sort=number&direction=desc`),
+  );
+
+  await page.getByTestId('cancel').click();
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect(secondRow).toBeVisible();
+  await expect(page.getByText('Halaman 2 dari 2')).toBeVisible();
+  await expect(page.getByTestId('journal-return-highlight')).toBeVisible();
 });
 
 test('keeps the selected year and period after opening and returning from a journal', async ({
