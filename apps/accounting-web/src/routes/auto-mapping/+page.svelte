@@ -1,4 +1,13 @@
 <script lang="ts">
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useDataTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { goto } from '$app/navigation';
@@ -164,11 +173,31 @@
       linkBusy = false;
     }
   }
-  const listReturn = createListReturn(
+  const table = useDataTable(() => visibleRows);
+  const linksTable = useDataTable(() => entityLinks);
+  const listReturn = createListReturn<{
+    activeTab: typeof activeTab;
+    search: string;
+    sourceFilter: string;
+    statusFilter: string;
+    dateFilter: string;
+    table?: TableState;
+    linksTable?: TableState;
+  }>(
     'automapping',
-    () => ({ activeTab, search, sourceFilter, statusFilter, dateFilter }),
+    () => ({
+      activeTab,
+      search,
+      sourceFilter,
+      statusFilter,
+      dateFilter,
+      table: tableState(table),
+      linksTable: tableState(linksTable),
+    }),
     (saved) => {
       ({ activeTab, search, sourceFilter, statusFilter, dateFilter } = saved);
+      restoreTableState(table, saved.table);
+      restoreTableState(linksTable, saved.linksTable);
     },
     () => !loading,
   );
@@ -204,7 +233,10 @@
     </div>
 
     <section class="mt-7 rounded-lg border border-border-default bg-white p-5 shadow-sm">
-      <h2 class="text-lg font-semibold text-text-strong">Pemetaan Entitas Sumber</h2>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-semibold text-text-strong">Pemetaan Entitas Sumber</h2>
+        <TableSearch table={linksTable} placeholder="Cari pemetaan entitas…" />
+      </div>
       <p class="mt-1 text-sm text-text-muted">
         Hubungkan ID entitas dari aplikasi pengirim ke {tenant.name ?? 'entitas Akunta ini'}.
         Aplikasi cukup mengirim <code>source_entity_id</code>; ID entitas Akunta tidak perlu
@@ -215,13 +247,16 @@
           <table class="w-full min-w-[560px] text-left text-sm">
             <thead class="border-b border-border-soft text-text-muted"
               ><tr>
-                <th class="py-2">Aplikasi</th><th class="py-2">ID Entitas Sumber</th><th
-                  class="py-2">Entitas Akunta</th
+                <SortTh table={linksTable} field={(row) => row.app.name} name="app" class="py-2"
+                  >Aplikasi</SortTh
+                ><SortTh table={linksTable} field="source_entity_id" class="py-2"
+                  >ID Entitas Sumber</SortTh
+                ><SortTh table={linksTable} field="entity_id" class="py-2">Entitas Akunta</SortTh
                 ><th class="py-2 text-right">Aksi</th>
               </tr></thead
             >
             <tbody>
-              {#each entityLinks as link (link.id)}
+              {#each linksTable.rows as link (link.id)}
                 <tr class="border-b border-gray-100">
                   <td class="py-2">{link.app.name} ({link.app.code})</td>
                   <td class="py-2 font-mono text-sm">{link.source_entity_id}</td>
@@ -240,6 +275,7 @@
               {/each}
             </tbody>
           </table>
+          <TablePager table={linksTable} label="Navigasi halaman pemetaan entitas" />
         </div>
       {/if}
       {#if can('automapping.entity_link.manage')}
@@ -368,17 +404,26 @@
               class="bg-page-bg text-xs font-semibold uppercase tracking-[0.04em] text-text-muted"
             >
               <tr
-                ><th class="w-12 px-4 py-3 text-center">#</th><th class="px-4 py-3">Waktu Masuk</th
-                ><th class="px-4 py-3">Source</th><th class="px-4 py-3">Referensi / ID Eksternal</th
-                ><th class="px-4 py-3">Status</th><th class="px-4 py-3">Rule / Mapping</th><th
-                  class="px-4 py-3">Jurnal</th
-                ><th class="px-4 py-3 text-right">Total (Debit = Kredit)</th><th
-                  class="w-16 px-4 py-3 text-center">Aksi</th
-                ></tr
+                ><th class="w-12 px-4 py-3 text-center">#</th><SortTh
+                  {table}
+                  field="created_at"
+                  class="px-4 py-3">Waktu Masuk</SortTh
+                ><SortTh {table} field="source_type" class="px-4 py-3">Source</SortTh><SortTh
+                  {table}
+                  field="id"
+                  class="px-4 py-3">Referensi / ID Eksternal</SortTh
+                ><SortTh {table} field="status" class="px-4 py-3">Status</SortTh><SortTh
+                  {table}
+                  field={(row) => row.rule?.name ?? ''}
+                  name="rule"
+                  class="px-4 py-3">Rule / Mapping</SortTh
+                ><SortTh {table} field="journal_id" class="px-4 py-3">Jurnal</SortTh><th
+                  class="px-4 py-3 text-right">Total (Debit = Kredit)</th
+                ><th class="w-16 px-4 py-3 text-center">Aksi</th></tr
               >
             </thead>
             <tbody class="text-sm">
-              {#each visibleRows as row, index (row.id)}
+              {#each table.rows as row, index (row.id)}
                 <tr
                   class="cursor-pointer border-t border-border-soft transition-colors hover:bg-page-bg"
                   data-return-row={`automapping:${row.id}`}
@@ -387,7 +432,9 @@
                     void goto(`/auto-mapping/${row.id}`);
                   }}
                 >
-                  <td class="px-4 py-3.5 text-center text-text-muted">{index + 1}</td>
+                  <td class="px-4 py-3.5 text-center text-text-muted"
+                    >{table.rowCount.start + index}</td
+                  >
                   <td class="whitespace-nowrap px-4 py-3.5 text-gray-600"
                     >{formatDateTime(row.created_at)}</td
                   >
@@ -414,21 +461,7 @@
             </tbody>
           </table>
         </div>
-        <div
-          class="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft px-4 py-3 text-sm text-text-muted"
-        >
-          <span>Menampilkan 1 – {visibleRows.length} dari {visibleRows.length} data</span>
-          <div class="flex items-center gap-1">
-            <button type="button" class="h-8 w-8 rounded border border-border-default text-gray-400"
-              >‹</button
-            ><button type="button" class="h-8 w-8 rounded bg-primary font-semibold text-white"
-              >1</button
-            ><button
-              type="button"
-              class="h-8 w-8 rounded border border-border-default text-gray-400">›</button
-            >
-          </div>
-        </div>
+        <TablePager {table} label="Navigasi halaman Auto Mapping" />
       {/if}
     </section>
   </div>

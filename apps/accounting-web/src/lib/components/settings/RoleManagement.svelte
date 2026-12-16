@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { permissionsApi, type PermissionManagementData } from '$lib/api/permissions.js';
   import { roleManagementApi, type ManagedUser } from '$lib/api/role-management.js';
   import { tenant } from '$lib/stores/tenant.svelte.js';
@@ -29,7 +30,9 @@
   let requestId = 0;
 
   const selected = $derived(data?.roles.find((role) => role.code === selectedCode));
-  const groups = $derived([...new Set(data?.catalog.map((item) => item.group) ?? [])]);
+  const permissionTable = useStaticTable(() =>
+    [...new Set(data?.catalog.map((item) => item.group) ?? [])].map((group) => ({ group })),
+  );
   const filteredRoles = $derived(
     data?.roles.filter((role) =>
       [role.name, role.description ?? '', role.code].some((value) =>
@@ -553,7 +556,7 @@
                     ></tr
                   ></thead
                 >
-                {#each groups as group, index}
+                {#each permissionTable.rows as { group }, index}
                   {@const permissions = data.catalog.filter((item) => item.group === group)}
                   {@const expanded = expandedGroups.includes(group)}
                   {@const groupId = 'permission-group-' + index}

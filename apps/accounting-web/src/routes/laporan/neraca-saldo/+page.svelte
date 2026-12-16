@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -18,6 +19,16 @@
   let error = $state<string | null>(null);
   let journalMode = $state<BookToggleValue>('internal');
   let isInspector = $derived(isFiscalInspector());
+
+  const internalRows = $derived(
+    new Map(report?.comparison?.internal.rows.map((row) => [row.id, row])),
+  );
+  const fiscalRows = $derived(new Map(report?.comparison?.fiscal.rows.map((row) => [row.id, row])));
+  const comparedRows = $derived(
+    [...new Set([...internalRows.keys(), ...fiscalRows.keys()])].map((id) => ({ id })),
+  );
+  const comparisonTable = useStaticTable(() => comparedRows);
+  const balanceTable = useStaticTable(() => report?.rows ?? []);
 
   async function load() {
     loading = true;
@@ -91,9 +102,6 @@
   {:else if !report}
     <div class="p-6 text-center text-text-muted">Memuat…</div>
   {:else if journalMode === 'both' && report.comparison}
-    {@const internalRows = new Map(report.comparison.internal.rows.map((row) => [row.id, row]))}
-    {@const fiscalRows = new Map(report.comparison.fiscal.rows.map((row) => [row.id, row]))}
-    {@const rowIds = [...new Set([...internalRows.keys(), ...fiscalRows.keys()])]}
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
@@ -135,7 +143,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each rowIds as id (id)}
+        {#each comparisonTable.rows as { id } (id)}
           {@const internal = internalRows.get(id)}
           {@const fiscal = fiscalRows.get(id)}
           {@const row = internal ?? fiscal}
@@ -183,7 +191,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each report.rows as r (r.id)}
+        {#each balanceTable.rows as r (r.id)}
           <tr
             class="border-t border-border-soft hover:bg-page-bg cursor-pointer"
             data-return-row={`trial-balance:${r.id}`}

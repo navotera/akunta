@@ -284,3 +284,121 @@ test('highlights a read-only fiscal correction after closing its evidence form',
   await page.getByRole('button', { name: 'Tutup', exact: true }).click();
   await expectGlow(page, `fiscal-adjustments:${ID}`);
 });
+
+test('Periode searches, pages, and opens the selected row while retaining the page', async ({
+  page,
+}) => {
+  await mockLists(page);
+  const periods = Array.from({ length: 12 }, (_, index) => ({
+    id: `period-${index + 1}`,
+    name: `Periode ${String(index + 1).padStart(2, '0')}`,
+    start_date: '2026-01-01',
+    end_date: '2026-12-31',
+    status: 'open',
+  }));
+  await page.route('**/api/v1/spa/periods', (route) => route.fulfill({ json: { data: periods } }));
+  await page.goto('/periode');
+  const pager = page.getByRole('navigation', { name: 'Navigasi halaman periode' });
+  const search = page.getByRole('searchbox', { name: 'Cari periode…' });
+  await search.fill('Periode 12');
+  await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(1);
+  await search.clear();
+  await page.getByTestId('period-per-page').selectOption('10');
+  await page.getByRole('button', { name: 'Nama', exact: true }).click();
+  await page.getByRole('button', { name: 'Nama', exact: true }).click();
+  await pager.getByRole('button', { name: 'Berikutnya' }).click();
+  const row = page.locator('tbody tr[data-return-row]').first();
+  await expect(row).toContainText('Periode 02');
+  await expect(row.locator('td').first()).toHaveText('11');
+  await row.click();
+  await page.getByRole('button', { name: 'Tutup', exact: true }).click();
+  await expect(pager.getByText('Halaman 2 dari 2')).toBeVisible();
+  await expect(page.getByTestId('list-return-highlight')).toBeAttached();
+});
+
+test('Auto Mapping restores page and sort after browser Back', async ({ page }) => {
+  await mockLists(page);
+  const data = Array.from({ length: 51 }, (_, index) => ({
+    id: `record-${String(index + 1).padStart(2, '0')}`,
+    source_type: 'fixture',
+    status: 'mapped',
+    journal_id: null,
+    created_at: '2026-11-01T00:00:00Z',
+    payload: {},
+    rule: null,
+  }));
+  await page.route('**/api/v1/spa/auto-mapping', (route) =>
+    route.fulfill({ json: { data, meta: {} } }),
+  );
+  await page.goto('/auto-mapping');
+  const header = page.getByRole('columnheader', { name: 'Referensi / ID Eksternal' });
+  await header.getByRole('button').click();
+  await header.getByRole('button').click();
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await page
+    .getByRole('navigation', { name: 'Navigasi halaman Auto Mapping' })
+    .getByRole('button', { name: 'Berikutnya' })
+    .click();
+  const row = page.locator('[data-return-row="automapping:record-01"]');
+  await expect(row.locator('td').first()).toHaveText('51');
+  await row.click();
+  await page.waitForURL('**/auto-mapping/record-01');
+  await page.goBack();
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect(row.locator('td').first()).toHaveText('51');
+  await expect(page.getByTestId('list-return-highlight')).toBeAttached();
+});
+
+test('sorts signed fiscal adjustments and keeps the page when closing details', async ({
+  page,
+}) => {
+  await mockLists(page);
+  await page.route('**/api/v1/spa/fiscal-adjustments?*', (route) =>
+    route.fulfill({
+      json: {
+        data: [2, 20, -2, -10, 10, 3, 4, 5, 6, 7, 8, 9].map((amount) => ({
+          id: `adjustment-${amount}`,
+          account_id: ACCOUNT,
+          account_code: account.code,
+          account_name: account.name,
+          status: 'approved',
+          date: '2026-11-01',
+          direction: amount < 0 ? 'negative' : 'positive',
+          amount: Math.abs(amount).toFixed(2),
+          reason: `Koreksi ${amount}`,
+          attachments_count: 0,
+        })),
+        meta: { can_manage: false, can_approve: false },
+      },
+    }),
+  );
+  await page.goto('/fiskal/koreksi');
+  await page.getByRole('tab', { name: /Daftar Koreksi/ }).click();
+  const rows = page.locator('tbody tr[data-return-row]');
+  await expect(rows).toHaveCount(12);
+  await page.getByRole('combobox', { name: 'Per Page' }).selectOption('10');
+  const amountHeader = page.getByRole('columnheader', { name: 'Nilai' });
+  await amountHeader.getByRole('button').click();
+  await expect(amountHeader).toHaveAttribute('aria-sort', 'ascending');
+  await expect(rows.first()).toHaveAttribute(
+    'data-return-row',
+    'fiscal-adjustments:adjustment--10',
+  );
+  await page.getByRole('button', { name: 'Berikutnya' }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toHaveAttribute('data-return-row', 'fiscal-adjustments:adjustment-10');
+  await rows.first().getByRole('button', { name: 'Lihat Detail' }).click();
+  await page.getByRole('button', { name: 'Tutup', exact: true }).click();
+  await expectGlow(page, 'fiscal-adjustments:adjustment-10');
+  await expect(page.getByText('Halaman 2 dari 2')).toBeVisible();
+  await expect(amountHeader).toHaveAttribute('aria-sort', 'ascending');
+
+  await page.getByRole('searchbox', { name: 'Cari di tabel…' }).fill('Koreksi 20');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute('data-return-row', 'fiscal-adjustments:adjustment-20');
+
+  await page.getByRole('tab', { name: /Daftar Akun/ }).click();
+  await page.getByRole('tab', { name: /Daftar Koreksi/ }).click();
+  await expect(page.getByRole('searchbox', { name: 'Cari di tabel…' })).toHaveValue('');
+  await expect(rows).toHaveCount(10);
+});

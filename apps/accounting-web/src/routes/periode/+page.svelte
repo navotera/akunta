@@ -1,4 +1,13 @@
 <script lang="ts">
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useDataTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -36,10 +45,7 @@
   const tabItems = $derived(
     items.filter((p) => p.status === tab || (tab === 'inactive' && p.status === 'closing')),
   );
-  let pageSize = $state(50);
-  let currentPage = $state(1);
-  let totalPages = $derived(Math.max(1, Math.ceil(tabItems.length / pageSize)));
-  let visibleItems = $derived(tabItems.slice((currentPage - 1) * pageSize, currentPage * pageSize));
+  const table = useDataTable(() => tabItems);
   const canReopenPeriod = $derived(can('period.reopen'));
   const canClosePeriod = $derived(can('period.close'));
   const canSavePeriod = $derived(can(editing ? 'period.update' : 'period.create'));
@@ -52,7 +58,6 @@
     error = null;
     try {
       items = await periodApi.list();
-      currentPage = Math.min(currentPage, Math.max(1, Math.ceil(tabItems.length / pageSize)));
       await period.refresh();
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
@@ -150,7 +155,7 @@
       await periodApi.reopen(p.id, activationReason.trim());
       closeForm();
       tab = 'open';
-      currentPage = 1;
+      table.setPage(1);
       await load();
       const returnTo = $page.url.searchParams.get('return_to');
       if (returnTo?.startsWith('/journals/') && !returnTo.includes('\\')) await goto(returnTo);
@@ -172,7 +177,7 @@
       await periodApi.deactivate(p.id);
       closeForm();
       tab = 'inactive';
-      currentPage = 1;
+      table.setPage(1);
       await load();
     } catch (e) {
       formErrors = { _: [e instanceof Error ? e.message : String(e)] };
@@ -204,17 +209,18 @@
 
   function selectTab(status: typeof tab) {
     tab = status;
-    currentPage = 1;
+    table.setPage(1);
   }
 
   function fieldErr(name: string): string | null {
     return formErrors?.[name]?.[0] ?? null;
   }
-  const listReturn = createListReturn(
+  const listReturn = createListReturn<{ tab: typeof tab; table?: TableState }>(
     'periods',
-    () => ({ tab, currentPage, pageSize }),
+    () => ({ tab, table: tableState(table) }),
     (saved) => {
-      ({ tab, currentPage, pageSize } = saved);
+      tab = saved.tab;
+      restoreTableState(table, saved.table);
     },
     () => !loading && !(editing || creating),
   );
@@ -226,6 +232,7 @@
       <p class="text-xs font-medium text-text-muted">Master / Periode</p>
       <h1 class="text-2xl font-bold">Periode Akuntansi</h1>
     </div>
+    <TableSearch {table} placeholder="Cari periode…" />
     {#if can('period.create')}
       <button
         type="button"
@@ -287,21 +294,21 @@
         <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
           <tr>
             <th class="w-14 px-4 py-3 text-left">#</th>
-            <th class="px-4 py-3 text-left">Nama</th>
-            <th class="px-4 py-3 text-left">Mulai</th>
-            <th class="px-4 py-3 text-left">Selesai</th>
-            <th class="px-4 py-3 text-left">Status</th>
+            <SortTh {table} field="name" class="px-4 py-3 text-left">Nama</SortTh>
+            <SortTh {table} field="start_date" class="px-4 py-3 text-left">Mulai</SortTh>
+            <SortTh {table} field="end_date" class="px-4 py-3 text-left">Selesai</SortTh>
+            <SortTh {table} field="status" class="px-4 py-3 text-left">Status</SortTh>
             <th class="px-4 py-3 text-right">Tindakan</th>
           </tr>
         </thead>
         <tbody>
-          {#each visibleItems as p, index (p.id)}
+          {#each table.rows as p, index (p.id)}
             <tr
               data-return-row={`periods:${p.id}`}
               class="border-t border-border-soft cursor-pointer hover:bg-page-bg"
               onclick={() => openEdit(p)}
             >
-              <td class="px-4 py-2 text-text-muted">{(currentPage - 1) * pageSize + index + 1}</td>
+              <td class="px-4 py-2 text-text-muted">{table.rowCount.start + index}</td>
               <td class="px-4 py-2 font-medium">{p.name}</td>
               <td class="px-4 py-2">{formatDate(p.start_date)}</td>
               <td class="px-4 py-2">{formatDate(p.end_date)}</td>
@@ -344,63 +351,7 @@
           {/each}
         </tbody>
       </table>
-      <nav
-        class="flex flex-wrap items-center justify-between gap-3 border-t border-border-default px-4 py-3 text-sm"
-        aria-label="Navigasi halaman periode"
-      >
-        <label class="flex items-center gap-2 text-text-muted">
-          Per Page
-          <select
-            class="rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-text-default"
-            value={String(pageSize)}
-            onchange={(event) => {
-              pageSize = Number(event.currentTarget.value);
-              currentPage = 1;
-            }}
-            data-testid="period-per-page"
-          >
-            <option value="10">10</option>
-            <option value="25">25</option>
-            <option value="50">50</option>
-            <option value="100">100</option>
-          </select>
-        </label>
-        {#if totalPages > 1}
-          <div class="flex items-center gap-3">
-            <span class="text-text-muted">Halaman {currentPage} dari {totalPages}</span>
-            <div class="flex items-center gap-1">
-              <button
-                type="button"
-                class="rounded-md border border-border-default px-3 py-1.5 text-text-muted hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-40"
-                onclick={() => (currentPage = Math.max(1, currentPage - 1))}
-                disabled={currentPage === 1}
-              >
-                Sebelumnya
-              </button>
-              {#each Array(totalPages) as _, index}
-                <button
-                  type="button"
-                  class="rounded-md px-3 py-1.5 {currentPage === index + 1
-                    ? 'bg-primary text-white'
-                    : 'text-text-muted hover:bg-page-bg'}"
-                  aria-current={currentPage === index + 1 ? 'page' : undefined}
-                  onclick={() => (currentPage = index + 1)}
-                >
-                  {index + 1}
-                </button>
-              {/each}
-              <button
-                type="button"
-                class="rounded-md border border-border-default px-3 py-1.5 text-text-muted hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-40"
-                onclick={() => (currentPage = Math.min(totalPages, currentPage + 1))}
-                disabled={currentPage === totalPages}
-              >
-                Berikutnya
-              </button>
-            </div>
-          </div>
-        {/if}
-      </nav>
+      <TablePager {table} label="Navigasi halaman periode" testid="period-per-page" />
     </div>
   {/if}
 </div>

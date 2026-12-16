@@ -1,4 +1,8 @@
 <script lang="ts">
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import { useDataTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -58,6 +62,9 @@
   let selectedWebhookLogs = $state<WebhookDeliveryLog[]>([]);
   let selectedLogsLoading = $state(false);
   let selectedLogsError = $state<string | null>(null);
+  const webhooksTable = useDataTable(() => webhooks);
+  const selectedLogsTable = useDataTable(() => selectedWebhookLogs, { rowsPerPage: 10 });
+  const deliveryLogsTable = useDataTable(() => deliveryLogs);
 
   async function loadWebhooks() {
     webhooksLoading = true;
@@ -84,6 +91,10 @@
   }
 
   async function selectSection(section: 'webhooks' | 'logs' | 'docs') {
+    if (activeSection !== section) {
+      webhooksTable.clearSearch();
+      deliveryLogsTable.clearSearch();
+    }
     activeSection = section;
     if (section === 'logs') await loadDeliveryLogs();
   }
@@ -93,6 +104,7 @@
       selectedWebhookId = null;
       return;
     }
+    selectedLogsTable.setPage(1);
     selectedWebhookId = webhook.id;
     selectedLogsLoading = true;
     selectedLogsError = null;
@@ -505,6 +517,7 @@
                 Buat URL webhook untuk menerima payload dari aplikasi eksternal.
               </p>
             </div>
+            <TableSearch table={webhooksTable} placeholder="Cari webhook…" />
             <button
               type="button"
               class="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-active"
@@ -533,16 +546,29 @@
               <table class="w-full text-sm">
                 <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
                   <tr>
-                    <th class="px-4 py-2 text-left">Event</th>
-                    <th class="px-4 py-2 text-left">URL Tujuan</th>
-                    <th class="px-4 py-2 text-left">Description</th>
-                    <th class="px-4 py-2 text-left" title="Is Active">Status</th>
-                    <th class="px-4 py-2 text-left">Last used</th>
+                    <SortTh table={webhooksTable} field="event" class="px-4 py-2 text-left"
+                      >Event</SortTh
+                    >
+                    <SortTh table={webhooksTable} field="url" class="px-4 py-2 text-left"
+                      >URL Tujuan</SortTh
+                    >
+                    <SortTh table={webhooksTable} field="description" class="px-4 py-2 text-left"
+                      >Description</SortTh
+                    >
+                    <SortTh
+                      table={webhooksTable}
+                      field="is_active"
+                      class="px-4 py-2 text-left"
+                      title="Is Active">Status</SortTh
+                    >
+                    <SortTh table={webhooksTable} field="last_used_at" class="px-4 py-2 text-left"
+                      >Last used</SortTh
+                    >
                     <th class="px-4 py-2 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {#each webhooks as w (w.id)}
+                  {#each webhooksTable.rows as w (w.id)}
                     <tr
                       class="cursor-pointer border-t border-border-soft hover:bg-page-bg"
                       class:bg-page-bg={selectedWebhookId === w.id}
@@ -618,14 +644,27 @@
                                   class="bg-page-bg text-left uppercase tracking-wider text-text-muted"
                                 >
                                   <tr
-                                    ><th class="px-3 py-2">Waktu</th><th class="px-3 py-2">Event</th
-                                    ><th class="px-3 py-2">Status</th><th class="px-3 py-2"
-                                      >Response</th
+                                    ><SortTh
+                                      table={selectedLogsTable}
+                                      field="created_at"
+                                      class="px-3 py-2">Waktu</SortTh
+                                    ><SortTh
+                                      table={selectedLogsTable}
+                                      field="event"
+                                      class="px-3 py-2">Event</SortTh
+                                    ><SortTh
+                                      table={selectedLogsTable}
+                                      field="status"
+                                      class="px-3 py-2">Status</SortTh
+                                    ><SortTh
+                                      table={selectedLogsTable}
+                                      field="response_code"
+                                      class="px-3 py-2">Response</SortTh
                                     ></tr
                                   >
                                 </thead>
                                 <tbody>
-                                  {#each selectedWebhookLogs as log (log.id)}
+                                  {#each selectedLogsTable.rows as log (log.id)}
                                     {@const detailStatus = logStatus(log)}
                                     <tr class="border-t border-border-soft">
                                       <td class="px-3 py-2 text-text-muted"
@@ -644,6 +683,11 @@
                                   {/each}
                                 </tbody>
                               </table>
+                              <TablePager
+                                table={selectedLogsTable}
+                                label="Navigasi halaman log koneksi webhook"
+                                perPage={false}
+                              />
                             </div>
                           {/if}
                         </td>
@@ -652,6 +696,7 @@
                   {/each}
                 </tbody>
               </table>
+              <TablePager table={webhooksTable} label="Navigasi halaman webhook" />
             </div>
           {/if}
         </section>
@@ -667,6 +712,11 @@
                 selama 12 bulan.
               </p>
             </div>
+            <TableSearch
+              table={deliveryLogsTable}
+              placeholder="Cari log webhook…"
+              class="sm:max-w-40"
+            />
             <button
               type="button"
               class="rounded-md border border-border-default bg-card-bg px-3 py-1.5 text-xs font-medium text-text-default hover:border-primary disabled:opacity-50"
@@ -696,16 +746,26 @@
                   class="bg-page-bg text-left text-xs uppercase tracking-wider text-text-muted"
                 >
                   <tr>
-                    <th class="px-5 py-3">Waktu</th>
-                    <th class="px-3 py-3">Description</th>
-                    <th class="px-3 py-3">Event</th>
-                    <th class="px-3 py-3">Status</th>
-                    <th class="px-3 py-3">Response</th>
-                    <th class="px-5 py-3 text-right">Percobaan</th>
+                    <SortTh table={deliveryLogsTable} field="created_at" class="px-5 py-3"
+                      >Waktu</SortTh
+                    >
+                    <SortTh table={deliveryLogsTable} field="description" class="px-3 py-3"
+                      >Description</SortTh
+                    >
+                    <SortTh table={deliveryLogsTable} field="event" class="px-3 py-3">Event</SortTh>
+                    <SortTh table={deliveryLogsTable} field="status" class="px-3 py-3"
+                      >Status</SortTh
+                    >
+                    <SortTh table={deliveryLogsTable} field="response_code" class="px-3 py-3"
+                      >Response</SortTh
+                    >
+                    <SortTh table={deliveryLogsTable} field="attempts" class="px-5 py-3 text-right"
+                      >Percobaan</SortTh
+                    >
                   </tr>
                 </thead>
                 <tbody>
-                  {#each deliveryLogs as log (log.id)}
+                  {#each deliveryLogsTable.rows as log (log.id)}
                     {@const status = logStatus(log)}
                     <tr class="border-t border-border-soft align-top">
                       <td class="whitespace-nowrap px-5 py-3 text-xs text-text-muted"
@@ -739,6 +799,10 @@
                   {/each}
                 </tbody>
               </table>
+              <TablePager
+                table={deliveryLogsTable}
+                label="Navigasi halaman log pengiriman webhook"
+              />
             </div>
           {/if}
         </section>

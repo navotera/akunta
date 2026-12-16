@@ -2002,3 +2002,30 @@ organisasi Ecopa). Semua data v1 menjadi milik organisasi default Ecopa.
    menghapus kolom tambahan.
 8. Saklar Ecopa **multi-organization ready** untuk Akunta tetap mati sampai
    migrasi, scoping per organisasi, dan test isolasi dua tenant lulus.
+
+## Locked 2026-12-16 — tabel memakai @vincjo/datatables (headless)
+
+### Keputusan
+
+1. Semua `<table>` di Accounting Web dan POSO Web memakai `@vincjo/datatables`
+   2.8.0 (2.8.1 butuh Svelte 5.56). Library ini headless: markup, kelas, warna
+   heading, colspan/rowspan, `onclick` baris, dan `data-return-row` tetap milik
+   halaman. Helper bersama ada di `src/lib/components/datatable/` tiap aplikasi
+   (`useDataTable`, `useStaticTable`, `SortTh`, `TableSearch`, `TablePager`).
+2. **Daftar** (Bagan Akun, Periode, Template, Jurnal Berulang, Auto Mapping,
+   Integrasi, Settings, Koreksi Fiskal, POSO) mendapat sort header, search, dan
+   pagination di klien. Pencarian yang sudah ada di halaman tetap dipakai; tidak
+   ada kotak search kedua. Halaman, jumlah baris, dan sort ikut disimpan oleh
+   list-return sehingga kembali dari detail membuka halaman yang sama.
+3. **Daftar jurnal** tetap dipaginasi server. `GET /api/v1/spa/journals`
+   menerima `sort` (`number`, `reference`, `journal_mode`, `date`, `memo`,
+   `total`, `status`) dan `direction` (`asc`/`desc`); nilai lain kembali ke
+   urutan tanggal terbaru. Izin tetap `journal.read`; scoping tenant dan buku
+   Fiskal untuk Inspector tidak berubah.
+4. **Laporan** (Buku Besar, Buku Pembantu, Neraca Saldo, Laba Rugi, Neraca,
+   rekonsiliasi Fiskal, provisi pajak) dan **form baris** (Auto Mapping detail,
+   form transaksi POSO) memakai `useStaticTable`: tanpa sort, search, atau
+   pagination, karena urutan baris dan subtotal adalah isi laporan dan
+   `bind:value` harus menunjuk array sumber, bukan snapshot baris library.
+5. Kolom nominal berupa string diurutkan lewat callback `Number(...)`; kode akun
+   memakai kolasi numerik `id-ID` agar 1101 / 1101.10 / 12 berurutan benar.

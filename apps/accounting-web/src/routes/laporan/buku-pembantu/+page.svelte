@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -131,6 +132,10 @@
     return [...merged.values()];
   }
 
+  const comparedRows = $derived(mergedRows());
+  const comparisonTable = useStaticTable(() => comparedRows);
+  const ledgerTable = useStaticTable(() => rows);
+
   onMount(async () => {
     if (!auth.user) {
       const u = await auth.refresh();
@@ -235,7 +240,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each mergedRows() as row (row.ref_id)}
+        {#each comparisonTable.rows as row (row.ref_id)}
           <tr
             class="cursor-pointer border-t border-border-soft hover:bg-page-bg"
             data-return-row={`subsidiary-ledger:${row.ref_id}`}
@@ -305,7 +310,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each rows as r (r.ref_id)}
+        {#each ledgerTable.rows as r (r.ref_id)}
           <tr
             class="border-t border-border-soft hover:bg-page-bg cursor-pointer"
             data-return-row={`subsidiary-ledger:${r.ref_id}`}

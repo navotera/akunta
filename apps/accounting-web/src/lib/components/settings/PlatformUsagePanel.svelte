@@ -1,4 +1,8 @@
 <script lang="ts">
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import { useDataTable, useStaticTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import {
     platformUsageApi,
@@ -14,6 +18,17 @@
   let usage = $state<PlatformUsage | null>(null);
   let loading = $state(false);
   let error = $state<string | null>(null);
+
+  const table = useDataTable(() => usage?.organizations ?? []);
+  const activityTable = useStaticTable(() =>
+    (usage?.organizations ?? []).map(({ tenant_id, setting_activity }) => ({
+      tenant_id,
+      setting_activity,
+    })),
+  );
+  const activityByOrganization = $derived(
+    new Map(activityTable.rows.map((row) => [row.tenant_id, row.setting_activity])),
+  );
 
   const outcomeLabels: Record<UsageWebhookOutcome, string> = {
     processed: 'Diproses',
@@ -71,14 +86,17 @@
         Isi transaksi, nama akun, dan data pribadi tidak ditampilkan.
       </p>
     </div>
-    <button
-      type="button"
-      class="rounded-md border border-border-default px-3 py-2 text-xs font-semibold hover:border-primary hover:text-primary"
-      onclick={load}
-      disabled={loading}
-    >
-      {loading ? 'Memuat…' : 'Muat ulang penggunaan'}
-    </button>
+    <div class="flex flex-wrap items-center gap-3">
+      <TableSearch {table} />
+      <button
+        type="button"
+        class="rounded-md border border-border-default px-3 py-2 text-xs font-semibold hover:border-primary hover:text-primary"
+        onclick={load}
+        disabled={loading}
+      >
+        {loading ? 'Memuat…' : 'Muat ulang penggunaan'}
+      </button>
+    </div>
   </div>
 
   {#if error}
@@ -116,17 +134,32 @@
       <table class="ak-table min-w-[960px]">
         <thead>
           <tr>
-            <th>Organisasi</th>
-            <th>Login terakhir</th>
-            <th class="text-right">User aktif</th>
-            <th class="text-right">Workspace</th>
-            <th class="text-right">Jurnal ({usage.journal_months.length} bln)</th>
-            <th>Webhook</th>
-            <th>Aktivitas pengaturan</th>
+            <SortTh {table} field="name">Organisasi</SortTh>
+            <SortTh {table} field="last_login_at">Login terakhir</SortTh>
+            <SortTh {table} field="active_users" class="text-right">User aktif</SortTh>
+            <SortTh
+              {table}
+              field={(row) => row.workspaces.active}
+              name="active_workspaces"
+              class="text-right">Workspace</SortTh
+            >
+            <SortTh
+              {table}
+              field={(row) => journalTotal(row, 'internal') + journalTotal(row, 'fiscal')}
+              name="journal_total"
+              class="text-right">Jurnal ({usage.journal_months.length} bln)</SortTh
+            >
+            <SortTh {table} field={(row) => row.webhooks.total} name="webhooks">Webhook</SortTh>
+            <SortTh
+              {table}
+              field={(row) =>
+                row.setting_activity.reduce((sum, activity) => sum + activity.count, 0)}
+              name="setting_activity">Aktivitas pengaturan</SortTh
+            >
           </tr>
         </thead>
         <tbody>
-          {#each usage.organizations as organization (organization.tenant_id)}
+          {#each table.rows as organization (organization.tenant_id)}
             <tr>
               <td>
                 <p class="text-sm font-semibold text-text-default">{organization.name}</p>
@@ -157,7 +190,7 @@
                 {/if}
               </td>
               <td class="text-xs">
-                {#each organization.setting_activity as activity (activity.action)}
+                {#each activityByOrganization.get(organization.tenant_id) ?? [] as activity (activity.action)}
                   <p>
                     <code class="font-semibold text-primary">{activity.action}</code>
                     <span class="text-text-muted">×{activity.count}</span>
@@ -174,6 +207,7 @@
           {/each}
         </tbody>
       </table>
+      <TablePager {table} label="Navigasi penggunaan organisasi" />
     </div>
   {/if}
 </div>

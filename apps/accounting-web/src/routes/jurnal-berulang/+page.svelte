@@ -1,4 +1,13 @@
 <script lang="ts">
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useDataTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -186,10 +195,11 @@
   function fieldErr(name: string): string | null {
     return formErrors?.[name]?.[0] ?? null;
   }
-  const listReturn = createListReturn(
+  const table = useDataTable(() => items);
+  const listReturn = createListReturn<{ table?: TableState }>(
     'recurring',
-    () => ({}),
-    () => {},
+    () => ({ table: tableState(table) }),
+    (saved) => restoreTableState(table, saved.table),
     () => !loading && !(editing || creating),
   );
 </script>
@@ -201,6 +211,7 @@
       <h1 class="text-2xl font-bold">Jurnal Berulang</h1>
       <p class="mt-1 text-sm text-text-muted">{items.length} schedule</p>
     </div>
+    <TableSearch {table} placeholder="Cari jadwal…" />
     {#if can('recurring.create')}
       <button
         type="button"
@@ -225,16 +236,21 @@
       <table class="w-full text-sm">
         <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
           <tr>
-            <th class="px-4 py-3 text-left">Nama</th>
-            <th class="px-4 py-3 text-left">Template</th>
-            <th class="px-4 py-3 text-left">Frekuensi</th>
-            <th class="px-4 py-3 text-left">Mulai</th>
-            <th class="px-4 py-3 text-left">Next Run</th>
-            <th class="px-4 py-3 text-left">Status</th>
+            <SortTh {table} field="name" class="px-4 py-3 text-left">Nama</SortTh>
+            <SortTh
+              {table}
+              field={(row) => row.template_code ?? row.template_id.slice(0, 8)}
+              name="template_code"
+              class="px-4 py-3 text-left">Template</SortTh
+            >
+            <SortTh {table} field="frequency" class="px-4 py-3 text-left">Frekuensi</SortTh>
+            <SortTh {table} field="start_date" class="px-4 py-3 text-left">Mulai</SortTh>
+            <SortTh {table} field="next_run_at" class="px-4 py-3 text-left">Next Run</SortTh>
+            <SortTh {table} field="status" class="px-4 py-3 text-left">Status</SortTh>
           </tr>
         </thead>
         <tbody>
-          {#each items as r (r.id)}
+          {#each table.rows as r (r.id)}
             <tr
               class="border-t border-border-soft hover:bg-page-bg cursor-pointer"
               data-return-row={`recurring:${r.id}`}
@@ -266,6 +282,7 @@
           {/each}
         </tbody>
       </table>
+      <TablePager {table} label="Navigasi halaman jadwal" />
     </div>
   {/if}
 </div>

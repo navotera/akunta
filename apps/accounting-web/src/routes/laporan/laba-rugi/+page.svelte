@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -67,10 +68,6 @@
     await load();
   });
 
-  function renderSection(label: string, section: IncomeStatementSection) {
-    return { label, lines: section.lines, total: section.total };
-  }
-
   function mergedLines(internal: IncomeStatementSection, fiscal: IncomeStatementSection) {
     const rows = new Map<
       string,
@@ -99,6 +96,20 @@
     }
     return [...rows.values()].sort((a, b) => a.code.localeCompare(b.code));
   }
+  const revenueTable = useStaticTable(() => report?.revenue.lines ?? []);
+  const cogsTable = useStaticTable(() => report?.cogs.lines ?? []);
+  const expensesTable = useStaticTable(() => report?.expenses.lines ?? []);
+
+  const comparedRevenue = $derived(
+    report?.fiscal ? mergedLines(report.revenue, report.fiscal.revenue) : [],
+  );
+  const comparedCogs = $derived(report?.fiscal ? mergedLines(report.cogs, report.fiscal.cogs) : []);
+  const comparedExpenses = $derived(
+    report?.fiscal ? mergedLines(report.expenses, report.fiscal.expenses) : [],
+  );
+  const revenueComparisonTable = useStaticTable(() => comparedRevenue);
+  const cogsComparisonTable = useStaticTable(() => comparedCogs);
+  const expensesComparisonTable = useStaticTable(() => comparedExpenses);
 </script>
 
 <ReportShell
@@ -182,9 +193,24 @@
   {:else if journalMode === 'both' && report.fiscal}
     {@const fiscal = report.fiscal}
     {@const comparisonSections = [
-      { label: 'Pendapatan', internal: report.revenue, fiscal: fiscal.revenue },
-      { label: 'Harga Pokok Penjualan', internal: report.cogs, fiscal: fiscal.cogs },
-      { label: 'Beban Operasional', internal: report.expenses, fiscal: fiscal.expenses },
+      {
+        label: 'Pendapatan',
+        internal: report.revenue,
+        fiscal: fiscal.revenue,
+        table: revenueComparisonTable,
+      },
+      {
+        label: 'Harga Pokok Penjualan',
+        internal: report.cogs,
+        fiscal: fiscal.cogs,
+        table: cogsComparisonTable,
+      },
+      {
+        label: 'Beban Operasional',
+        internal: report.expenses,
+        fiscal: fiscal.expenses,
+        table: expensesComparisonTable,
+      },
     ]}
 
     <div class="ak-pl-kpis">
@@ -233,7 +259,7 @@
               >{section.label}</td
             >
           </tr>
-          {#each mergedLines(section.internal, section.fiscal) as row (row.id)}
+          {#each section.table.rows as row (row.id)}
             <tr class="border-t border-border-soft">
               <td class="px-4 py-2 font-mono">{row.code}</td>
               <td class="px-4 py-2">{row.name}</td>
@@ -274,9 +300,9 @@
     </table>
   {:else}
     {@const sections = [
-      renderSection('Pendapatan', report.revenue),
-      renderSection('Harga Pokok Penjualan', report.cogs),
-      renderSection('Beban Operasional', report.expenses),
+      { label: 'Pendapatan', total: report.revenue.total, table: revenueTable },
+      { label: 'Harga Pokok Penjualan', total: report.cogs.total, table: cogsTable },
+      { label: 'Beban Operasional', total: report.expenses.total, table: expensesTable },
     ]}
     {@const revenueTotal = Number(report.revenue.total)}
     {@const grossMargin = revenueTotal > 0 ? (Number(report.gross_profit) / revenueTotal) * 100 : 0}
@@ -326,7 +352,7 @@
               >{sec.label}</td
             >
           </tr>
-          {#each sec.lines as r (r.id)}
+          {#each sec.table.rows as r (r.id)}
             <tr class="border-t border-border-soft">
               <td class="px-4 py-2 font-mono">{r.code}</td>
               <td class="px-4 py-2">{r.name}</td>
