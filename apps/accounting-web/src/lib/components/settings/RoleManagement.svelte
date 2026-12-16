@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Collapsible } from 'bits-ui';
   import Select from '$lib/components/ui/Select.svelte';
   import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { permissionsApi, type PermissionManagementData } from '$lib/api/permissions.js';
@@ -563,68 +564,78 @@
                   {@const permissions = data.catalog.filter((item) => item.group === group)}
                   {@const expanded = expandedGroups.includes(group)}
                   {@const groupId = 'permission-group-' + index}
-                  <tbody
-                    ><tr class="border-t border-border-default bg-page-bg"
-                      ><th scope="row" class="text-left font-semibold"
-                        ><button
-                          type="button"
-                          class="flex w-full items-center gap-2 px-3 py-3 text-left hover:bg-page-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
-                          aria-expanded={expanded}
-                          aria-controls={groupId}
-                          onclick={() =>
-                            (expandedGroups = expanded
-                              ? expandedGroups.filter((item) => item !== group)
-                              : [...expandedGroups, group])}
-                          ><svg
-                            class="h-4 w-4 shrink-0"
-                            style:transform={expanded ? 'rotate(90deg)' : undefined}
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                            aria-hidden="true"
-                            ><path
-                              d="m7 4 6 6-6 6"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                            /></svg
-                          ><span>{group}</span></button
-                        ></th
-                      ><td
-                        class="px-2 py-3 text-center tabular-nums"
-                        data-testid={groupId + '-' + selected.code + '-count'}
-                        ><span class="block whitespace-nowrap font-semibold"
-                          >{permissions.filter((item) =>
-                            (drafts[selectedCode] ?? []).includes(item.code),
-                          ).length}/{permissions.length} aktif</span
-                        ></td
-                      ></tr
-                    ></tbody
+                  <Collapsible.Root
+                    open={expanded}
+                    onOpenChange={(open) =>
+                      (expandedGroups = open
+                        ? [...expandedGroups, group]
+                        : expandedGroups.filter((item) => item !== group))}
                   >
-                  <tbody id={groupId} hidden={!expanded}>
-                    {#each permissions as permission}
-                      <tr class="border-t border-border-soft"
-                        ><td class="px-3 py-2.5">{permission.label}</td><td
-                          class="px-3 py-2.5 text-center"
-                          ><input
-                            type="checkbox"
-                            class="h-4 w-4 accent-primary"
-                            checked={(drafts[selectedCode] ?? []).includes(permission.code)}
-                            disabled={busy ||
-                              (selected.allowed_permissions !== undefined &&
-                                !selected.allowed_permissions.includes(permission.code))}
-                            aria-label={selected.name + ': ' + permission.label}
-                            title={selected.defaults.includes(permission.code)
-                              ? 'Bawaan: diizinkan'
-                              : 'Bawaan: tidak diizinkan'}
-                            data-testid={'permission-' + selectedCode + '-' + permission.code}
-                            onchange={(event) =>
-                              toggle(permission.code, event.currentTarget.checked)}
-                          /></td
-                        ></tr
+                    {#snippet child()}
+                      <tbody
+                        ><tr class="border-t border-border-default bg-page-bg"
+                          ><th scope="row" class="text-left font-semibold"
+                            ><Collapsible.Trigger
+                              class="flex w-full items-center gap-2 px-3 py-3 text-left hover:bg-page-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
+                              ><svg
+                                class="h-4 w-4 shrink-0"
+                                style:transform={expanded ? 'rotate(90deg)' : undefined}
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.5"
+                                aria-hidden="true"
+                                ><path
+                                  d="m7 4 6 6-6 6"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                /></svg
+                              ><span>{group}</span></Collapsible.Trigger
+                            ></th
+                          ><td
+                            class="px-2 py-3 text-center tabular-nums"
+                            data-testid={groupId + '-' + selected.code + '-count'}
+                            ><span class="block whitespace-nowrap font-semibold"
+                              >{permissions.filter((item) =>
+                                (drafts[selectedCode] ?? []).includes(item.code),
+                              ).length}/{permissions.length} aktif</span
+                            ></td
+                          ></tr
+                        ></tbody
                       >
-                    {/each}
-                  </tbody>
+                      <Collapsible.Content id={groupId}>
+                        {#snippet child({ props })}
+                          <tbody {...props}>
+                            {#each permissions as permission}
+                              <tr class="border-t border-border-soft"
+                                ><td class="px-3 py-2.5">{permission.label}</td><td
+                                  class="px-3 py-2.5 text-center"
+                                  ><input
+                                    type="checkbox"
+                                    class="h-4 w-4 accent-primary"
+                                    checked={(drafts[selectedCode] ?? []).includes(permission.code)}
+                                    disabled={busy ||
+                                      (selected.allowed_permissions !== undefined &&
+                                        !selected.allowed_permissions.includes(permission.code))}
+                                    aria-label={selected.name + ': ' + permission.label}
+                                    title={selected.defaults.includes(permission.code)
+                                      ? 'Bawaan: diizinkan'
+                                      : 'Bawaan: tidak diizinkan'}
+                                    data-testid={'permission-' +
+                                      selectedCode +
+                                      '-' +
+                                      permission.code}
+                                    onchange={(event) =>
+                                      toggle(permission.code, event.currentTarget.checked)}
+                                  /></td
+                                ></tr
+                              >
+                            {/each}
+                          </tbody>
+                        {/snippet}
+                      </Collapsible.Content>
+                    {/snippet}
+                  </Collapsible.Root>
                 {/each}
               </table>
             </div>

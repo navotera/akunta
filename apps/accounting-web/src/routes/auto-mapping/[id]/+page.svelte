@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Collapsible } from 'bits-ui';
   import Select from '$lib/components/ui/Select.svelte';
   import { can } from '$lib/stores/permissions.svelte.js';
   import { onMount } from 'svelte';
@@ -331,9 +332,9 @@
     dropField((field) => (rule.field = field));
   }
 
-  function toggleConditionalRules() {
-    conditionalRulesOpen = !conditionalRulesOpen;
-    if (conditionalRulesOpen && (mapping.conditional_rules ?? []).length === 0) {
+  function setConditionalRulesOpen(open: boolean) {
+    conditionalRulesOpen = open;
+    if (open && (mapping.conditional_rules ?? []).length === 0) {
       addConditionalRule();
     }
   }
@@ -1123,88 +1124,97 @@
                 </div>
               </div>
               <section class="bg-white">
-                <div
-                  class="flex items-center justify-between border-b border-border-soft px-5 py-4"
+                <Collapsible.Root
+                  open={conditionalRulesOpen}
+                  onOpenChange={setConditionalRulesOpen}
                 >
-                  <div>
-                    <h2 class="text-base font-bold text-text-strong">
-                      Conditional Rules
-                      <span class="font-normal text-gray-400">(optional)</span>
-                    </h2>
-                    <p class="mt-0.5 text-xs text-text-muted">
-                      Automation hanya berjalan jika semua kondisi terpenuhi.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    class="inline-flex h-8 w-8 items-center justify-center text-primary hover:text-primary-active"
-                    onclick={toggleConditionalRules}
-                    aria-label={conditionalRulesOpen
-                      ? 'Tutup conditional rules'
-                      : 'Buka conditional rules'}
-                    aria-expanded={conditionalRulesOpen}
+                  <div
+                    class="flex items-center justify-between border-b border-border-soft px-5 py-4"
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      class="h-4 w-4"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      aria-hidden="true"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d={conditionalRulesOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}
-                      />
-                    </svg>
-                  </button>
-                </div>
-                {#if conditionalRulesOpen}
-                  <div class="space-y-4 px-5 py-4">
-                    {#each mapping.conditional_rules ?? [] as rule, index (index)}
-                      <div class="grid items-center gap-2 md:grid-cols-[1.2fr_1fr_1fr_auto]">
-                        <div
-                          class="truncate rounded-md border px-3 py-2 font-mono text-xs {rule.field
-                            ? 'border-primary/40 bg-primary-light/40 text-primary'
-                            : 'border-border-default bg-page-bg text-gray-400'}"
-                          ondragover={(event) => event.preventDefault()}
-                          ondrop={() => dropConditionalRuleFieldFor(rule)}
-                          role="textbox"
-                          aria-label="Tag parameter conditional rule"
-                        >
-                          {rule.field || 'Drop field JSON'}
-                        </div>
-                        <Select
-                          bind:value={rule.operator}
-                          options={CONDITION_OPERATORS}
-                          size="sm"
-                          ariaLabel="Operator kondisi"
-                        />
-                        <input
-                          class="h-9 rounded-md border border-border-default px-2 text-xs text-text-default disabled:bg-[#f5f6f8]"
-                          bind:value={rule.value}
-                          disabled={rule.operator === 'exists' || rule.operator === 'not_exists'}
-                          placeholder="Nilai pembanding"
-                          aria-label="Nilai kondisi"
-                        />
-                        <button
-                          type="button"
-                          class="text-[#f8285a] hover:text-[#d61f52]"
-                          onclick={() => removeConditionalRule(index)}
-                          aria-label="Hapus conditional rule">×</button
-                        >
-                      </div>
-                    {/each}
-                    <div class="flex items-center justify-between border-t border-border-soft pt-3">
-                      <button
-                        type="button"
-                        class="text-xs font-semibold text-primary hover:text-primary-active"
-                        onclick={() => addConditionalRule()}>+ Tambah kondisi</button
-                      >
+                    <div>
+                      <h2 class="text-base font-bold text-text-strong">
+                        Conditional Rules
+                        <span class="font-normal text-gray-400">(optional)</span>
+                      </h2>
+                      <p class="mt-0.5 text-xs text-text-muted">
+                        Automation hanya berjalan jika semua kondisi terpenuhi.
+                      </p>
                     </div>
+                    <Collapsible.Trigger
+                      class="inline-flex h-8 w-8 items-center justify-center text-primary hover:text-primary-active"
+                      aria-label={conditionalRulesOpen
+                        ? 'Tutup conditional rules'
+                        : 'Buka conditional rules'}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d={conditionalRulesOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}
+                        />
+                      </svg>
+                    </Collapsible.Trigger>
                   </div>
-                {/if}
+                  <Collapsible.Content>
+                    {#snippet child({ props, open })}
+                      {#if open}
+                        <div {...props} class="space-y-4 px-5 py-4">
+                          {#each mapping.conditional_rules ?? [] as rule, index (index)}
+                            <div class="grid items-center gap-2 md:grid-cols-[1.2fr_1fr_1fr_auto]">
+                              <div
+                                class="truncate rounded-md border px-3 py-2 font-mono text-xs {rule.field
+                                  ? 'border-primary/40 bg-primary-light/40 text-primary'
+                                  : 'border-border-default bg-page-bg text-gray-400'}"
+                                ondragover={(event) => event.preventDefault()}
+                                ondrop={() => dropConditionalRuleFieldFor(rule)}
+                                role="textbox"
+                                aria-label="Tag parameter conditional rule"
+                              >
+                                {rule.field || 'Drop field JSON'}
+                              </div>
+                              <Select
+                                bind:value={rule.operator}
+                                options={CONDITION_OPERATORS}
+                                size="sm"
+                                ariaLabel="Operator kondisi"
+                              />
+                              <input
+                                class="h-9 rounded-md border border-border-default px-2 text-xs text-text-default disabled:bg-[#f5f6f8]"
+                                bind:value={rule.value}
+                                disabled={rule.operator === 'exists' ||
+                                  rule.operator === 'not_exists'}
+                                placeholder="Nilai pembanding"
+                                aria-label="Nilai kondisi"
+                              />
+                              <button
+                                type="button"
+                                class="text-[#f8285a] hover:text-[#d61f52]"
+                                onclick={() => removeConditionalRule(index)}
+                                aria-label="Hapus conditional rule">×</button
+                              >
+                            </div>
+                          {/each}
+                          <div
+                            class="flex items-center justify-between border-t border-border-soft pt-3"
+                          >
+                            <button
+                              type="button"
+                              class="text-xs font-semibold text-primary hover:text-primary-active"
+                              onclick={() => addConditionalRule()}>+ Tambah kondisi</button
+                            >
+                          </div>
+                        </div>
+                      {/if}
+                    {/snippet}
+                  </Collapsible.Content>
+                </Collapsible.Root>
               </section>
               <div class="overflow-x-auto p-5">
                 <table class="w-full min-w-[680px] text-left">
