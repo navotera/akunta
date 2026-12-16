@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -124,6 +125,10 @@
         a.line.date.localeCompare(b.line.date) || a.line.number.localeCompare(b.line.number),
     );
   }
+
+  const comparedLines = $derived(report?.fiscal ? comparisonLines(report, report.fiscal) : []);
+  const comparisonTable = useStaticTable(() => comparedLines);
+  const ledgerTable = useStaticTable(() => report?.lines ?? []);
 
   async function deriveKnownPairs(): Promise<void> {
     // One unfiltered list — small (max 200 rows). Distinct on the fly.
@@ -362,7 +367,7 @@
           <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(report.opening)}</td>
           <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(fiscal.opening)}</td>
         </tr>
-        {#each comparisonLines(report, fiscal) as item (item.key)}
+        {#each comparisonTable.rows as item (item.key)}
           <tr
             class="border-t border-border-soft {can('journal.read')
               ? 'cursor-pointer hover:bg-page-bg'
@@ -438,7 +443,7 @@
           <td class="px-4 py-2" colspan="6">Saldo Awal ({formatDate(report.period_start)})</td>
           <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(report.opening)}</td>
         </tr>
-        {#each report.lines as l (l.line_id)}
+        {#each ledgerTable.rows as l (l.line_id)}
           <tr
             class="border-t border-border-soft {can('journal.read')
               ? 'cursor-pointer hover:bg-page-bg'

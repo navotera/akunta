@@ -17,6 +17,16 @@
   import { journalApi, type JournalSummary } from '$lib/api/journal.js';
   import { reportingApi, type FiscalReconciliationData } from '$lib/api/reporting.js';
   import { taxProvisionApi, type TaxProvision } from '$lib/api/tax-provision.js';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useDataTable,
+    useStaticTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import TaxProvisionPanel from '$lib/components/fiscal/TaxProvisionPanel.svelte';
   import DateInput from '$lib/components/ui/DateInput.svelte';
   import PermissionNotice from '$lib/components/ui/PermissionNotice.svelte';
@@ -114,6 +124,8 @@
   const filteredItems = $derived(
     selectedAccountId ? items.filter((item) => item.account_id === selectedAccountId) : items,
   );
+  const table = useDataTable(() => filteredItems);
+  const reconciliationTable = useStaticTable(() => report?.rows ?? []);
   const selectedAccount = $derived(
     report?.rows.find((row) => row.account_id === selectedAccountId) ?? null,
   );
@@ -128,6 +140,7 @@
   }
 
   function selectTab(tab: 'accounts' | 'adjustments' | 'provision'): void {
+    if (activeTab === 'adjustments' && tab !== 'adjustments') table.clearSearch();
     activeTab = tab;
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tab);
@@ -388,11 +401,18 @@
       formError = errorMessage(caught, 'Bukti pendukung gagal dihapus.');
     }
   }
-  const listReturn = createListReturn(
+  const listReturn = createListReturn<{
+    activeTab: typeof activeTab;
+    selectedAccountId: string | null;
+    periodStart: string;
+    periodEnd: string;
+    table?: TableState;
+  }>(
     'fiscal-adjustments',
-    () => ({ activeTab, selectedAccountId, periodStart, periodEnd }),
+    () => ({ activeTab, selectedAccountId, periodStart, periodEnd, table: tableState(table) }),
     (saved) => {
       ({ activeTab, selectedAccountId, periodStart, periodEnd } = saved);
+      restoreTableState(table, saved.table);
     },
     () => !loading && !formOpen,
   );
@@ -571,7 +591,7 @@
             </tr>
           </thead>
           <tbody>
-            {#each report.rows as row (row.account_id)}
+            {#each reconciliationTable.rows as row (row.account_id)}
               <tr
                 data-return-row={`fiscal-adjustments:account-${row.account_id}`}
                 class="border-t border-border-soft"
@@ -663,6 +683,7 @@
               </p>
             {/if}
           </div>
+          <TableSearch {table} class="ml-auto" />
           {#if selectedAccountId}
             <button
               type="button"
@@ -673,15 +694,23 @@
         </div>
       </div>
       <table class="w-full text-sm">
-        <thead class="bg-page-bg text-xs uppercase text-text-muted"
-          ><tr
-            ><th class="px-4 py-3 text-left">Tanggal</th><th class="px-4 py-3 text-left"
-              >Akun/Jurnal</th
-            ><th class="px-4 py-3 text-left">Alasan</th><th class="px-4 py-3 text-right">Nilai</th
-            ><th class="px-4 py-3 text-left">Status/Bukti</th><th class="px-4 py-3"></th></tr
-          ></thead
-        ><tbody>
-          {#each filteredItems as item (item.id)}
+        <thead class="bg-page-bg text-xs uppercase text-text-muted">
+          <tr>
+            <SortTh {table} field="date" class="px-4 py-3 text-left">Tanggal</SortTh>
+            <SortTh {table} field="account_code" class="px-4 py-3 text-left">Akun/Jurnal</SortTh>
+            <SortTh {table} field="reason" class="px-4 py-3 text-left">Alasan</SortTh>
+            <SortTh
+              {table}
+              field={(item) => Number(item.amount) * (item.direction === 'negative' ? -1 : 1)}
+              name="amount"
+              class="px-4 py-3 text-right">Nilai</SortTh
+            >
+            <SortTh {table} field="status" class="px-4 py-3 text-left">Status/Bukti</SortTh>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each table.rows as item (item.id)}
             <tr
               data-return-row={`fiscal-adjustments:${item.id}`}
               class="border-t border-border-soft"
@@ -742,6 +771,7 @@
             >{/each}
         </tbody>
       </table>
+      <TablePager {table} label="Navigasi halaman koreksi Fiskal" />
     </section>
   {:else if report}
     <TaxProvisionPanel

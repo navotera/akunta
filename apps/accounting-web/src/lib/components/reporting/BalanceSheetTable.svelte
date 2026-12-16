@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import type { BalanceSheetData, BalanceSheetSection } from '$lib/api/reporting.js';
   import { formatRupiah } from '@akunta/ui';
   import { sourceFromName } from './sourceFromName.js';
@@ -53,6 +54,13 @@
     return [...rows.values()].sort((a, b) => a.code.localeCompare(b.code));
   }
 
+  const assetRows = $derived(mergedRows(report.assets, fiscal?.assets));
+  const liabilityRows = $derived(mergedRows(report.liabilities, fiscal?.liabilities));
+  const equityRows = $derived(mergedRows(report.equity, fiscal?.equity));
+  const assetsTable = useStaticTable(() => assetRows);
+  const liabilitiesTable = useStaticTable(() => liabilityRows);
+  const equityTable = useStaticTable(() => equityRows);
+
   function total(section: BalanceSheetSection | undefined) {
     return section?.total ?? '0.00';
   }
@@ -87,7 +95,7 @@
             </tr>
           </thead>
           <tbody>
-            {#each mergedRows(report.assets, fiscal?.assets) as row (row.id)}
+            {#each assetsTable.rows as row (row.id)}
               <tr class="border-t border-border-soft">
                 <td class="w-20 px-3 py-2 font-mono">{row.code}</td>
                 <td class="px-3 py-2">
@@ -147,7 +155,7 @@
                 >Liabilitas</td
               >
             </tr>
-            {#each mergedRows(report.liabilities, fiscal?.liabilities) as row (row.id)}
+            {#each liabilitiesTable.rows as row (row.id)}
               <tr class="border-t border-border-soft">
                 <td class="w-20 px-3 py-2 font-mono">{row.code}</td>
                 <td class="px-3 py-2">
@@ -181,7 +189,7 @@
                 >Ekuitas</td
               >
             </tr>
-            {#each mergedRows(report.equity, fiscal?.equity) as row (row.id)}
+            {#each equityTable.rows as row (row.id)}
               <tr class="border-t border-border-soft">
                 <td class="w-20 px-3 py-2 font-mono">{row.code}</td>
                 <td class="px-3 py-2">

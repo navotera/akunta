@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { goto } from '$app/navigation';
   import { formatRupiah } from '@akunta/ui';
   import type { Account } from '$lib/api/account.js';
@@ -125,6 +126,8 @@
       },
     ];
   });
+
+  const suggestionsTable = useStaticTable(() => journalSuggestions);
 
   function accountLabel(accountId: string): string {
     const account = accounts.find((candidate) => candidate.id === accountId);
@@ -272,7 +275,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each journalSuggestions as suggestion (suggestion.id)}
+        {#each suggestionsTable.rows as suggestion (suggestion.id)}
           <tr class="border-t border-border-soft align-top">
             <td class="px-4 py-4">
               <strong>{suggestion.title}</strong>
