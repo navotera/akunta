@@ -28,6 +28,8 @@
   import SavedAttachments from './SavedAttachments.svelte';
   import AttachmentPreview from './AttachmentPreview.svelte';
   import Dialog from '$lib/components/ui/Dialog.svelte';
+  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import PermissionNotice from '$lib/components/ui/PermissionNotice.svelte';
   import {
     notifyPermissionDenied,
@@ -535,8 +537,8 @@
     attachments = [...attachments, ...selectedFiles];
   }
 
-  function toggleNoAttachment(event: Event) {
-    noAttachment = (event.currentTarget as HTMLInputElement).checked;
+  function toggleNoAttachment(checked: boolean) {
+    noAttachment = checked;
     attachmentError = null;
     invalidAttachmentSelection = false;
     if (noAttachment) attachments = [];
@@ -663,44 +665,30 @@
           </div>
         </div>
         <div class="group relative">
-          <div
-            class="inline-flex items-center gap-1 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
-            role="group"
-            aria-label="Mode input jurnal"
+          <SegmentedControl
+            value={journalMode}
+            options={[
+              { value: 'internal', label: 'Intern' },
+              { value: 'both', label: 'Intern & Fiskal' },
+              { value: 'fiscal', label: 'Fiskal' },
+            ]}
+            onValueChange={requestJournalMode}
+            disabled={!canChangeMode || saving}
+            ariaLabel="Mode input jurnal"
             aria-describedby="journal-mode-tooltip"
-            data-testid="journal-mode-toggle"
-          >
-            <button
-              type="button"
-              class="rounded-full px-3 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-70 {journalMode ===
-              'internal'
-                ? 'bg-[#22c55e] text-white'
-                : 'text-text-muted'}"
-              onclick={() => requestJournalMode('internal')}
-              disabled={!canChangeMode || saving}
-              aria-pressed={journalMode === 'internal'}>Intern</button
-            >
-            <button
-              type="button"
-              class="rounded-full px-3 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-70 {journalMode ===
-              'both'
-                ? 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'
-                : 'text-text-muted'}"
-              onclick={() => requestJournalMode('both')}
-              disabled={!canChangeMode || saving}
-              aria-pressed={journalMode === 'both'}>Intern &amp; Fiskal</button
-            >
-            <button
-              type="button"
-              class="rounded-full px-3 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-70 {journalMode ===
-              'fiscal'
-                ? 'bg-[#facc15] text-[#5a4300]'
-                : 'text-text-muted'}"
-              onclick={() => requestJournalMode('fiscal')}
-              disabled={!canChangeMode || saving}
-              aria-pressed={journalMode === 'fiscal'}>Fiskal</button
-            >
-          </div>
+            testId="journal-mode-toggle"
+            class="inline-flex items-center gap-1 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
+            itemClass={(mode, active) =>
+              `rounded-full px-3 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-70 ${
+                active
+                  ? mode === 'internal'
+                    ? 'bg-[#22c55e] text-white'
+                    : mode === 'both'
+                      ? 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'
+                      : 'bg-[#facc15] text-[#5a4300]'
+                  : 'text-text-muted'
+              }`}
+          />
           <div
             id="journal-mode-tooltip"
             role="tooltip"
@@ -904,11 +892,10 @@
               {/if}
               {#if !templateMode && !initial}
                 <label class="mt-3 flex items-center gap-2 text-sm text-text-muted">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={noAttachment}
-                    onchange={toggleNoAttachment}
-                    data-testid="journal-no-attachment"
+                    onCheckedChange={toggleNoAttachment}
+                    testId="journal-no-attachment"
                   />
                   <span>Lampiran tidak ada</span>
                 </label>
@@ -1099,11 +1086,7 @@
                 class="flex cursor-pointer items-center gap-3 rounded-md border border-border-default bg-page-bg px-3 py-2.5 text-sm hover:border-primary"
                 data-testid="template-bookmark"
               >
-                <input
-                  type="checkbox"
-                  bind:checked={bookmarkTemplate}
-                  class="h-4 w-4 rounded border-border-default text-primary focus:ring-primary"
-                />
+                <Checkbox bind:checked={bookmarkTemplate} />
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"

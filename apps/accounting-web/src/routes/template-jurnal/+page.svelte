@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
+  import { Toggle } from 'bits-ui';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -355,13 +356,12 @@
               <td class="px-4 py-2 text-center text-text-muted">{table.rowCount.start + i}</td>
               <td class="px-4 py-2 font-medium">
                 <span class="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <Toggle.Root
                     class="shrink-0 rounded p-1 transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-60 {t.is_bookmarked
                       ? 'text-primary'
                       : 'text-text-muted hover:text-primary'}"
                     aria-label={t.is_bookmarked ? `Hapus bookmark ${t.name}` : `Bookmark ${t.name}`}
-                    aria-pressed={t.is_bookmarked === true}
+                    bind:pressed={() => t.is_bookmarked === true, () => {}}
                     aria-disabled={!can('template.bookmark')}
                     title={!can('template.bookmark')
                       ? 'Anda belum memiliki izin mengubah bookmark'
@@ -386,7 +386,7 @@
                         stroke-linejoin="round"
                       />
                     </svg>
-                  </button>
+                  </Toggle.Root>
                   <span>{t.name}</span>
                 </span>
               </td>
@@ -432,12 +432,13 @@
     onClose={closeForm}
   >
     {#snippet actions()}
-      <button
-        type="button"
+      <Toggle.Root
         class="inline-flex items-center gap-2 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
-        onclick={() => changeMode(form.journal_mode === 'fiscal' ? 'internal' : 'fiscal')}
+        bind:pressed={
+          () => form.journal_mode === 'fiscal',
+          (fiscal) => changeMode(fiscal ? 'fiscal' : 'internal')
+        }
         aria-label="Ubah mode template jurnal"
-        aria-pressed={form.journal_mode === 'fiscal'}
         data-testid="template-journal-mode-toggle"
       >
         <span
@@ -450,7 +451,7 @@
             ? 'bg-warning text-white'
             : 'text-text-muted'}">Fiskal</span
         >
-      </button>
+      </Toggle.Root>
     {/snippet}
 
     <div class="grid grid-cols-3 gap-3 text-sm">

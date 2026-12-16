@@ -21,6 +21,7 @@
   import { ApiError } from '$lib/api/client.js';
   import DateInput from '$lib/components/ui/DateInput.svelte';
   import Dialog from '$lib/components/ui/Dialog.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import { formatDate } from '$lib/utils/date.js';
   import PermissionNotice from '$lib/components/ui/PermissionNotice.svelte';
   import { readOnlyNotice } from '$lib/utils/permission-feedback.js';
@@ -412,11 +413,10 @@
             ></textarea>
           </label>
           <label class="mt-3 flex items-start gap-2 text-sm"
-            ><input
+            ><Checkbox
               class="mt-1"
-              type="checkbox"
               bind:checked={activationConfirmed}
-              data-testid="period-activation-confirmed"
+              testId="period-activation-confirmed"
             />Saya memahami jurnal pada periode ini dapat diubah kembali sesuai izin pengguna.</label
           >
         {/if}

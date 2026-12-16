@@ -1,6 +1,7 @@
 <script lang="ts">
   import { attachmentApi, type Attachment } from '$lib/api/attachment.js';
   import Dialog from '$lib/components/ui/Dialog.svelte';
+  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 
   interface Props {
     attachment: Attachment;
@@ -101,30 +102,36 @@
       aria-label="Galeri lampiran jurnal"
       data-testid="attachment-gallery"
     >
-      {#each galleryItems as item (item.id)}
-        <button
-          type="button"
-          class="flex min-w-28 max-w-40 shrink-0 items-center gap-2 rounded-md border px-2 py-1.5 text-left text-xs {item.id ===
-          selectedAttachment.id
-            ? 'border-primary bg-primary-light'
-            : 'border-border-default hover:border-primary'}"
-          aria-pressed={item.id === selectedAttachment.id}
-          aria-label={`Lihat ${item.filename}`}
-          onclick={() => (selectedId = item.id)}
-          data-testid={`attachment-gallery-item-${item.id}`}
-        >
-          {#if item.mime_type?.startsWith('image/') && item.thumbnail_url}
-            <img src={item.thumbnail_url} alt="" class="h-9 w-9 shrink-0 rounded object-cover" />
+      <SegmentedControl
+        value={selectedAttachment.id}
+        options={galleryItems.map((item) => ({
+          value: item.id,
+          ariaLabel: `Lihat ${item.filename}`,
+          testId: `attachment-gallery-item-${item.id}`,
+        }))}
+        onValueChange={(id) => (selectedId = id)}
+        class="flex gap-2"
+        itemClass={(_, active) =>
+          `flex min-w-28 max-w-40 shrink-0 items-center gap-2 rounded-md border px-2 py-1.5 text-left text-xs ${
+            active
+              ? 'border-primary bg-primary-light'
+              : 'border-border-default hover:border-primary'
+          }`}
+      >
+        {#snippet item(option)}
+          {@const file = galleryItems.find((entry) => entry.id === option.value) ?? attachment}
+          {#if file.mime_type?.startsWith('image/') && file.thumbnail_url}
+            <img src={file.thumbnail_url} alt="" class="h-9 w-9 shrink-0 rounded object-cover" />
           {:else}
             <span
               class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-page-bg font-bold text-text-muted"
             >
-              {item.mime_type === 'application/pdf' ? 'PDF' : 'FILE'}
+              {file.mime_type === 'application/pdf' ? 'PDF' : 'FILE'}
             </span>
           {/if}
-          <span class="truncate">{item.filename}</span>
-        </button>
-      {/each}
+          <span class="truncate">{file.filename}</span>
+        {/snippet}
+      </SegmentedControl>
     </nav>
   {/if}
 </Dialog>

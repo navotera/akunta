@@ -1,6 +1,7 @@
 <script lang="ts">
   import { brandingApi } from '$lib/api/branding.js';
   import { branding } from '$lib/stores/branding.svelte.js';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
 
   // Platform Owner only (the parent gates it and the endpoint answers 403 otherwise).
   // Organization Owners keep naming their own entity and uploading its logo in
@@ -96,7 +97,7 @@
           />
           {#if branding.logoUrl && !logo}
             <label class="flex items-center gap-2 text-xs text-text-muted">
-              <input type="checkbox" bind:checked={removeLogo} /> Hapus logo (kembali ke bawaan)
+              <Checkbox bind:checked={removeLogo} /> Hapus logo (kembali ke bawaan)
             </label>
           {/if}
           <p class="text-[11px] text-text-muted">PNG, JPG, atau WebP, maksimum 1 MB.</p>

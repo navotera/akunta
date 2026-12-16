@@ -111,7 +111,7 @@ test('opens a combined Intern and Fiskal journal with the combined mode selected
   await page.getByTestId('journal-date').fill(today);
   await page.getByTestId('journal-reference').fill(reference);
   await page.getByTestId('journal-memo').fill('E2E combined journal mode');
-  await page.getByRole('button', { name: 'Intern & Fiskal' }).click();
+  await page.getByRole('radio', { name: 'Intern & Fiskal' }).click();
 
   const debit = page.getByTestId('debit-panel');
   const credit = page.getByTestId('credit-panel');
@@ -134,8 +134,8 @@ test('opens a combined Intern and Fiskal journal with the combined mode selected
 
   await page.goto(`/journals/${body.data.id}`);
   await expect(page.getByTestId('journal-mode-toggle')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Intern & Fiskal' })).toHaveAttribute(
-    'aria-pressed',
+  await expect(page.getByRole('radio', { name: 'Intern & Fiskal' })).toHaveAttribute(
+    'aria-checked',
     'true',
   );
 });

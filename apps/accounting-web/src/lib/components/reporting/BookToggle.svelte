@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+
   export type BookMode = 'internal' | 'fiscal';
   export type BookToggleValue = BookMode | 'both';
 
@@ -10,43 +12,29 @@
   }
 
   let { value, disabled = false, includeBoth = false, onChange }: Props = $props();
+
+  const activeClass: Record<BookToggleValue, string> = {
+    internal: 'bg-[#22c55e] text-white',
+    fiscal: 'bg-[#facc15] text-[#5a4300]',
+    both: 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white',
+  };
+
+  const options = $derived([
+    { value: 'internal' as const, label: 'Intern' },
+    { value: 'fiscal' as const, label: 'Fiskal' },
+    ...(includeBoth ? [{ value: 'both' as const, label: 'Intern & Fiskal' }] : []),
+  ]);
 </script>
 
-<div
+<SegmentedControl
+  {value}
+  {options}
+  {disabled}
+  onValueChange={(next) => void onChange(next)}
+  ariaLabel="Pilih buku laporan"
   class="flex items-center gap-1 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
-  role="group"
-  aria-label="Pilih buku laporan"
->
-  <button
-    type="button"
-    class="rounded-full px-3 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 {value ===
-    'internal'
-      ? 'bg-[#22c55e] text-white'
-      : 'text-text-muted hover:text-text-default'}"
-    onclick={() => onChange('internal')}
-    {disabled}
-    aria-pressed={value === 'internal'}>Intern</button
-  >
-  <button
-    type="button"
-    class="rounded-full px-3 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 {value ===
-    'fiscal'
-      ? 'bg-[#facc15] text-[#5a4300]'
-      : 'text-text-muted hover:text-text-default'}"
-    onclick={() => onChange('fiscal')}
-    {disabled}
-    aria-pressed={value === 'fiscal'}>Fiskal</button
-  >
-  {#if includeBoth}
-    <button
-      type="button"
-      class="rounded-full px-3 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 {value ===
-      'both'
-        ? 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'
-        : 'text-text-muted hover:text-text-default'}"
-      onclick={() => onChange('both')}
-      {disabled}
-      aria-pressed={value === 'both'}>Intern &amp; Fiskal</button
-    >
-  {/if}
-</div>
+  itemClass={(option, active) =>
+    `rounded-full px-3 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+      active ? activeClass[option] : 'text-text-muted hover:text-text-default'
+    }`}
+/>

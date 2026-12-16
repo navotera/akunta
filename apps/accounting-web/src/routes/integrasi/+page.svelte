@@ -1,5 +1,7 @@
 <script lang="ts">
   import Dialog from '$lib/components/ui/Dialog.svelte';
+  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import TableSearch from '$lib/components/datatable/TableSearch.svelte';
@@ -967,21 +969,19 @@
           <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
             Event list
           </p>
-          <div class="flex flex-wrap gap-2">
-            {#each WEBHOOK_EVENTS as event}
-              <button
-                type="button"
-                class="rounded-full border px-3 py-1.5 font-mono text-xs font-semibold transition {webhookForm.event ===
-                event
+          <SegmentedControl
+            value={webhookForm.event}
+            options={WEBHOOK_EVENTS.map((event) => ({ value: event, label: event }))}
+            ariaLabel="Event list"
+            onValueChange={(event) => (webhookForm.event = event)}
+            class="flex flex-wrap gap-2"
+            itemClass={(_, active) =>
+              `rounded-full border px-3 py-1.5 font-mono text-xs font-semibold transition ${
+                active
                   ? 'border-primary bg-primary text-white'
-                  : 'border-border-default bg-card-bg text-text-muted hover:border-primary hover:text-primary'}"
-                onclick={() => (webhookForm.event = event)}
-                aria-pressed={webhookForm.event === event}
-              >
-                {event}
-              </button>
-            {/each}
-          </div>
+                  : 'border-border-default bg-card-bg text-text-muted hover:border-primary hover:text-primary'
+              }`}
+          />
           {#if fieldErr('event')}<span class="mt-2 block text-xs text-danger"
               >{fieldErr('event')}</span
             >{/if}
@@ -1008,7 +1008,7 @@
           ></textarea>
         </label>
         <label class="flex items-center gap-2">
-          <input type="checkbox" bind:checked={webhookForm.is_active} />
+          <Checkbox bind:checked={webhookForm.is_active} />
           <span class="text-sm">Aktif sekarang</span>
         </label>
         {#if fieldErr('_')}<div class="text-xs text-danger">{fieldErr('_')}</div>{/if}

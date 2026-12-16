@@ -1,5 +1,6 @@
 <script lang="ts">
   import Dialog from '$lib/components/ui/Dialog.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
@@ -225,7 +226,7 @@
       </label>
 
       <label class="mb-4 flex items-center gap-2 text-sm">
-        <input type="checkbox" bind:checked={remember} />
+        <Checkbox bind:checked={remember} />
         <span>Ingat saya</span>
       </label>
 
