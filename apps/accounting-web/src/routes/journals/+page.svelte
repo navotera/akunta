@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { onDestroy, onMount, tick } from 'svelte';
   import { goto, replaceState } from '$app/navigation';
   import { page } from '$app/stores';
@@ -1090,33 +1091,38 @@
 
         <label class="block text-xs font-semibold text-text-muted">
           Akun
-          <select
+          <Select
             bind:value={draftFilters.account_id}
+            options={[
+              { value: '', label: 'Semua akun' },
+              ...accounts.map((account) => ({
+                value: account.id,
+                label: `${account.code} – ${account.name}`,
+              })),
+            ]}
             disabled={Boolean(deletionAccountId)}
-            class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            data-testid="journal-filter-account"
-          >
-            <option value="">Semua akun</option>
-            {#each accounts as account (account.id)}
-              <option value={account.id}>{account.code} – {account.name}</option>
-            {/each}
-          </select>
+            class="mt-1.5 w-full font-normal"
+            ariaLabel="Akun"
+            testId="journal-filter-account"
+          />
         </label>
 
         <label class="block text-xs font-semibold text-text-muted">
           Jenis jurnal
-          <select
+          <Select
             bind:value={draftFilters.type}
-            class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            data-testid="journal-filter-type"
-          >
-            <option value="">Semua jenis</option>
-            <option value="general">Umum</option>
-            <option value="adjustment">Penyesuaian</option>
-            <option value="reversing">Pembalik</option>
-            <option value="closing">Penutup</option>
-            <option value="opening">Pembukaan</option>
-          </select>
+            options={[
+              { value: '', label: 'Semua jenis' },
+              { value: 'general', label: 'Umum' },
+              { value: 'adjustment', label: 'Penyesuaian' },
+              { value: 'reversing', label: 'Pembalik' },
+              { value: 'closing', label: 'Penutup' },
+              { value: 'opening', label: 'Pembukaan' },
+            ]}
+            class="mt-1.5 w-full font-normal"
+            ariaLabel="Jenis jurnal"
+            testId="journal-filter-type"
+          />
         </label>
 
         <label class="block text-xs font-semibold text-text-muted">
@@ -1447,20 +1453,18 @@
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
       <label class="flex items-center gap-2 text-text-muted">
         Per Page
-        <select
-          class="rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-text-default"
-          value={String(table.rowsPerPage)}
-          onchange={(event) => {
-            table.rowsPerPage = Number(event.currentTarget.value);
+        <Select
+          value={table.rowsPerPage}
+          options={[10, 25, 50, 100].map((size) => ({ value: size, label: String(size) }))}
+          size="sm"
+          class="w-20"
+          ariaLabel="Per Page"
+          testId="journal-per-page"
+          onValueChange={(size) => {
+            table.rowsPerPage = size;
             void load(1);
           }}
-          data-testid="journal-per-page"
-        >
-          <option value="10">10</option>
-          <option value="25">25</option>
-          <option value="50">50</option>
-          <option value="100">100</option>
-        </select>
+        />
       </label>
       {#if lastPage > 1}
         <div class="flex items-center gap-3">

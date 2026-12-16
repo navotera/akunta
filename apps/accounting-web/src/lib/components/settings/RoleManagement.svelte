@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { permissionsApi, type PermissionManagementData } from '$lib/api/permissions.js';
   import { roleManagementApi, type ManagedUser } from '$lib/api/role-management.js';
@@ -409,13 +410,15 @@
             >
             {#if creating}
               <label class="mt-3 block text-sm font-medium"
-                >Salin izin awal dari<select
-                  class="mt-1 w-full rounded-md border border-border-default px-3 py-2 font-normal"
+                >Salin izin awal dari<Select
                   bind:value={baseRole}
-                  ><option value="">Role kosong</option>{#each data.roles as role}<option
-                      value={role.code}>{role.name}</option
-                    >{/each}</select
-                ></label
+                  options={[
+                    { value: '', label: 'Role kosong' },
+                    ...data.roles.map((role) => ({ value: role.code, label: role.name })),
+                  ]}
+                  class="mt-1 w-full font-normal"
+                  ariaLabel="Salin izin awal dari"
+                /></label
               >
               <p class="mt-2 text-xs text-text-muted">
                 Izin disalin sekali dan dapat diatur sendiri. Setelah role dibuat, simpan izinnya

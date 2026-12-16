@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './support/select';
 
 const ENTITY = '01J00000000000000000000991';
 const ACCOUNT = '01J00000000000000000000992';
@@ -303,7 +304,7 @@ test('Periode searches, pages, and opens the selected row while retaining the pa
   await search.fill('Periode 12');
   await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(1);
   await search.clear();
-  await page.getByTestId('period-per-page').selectOption('10');
+  await chooseOption(page.getByTestId('period-per-page'), '10');
   await page.getByRole('button', { name: 'Nama', exact: true }).click();
   await page.getByRole('button', { name: 'Nama', exact: true }).click();
   await pager.getByRole('button', { name: 'Berikutnya' }).click();
@@ -376,7 +377,7 @@ test('sorts signed fiscal adjustments and keeps the page when closing details', 
   await page.getByRole('tab', { name: /Daftar Koreksi/ }).click();
   const rows = page.locator('tbody tr[data-return-row]');
   await expect(rows).toHaveCount(12);
-  await page.getByRole('combobox', { name: 'Per Page' }).selectOption('10');
+  await chooseOption(page.getByRole('combobox', { name: 'Per Page' }), '10');
   const amountHeader = page.getByRole('columnheader', { name: 'Nilai' });
   await amountHeader.getByRole('button').click();
   await expect(amountHeader).toHaveAttribute('aria-sort', 'ascending');

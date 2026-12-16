@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import TableSearch from '$lib/components/datatable/TableSearch.svelte';
@@ -957,10 +958,6 @@
     }
   }
 
-  function updateDateFormat(event: Event) {
-    dateFormat = (event.currentTarget as HTMLSelectElement).value;
-  }
-
   function formatDatePreview(format: string): string {
     const date = new Date();
     const day = String(date.getDate()).padStart(2, '0');
@@ -1083,14 +1080,16 @@
               </p>
             </div>
             <div class="flex items-center gap-2">
-              <select
-                class="rounded-md border border-border-default bg-page-bg px-3 py-2 text-sm"
+              <Select
                 bind:value={bookkeepingMode}
+                options={[
+                  { value: 'independent_books', label: 'Intern dan Fiskal Independen' },
+                  { value: 'internal_only', label: 'Intern Saja' },
+                ]}
                 disabled={!isAdmin || generalSaving}
-              >
-                <option value="independent_books">Intern dan Fiskal Independen</option>
-                <option value="internal_only">Intern Saja</option>
-              </select>
+                class="w-auto min-w-56"
+                ariaLabel="Mode pembukuan"
+              />
             </div>
           </div>
           <div class="flex items-center justify-between gap-4 py-4">
@@ -1110,19 +1109,15 @@
               </p>
             </div>
             <div class="flex items-center gap-3">
-              <select
-                class="rounded-md border border-border-default bg-page-bg px-3 py-2 text-sm"
-                value={dateFormat}
-                onchange={updateDateFormat}
+              <Select
+                bind:value={dateFormat}
+                options={['DD MMM YYYY', 'DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'd F Y'].map(
+                  (format) => ({ value: format, label: formatDatePreview(format) }),
+                )}
                 disabled={!isAdmin || generalSaving}
-                aria-label="Format tanggal"
-              >
-                <option value="DD MMM YYYY">{formatDatePreview('DD MMM YYYY')}</option>
-                <option value="DD/MM/YYYY">{formatDatePreview('DD/MM/YYYY')}</option>
-                <option value="MM/DD/YYYY">{formatDatePreview('MM/DD/YYYY')}</option>
-                <option value="YYYY-MM-DD">{formatDatePreview('YYYY-MM-DD')}</option>
-                <option value="d F Y">{formatDatePreview('d F Y')}</option>
-              </select>
+                class="w-auto min-w-44"
+                ariaLabel="Format tanggal"
+              />
             </div>
           </div>
           <div class="flex items-center justify-between gap-4 py-4">
@@ -1568,31 +1563,28 @@
               {#if !editingWorkspace && coaTemplateOptions.length > 0}
                 <label class="mt-4 block">
                   <span class="mb-1 block text-sm font-semibold">Template Bagan Akun</span>
-                  <select
-                    class="w-full rounded-md border border-border-default px-3 py-2 text-sm"
+                  <Select
                     bind:value={coaTemplateKey}
-                    data-testid="workspace-coa-template"
-                  >
-                    <option value="">Tanpa template (akun dasar saja)</option>
-                    {#each coaTemplateOptions as option (option.key)}
-                      <option value={option.key}>
-                        {option.label}{option.key.startsWith('org:') ? ' (organisasi)' : ''}
-                      </option>
-                    {/each}
-                  </select>
+                    options={[
+                      { value: '', label: 'Tanpa template (akun dasar saja)' },
+                      ...coaTemplateOptions.map((option) => ({
+                        value: option.key,
+                        label: `${option.label}${option.key.startsWith('org:') ? ' (organisasi)' : ''}`,
+                      })),
+                    ]}
+                    ariaLabel="Template Bagan Akun"
+                    testId="workspace-coa-template"
+                  />
                 </label>
               {/if}
               <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label class="block">
                   <span class="mb-1 block text-sm font-semibold">Theme color</span>
-                  <select
-                    class="w-full rounded-md border border-border-default px-3 py-2 text-sm"
+                  <Select
                     bind:value={workspaceTheme}
-                  >
-                    {#each workspaceThemes() as theme (theme.value)}
-                      <option value={theme.value}>{theme.label}</option>
-                    {/each}
-                  </select>
+                    options={workspaceThemes()}
+                    ariaLabel="Theme color"
+                  />
                 </label>
                 <label class="block">
                   <span class="mb-1 block text-sm font-semibold">Custom color</span>
@@ -2722,31 +2714,38 @@
                             </span>
                           </td>
                           <td>
-                            <select
-                              class="min-w-48 rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm"
+                            <Select
                               value={managedUser.role_id ?? ''}
+                              options={[
+                                { value: '', label: 'Belum diberi role' },
+                                ...(managedUser.role_id &&
+                                !roleManagement?.roles.some(
+                                  (role) => role.id === managedUser.role_id,
+                                )
+                                  ? [
+                                      {
+                                        value: managedUser.role_id,
+                                        label:
+                                          managedUser.role_name ??
+                                          managedUser.role_code ??
+                                          'Role tidak tersedia',
+                                        disabled: true,
+                                      },
+                                    ]
+                                  : []),
+                                ...(roleManagement?.roles ?? []).map((role) => ({
+                                  value: role.id,
+                                  label: role.name,
+                                })),
+                              ]}
                               disabled={!managedUser.can_update_role ||
                                 roleManagementSaving === managedUser.assignment_id ||
                                 !!managedUser.disabled_at}
-                              onchange={(event) =>
-                                updateManagedRole(
-                                  managedUser.assignment_id,
-                                  (event.currentTarget as HTMLSelectElement).value,
-                                )}
-                              aria-label={`Role Akunta untuk ${managedUser.name}`}
-                            >
-                              <option value="">Belum diberi role</option>
-                              {#if managedUser.role_id && !roleManagement?.roles.some((role) => role.id === managedUser.role_id)}
-                                <option value={managedUser.role_id} disabled>
-                                  {managedUser.role_name ??
-                                    managedUser.role_code ??
-                                    'Role tidak tersedia'}
-                                </option>
-                              {/if}
-                              {#each roleManagement?.roles ?? [] as role (role.id)}
-                                <option value={role.id}>{role.name}</option>
-                              {/each}
-                            </select>
+                              class="w-full min-w-48"
+                              ariaLabel={`Role Akunta untuk ${managedUser.name}`}
+                              onValueChange={(roleId) =>
+                                updateManagedRole(managedUser.assignment_id, String(roleId))}
+                            />
                             {#if !managedUser.can_update_role}
                               <p class="mt-1 text-xs text-text-muted">
                                 {managedUser.role_code === 'super_admin'
@@ -2912,16 +2911,15 @@
                   <span class="mb-1.5 block text-sm font-semibold text-text-default"
                     >Role Akunta</span
                   >
-                  <select
-                    class="w-full rounded-md border border-border-default bg-card-bg px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  <Select
                     bind:value={selectedAssignmentRoleId}
-                    required
-                  >
-                    <option value="" disabled>Pilih role</option>
-                    {#each roleManagement?.roles ?? [] as role (role.id)}
-                      <option value={role.id}>{role.name}</option>
-                    {/each}
-                  </select>
+                    options={(roleManagement?.roles ?? []).map((role) => ({
+                      value: role.id,
+                      label: role.name,
+                    }))}
+                    placeholder="Pilih role"
+                    ariaLabel="Role Akunta"
+                  />
                 </label>
 
                 <div class="mt-6 flex flex-wrap-reverse justify-end gap-3">

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './support/select';
 
 const ENTITY_ID = '01J00000000000000000000901';
 
@@ -167,7 +168,7 @@ test('Organization Owner manages organisation templates but never sees Branding'
       .getByText('Teknologi kami', { exact: true }),
   ).toBeVisible();
 
-  await page.getByTestId('coa-copy-from').selectOption('teknologi');
+  await chooseOption(page.getByTestId('coa-copy-from'), 'Teknologi & IT');
   await page.getByTestId('coa-copy-name').fill('Salinan baru');
   await page.getByTestId('coa-copy-submit').click();
   await expect(page.getByText('Template "Salinan baru" dibuat (40 akun).')).toBeVisible();

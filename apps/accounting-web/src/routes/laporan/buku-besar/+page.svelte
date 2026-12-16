@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
@@ -246,19 +247,16 @@
     {#if knownPairs.length}
       <label class="text-sm">
         <span class="block font-medium mb-1">Sumber</span>
-        <select
-          class="rounded-md border border-border-default px-3 py-2 text-sm"
+        <Select
           bind:value={sourcePair}
-          onchange={() => {
+          options={[{ value: '', label: 'Semua' }, ...knownPairs]}
+          class="w-auto min-w-48"
+          ariaLabel="Sumber"
+          onValueChange={() => {
             clearSourceFilter();
             reloadSuggestions();
           }}
-        >
-          <option value="">Semua</option>
-          {#each knownPairs as p (p.value)}
-            <option value={p.value}>{p.label}</option>
-          {/each}
-        </select>
+        />
       </label>
     {/if}
 

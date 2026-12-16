@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { can } from '$lib/stores/permissions.svelte.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -461,6 +462,16 @@
       error = e instanceof Error ? e.message : 'Reprocess gagal.';
     }
   }
+
+  const CONDITION_OPERATORS = [
+    { value: 'equals', label: 'Sama dengan' },
+    { value: 'not_equals', label: 'Tidak sama dengan' },
+    { value: 'contains', label: 'Mengandung' },
+    { value: 'greater_than', label: 'Lebih besar dari' },
+    { value: 'less_than', label: 'Lebih kecil dari' },
+    { value: 'exists', label: 'Ada' },
+    { value: 'not_exists', label: 'Tidak ada' },
+  ];
 </script>
 
 <div class="min-h-full px-6 py-6">
@@ -907,21 +918,15 @@
                         >
                           {rule.field || 'Drop field JSON'}
                         </div>
-                        <select
-                          class="h-9 rounded-md border border-border-default bg-white px-2 text-xs text-text-default"
+                        <Select
                           bind:value={rule.operator}
-                          aria-label="Operator kondisi"
-                        >
-                          <option value="">Conditional Rules</option>
-                          <option value="">Conditional Rules</option>
-                          <option value="equals">Sama dengan</option>
-                          <option value="not_equals">Tidak sama dengan</option>
-                          <option value="contains">Mengandung</option>
-                          <option value="greater_than">Lebih besar dari</option>
-                          <option value="less_than">Lebih kecil dari</option>
-                          <option value="exists">Ada</option>
-                          <option value="not_exists">Tidak ada</option>
-                        </select>
+                          options={[
+                            { value: '', label: 'Conditional Rules' },
+                            ...CONDITION_OPERATORS,
+                          ]}
+                          size="sm"
+                          ariaLabel="Operator kondisi"
+                        />
                         <input
                           class="h-9 rounded-md border border-border-default px-2 text-xs text-text-default disabled:bg-[#f5f6f8]"
                           bind:value={rule.value}
@@ -1170,19 +1175,12 @@
                         >
                           {rule.field || 'Drop field JSON'}
                         </div>
-                        <select
-                          class="h-9 rounded-md border border-border-default bg-white px-2 text-xs text-text-default"
+                        <Select
                           bind:value={rule.operator}
-                          aria-label="Operator kondisi"
-                        >
-                          <option value="equals">Sama dengan</option>
-                          <option value="not_equals">Tidak sama dengan</option>
-                          <option value="contains">Mengandung</option>
-                          <option value="greater_than">Lebih besar dari</option>
-                          <option value="less_than">Lebih kecil dari</option>
-                          <option value="exists">Ada</option>
-                          <option value="not_exists">Tidak ada</option>
-                        </select>
+                          options={CONDITION_OPERATORS}
+                          size="sm"
+                          ariaLabel="Operator kondisi"
+                        />
                         <input
                           class="h-9 rounded-md border border-border-default px-2 text-xs text-text-default disabled:bg-[#f5f6f8]"
                           bind:value={rule.value}
@@ -1223,17 +1221,15 @@
                         ><td class="py-3 text-sm text-text-muted"
                           ><div class="flex h-9 items-center">{index + 1}</div></td
                         ><td class="py-3 pr-2"
-                          ><select
-                            class="h-9 min-h-9 w-full rounded-md border bg-white px-2 text-sm font-semibold outline-none focus:ring-4 focus:ring-primary/10 {line.side ===
-                            'debit'
-                              ? 'border-[#17c653]/40 !text-[#0d9448] focus:border-[#17c653]'
-                              : 'border-[#f8285a]/40 !text-[#f8285a] focus:border-[#f8285a]'}"
-                            style={`color: ${line.side === 'debit' ? '#0d9448' : '#f8285a'}`}
+                          ><Select
                             bind:value={line.side}
-                            ><option value="debit">Debit</option><option value="credit"
-                              >Kredit</option
-                            ></select
-                          ></td
+                            options={[
+                              { value: 'debit', label: 'Debit' },
+                              { value: 'credit', label: 'Kredit' },
+                            ]}
+                            tone={line.side === 'debit' ? 'success' : 'danger'}
+                            ariaLabel="Sisi"
+                          /></td
                         ><td class="min-w-[220px] py-3 pr-2"
                           ><AjaxAccountCombobox
                             value={line.account_value ?? ''}

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseOption } from './support/select';
 
 const ENTITY_ID = '01J00000000000000000001001';
 const OPEN_PERIOD_ID = '01J00000000000000000001002';
@@ -134,9 +135,9 @@ test('period list defaults to 50 rows and allows changing Per Page', async ({ pa
     }
   });
   await page.goto('/periode');
-  await expect(page.getByTestId('period-per-page')).toHaveValue('50');
+  await expect(page.getByTestId('period-per-page')).toHaveText('50');
   await expect(page.getByText('Halaman 1 dari 2')).toBeVisible();
-  await page.getByTestId('period-per-page').selectOption('25');
+  await chooseOption(page.getByTestId('period-per-page'), '25');
   await expect(page.getByText('Halaman 1 dari 3')).toBeVisible();
   await page.getByRole('button', { name: 'Berikutnya' }).click();
   await expect(page.getByText('Halaman 2 dari 3')).toBeVisible();

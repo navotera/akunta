@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -494,13 +495,15 @@
               value={line.account_id}
               onSelect={(id) => (line.account_id = id)}
             />
-            <select
-              class="rounded-md border border-border-default px-2 py-1.5"
+            <Select
               bind:value={line.side}
-            >
-              <option value="debit">Debit</option>
-              <option value="credit">Credit</option>
-            </select>
+              options={[
+                { value: 'debit', label: 'Debit' },
+                { value: 'credit', label: 'Credit' },
+              ]}
+              size="sm"
+              ariaLabel="Sisi"
+            />
             <input
               class="rounded-md border border-border-default px-2 py-1.5 text-right font-mono tabnum"
               type="number"

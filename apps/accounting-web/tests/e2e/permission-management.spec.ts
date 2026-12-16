@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './support/select';
 
 const ENTITY = '01J00000000000000000001101';
 const OTHER_ENTITY = '01J00000000000000000001102';
@@ -523,7 +524,7 @@ test('creates and renames a custom role, assigns multiple users, and prevents re
   await page.getByTestId('create-role').click();
   await page.getByRole('textbox', { name: 'Nama role', exact: true }).fill('Accounting Assistant');
   await page.getByRole('textbox', { name: 'Deskripsi', exact: true }).fill('Membantu input jurnal');
-  await page.getByRole('combobox', { name: 'Izin awal dari' }).selectOption('operator');
+  await chooseOption(page.getByRole('combobox', { name: 'Izin awal dari' }), 'Operator');
   await page.getByRole('button', { name: 'Buat Role', exact: true }).click();
   await expect(page.getByTestId('select-role-workspace_assistant')).toHaveAttribute(
     'aria-pressed',
