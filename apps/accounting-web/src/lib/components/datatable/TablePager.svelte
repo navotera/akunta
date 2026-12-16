@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { PAGE_SIZES, type PagedTable } from './table.svelte';
 
   let {
@@ -19,16 +20,15 @@
     {#if perPage}
       <label class="flex items-center gap-2 text-text-muted">
         Per Page
-        <select
-          class="rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-text-default"
-          value={String(table.rowsPerPage)}
-          onchange={(event) => table.setRowsPerPage(Number(event.currentTarget.value))}
-          data-testid={testid}
-        >
-          {#each PAGE_SIZES as size}
-            <option value={String(size)}>{size}</option>
-          {/each}
-        </select>
+        <Select
+          value={table.rowsPerPage}
+          options={PAGE_SIZES.map((size) => ({ value: size, label: String(size) }))}
+          size="sm"
+          class="w-20"
+          ariaLabel="Per Page"
+          testId={testid}
+          onValueChange={(size) => table.setRowsPerPage(size)}
+        />
       </label>
     {/if}
     {#if table.pageCount > 1}

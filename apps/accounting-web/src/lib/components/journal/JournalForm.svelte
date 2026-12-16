@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { onMount } from 'svelte';
   import { can } from '$lib/stores/permissions.svelte.js';
   import PanelHeader from './PanelHeader.svelte';
@@ -994,19 +995,20 @@
             {/if}
             <label class="text-sm">
               <span class="block font-medium mb-1">Tipe Jurnal</span>
-              <select
-                class="w-full rounded-md border border-border-default bg-page-bg px-2 py-1.5 focus:outline-none focus:border-primary disabled:opacity-60"
+              <Select
                 bind:value={journalType}
+                options={[
+                  { value: 'general', label: 'Jurnal Umum' },
+                  { value: 'adjustment', label: 'Jurnal Penyesuaian' },
+                  { value: 'reversing', label: 'Jurnal Koreksi' },
+                  { value: 'closing', label: 'Jurnal Penutup' },
+                  { value: 'opening', label: 'Jurnal Pembukaan' },
+                ]}
                 disabled={(!!initial && !['draft', 'rejected'].includes(initial.status ?? '')) ||
                   saving}
-                data-testid="journal-type"
-              >
-                <option value="general">Jurnal Umum</option>
-                <option value="adjustment">Jurnal Penyesuaian</option>
-                <option value="reversing">Jurnal Koreksi</option>
-                <option value="closing">Jurnal Penutup</option>
-                <option value="opening">Jurnal Pembukaan</option>
-              </select>
+                ariaLabel="Tipe Jurnal"
+                testId="journal-type"
+              />
             </label>
             {#if !templateMode}
               <label class="text-sm">

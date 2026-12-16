@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import {
@@ -838,71 +839,81 @@
       <div class="grid gap-3 text-sm sm:grid-cols-2">
         <label>
           <span class="mb-1 block font-medium">Tipe akun</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
+          <Select
             bind:value={filterType}
-          >
-            <option value="">Semua tipe</option>
-            {#each Object.entries(TYPE_LABEL) as [value, label]}
-              <option {value}>{label}</option>
-            {/each}
-          </select>
+            options={[
+              { value: '', label: 'Semua tipe' },
+              ...Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label })),
+            ]}
+            size="sm"
+            ariaLabel="Tipe akun"
+          />
         </label>
         <label>
           <span class="mb-1 block font-medium">Saldo normal</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
+          <Select
             bind:value={filterNormalBalance}
-          >
-            <option value="">Semua saldo</option>
-            <option value="debit">Debit</option>
-            <option value="credit">Credit</option>
-          </select>
+            options={[
+              { value: '', label: 'Semua saldo' },
+              { value: 'debit', label: 'Debit' },
+              { value: 'credit', label: 'Credit' },
+            ]}
+            size="sm"
+            ariaLabel="Saldo normal"
+          />
         </label>
         <label>
           <span class="mb-1 block font-medium">Ketersediaan</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
+          <Select
             bind:value={filterAvailability}
-          >
-            <option value="">Semua ketersediaan</option>
-            <option value="intern">Intern</option>
-            <option value="fiskal">Fiskal</option>
-            <option value="both">Intern &amp; Fiskal</option>
-          </select>
+            options={[
+              { value: '', label: 'Semua ketersediaan' },
+              { value: 'intern', label: 'Intern' },
+              { value: 'fiskal', label: 'Fiskal' },
+              { value: 'both', label: 'Intern & Fiskal' },
+            ]}
+            size="sm"
+            ariaLabel="Ketersediaan"
+          />
         </label>
         <label>
           <span class="mb-1 block font-medium">Status</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
+          <Select
             bind:value={filterStatus}
-          >
-            <option value="">Semua status</option>
-            <option value="active">Aktif</option>
-            <option value="inactive">Tidak aktif</option>
-          </select>
+            options={[
+              { value: '', label: 'Semua status' },
+              { value: 'active', label: 'Aktif' },
+              { value: 'inactive', label: 'Tidak aktif' },
+            ]}
+            size="sm"
+            ariaLabel="Status"
+          />
         </label>
         <label>
           <span class="mb-1 block font-medium">Penggunaan</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
+          <Select
             bind:value={filterPostable}
-          >
-            <option value="">Semua akun</option>
-            <option value="postable">Postable</option>
-            <option value="non_postable">Parent / non-postable</option>
-          </select>
+            options={[
+              { value: '', label: 'Semua akun' },
+              { value: 'postable', label: 'Postable' },
+              { value: 'non_postable', label: 'Parent / non-postable' },
+            ]}
+            size="sm"
+            ariaLabel="Penggunaan"
+          />
         </label>
         <label>
           <span class="mb-1 block font-medium">Sumber akun</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
+          <Select
             bind:value={filterFake}
-          >
-            <option value="">Semua sumber</option>
-            <option value="manual">Manual</option>
-            <option value="fake">Import fake data</option>
-          </select>
+            options={[
+              { value: '', label: 'Semua sumber' },
+              { value: 'manual', label: 'Manual' },
+              { value: 'fake', label: 'Import fake data' },
+            ]}
+            size="sm"
+            ariaLabel="Sumber akun"
+          />
         </label>
       </div>
 
@@ -1025,18 +1036,20 @@
       <div class="grid grid-cols-2 gap-3 text-sm">
         <label class="col-span-1">
           <span class="block font-medium mb-1">Tipe</span>
-          <select
-            class="w-full rounded-md border border-border-default px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-page-bg disabled:text-text-muted"
+          <Select
             bind:value={form.type}
+            options={[
+              { value: 'asset', label: 'Asset' },
+              { value: 'liability', label: 'Liability' },
+              { value: 'equity', label: 'Equity' },
+              { value: 'revenue', label: 'Revenue' },
+              { value: 'cogs', label: 'COGS' },
+              { value: 'expense', label: 'Expense' },
+            ]}
             disabled={editingIsSystem || !!form.parent_account_id || !canEditStructure}
-          >
-            <option value="asset">Asset</option>
-            <option value="liability">Liability</option>
-            <option value="equity">Equity</option>
-            <option value="revenue">Revenue</option>
-            <option value="cogs">COGS</option>
-            <option value="expense">Expense</option>
-          </select>
+            size="sm"
+            ariaLabel="Tipe"
+          />
           {#if form.parent_account_id}
             <span class="mt-1 block text-xs text-text-muted">
               Tipe mengikuti akun parent ({TYPE_LABEL[form.type] ?? form.type}).

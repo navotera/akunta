@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
@@ -180,13 +181,12 @@
   {#snippet toolbar()}
     <label class="text-sm">
       <span class="block font-medium mb-1">Sumber</span>
-      <select class="rounded-md border border-border-default px-3 py-2 text-sm" bind:value={pair}>
-        {#each knownPairs as p (p.value)}
-          <option value={p.value}>{p.label}</option>
-        {:else}
-          <option value="">Belum ada data</option>
-        {/each}
-      </select>
+      <Select
+        bind:value={pair}
+        options={knownPairs.length ? knownPairs : [{ value: '', label: 'Belum ada data' }]}
+        class="w-auto min-w-48"
+        ariaLabel="Sumber"
+      />
     </label>
     <label class="text-sm">
       <span class="block font-medium mb-1">Mulai</span>

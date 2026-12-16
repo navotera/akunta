@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -851,17 +852,16 @@
           /></label
         >
         <label class="text-sm"
-          ><span class="mb-1 block font-medium">Arah koreksi</span><select
-            class="w-full rounded-md border border-border-default px-3 py-2 {form.direction ===
-            'positive'
-              ? 'text-paid'
-              : 'text-danger'}"
+          ><span class="mb-1 block font-medium">Arah koreksi</span><Select
             bind:value={form.direction}
+            options={[
+              { value: 'positive', label: 'Positif — menambah laba fiskal' },
+              { value: 'negative', label: 'Negatif — mengurangi laba fiskal' },
+            ]}
+            tone={form.direction === 'positive' ? 'success' : 'danger'}
             disabled={readOnly}
-            ><option value="positive">Positif — menambah laba fiskal</option><option
-              value="negative">Negatif — mengurangi laba fiskal</option
-            ></select
-          ></label
+            ariaLabel="Arah koreksi"
+          /></label
         >
         {#if editing}
           <div class="sm:col-span-2">
@@ -913,15 +913,20 @@
                 : 'Akun tidak ditemukan'}
             </div>
           {:else}
-            <select
-              class="w-full rounded-md border border-border-default px-3 py-2"
+            <Select
               bind:value={form.account_id}
+              options={[
+                { value: '', label: 'Pilih akun' },
+                ...accounts
+                  .filter((account) => ['revenue', 'cogs', 'expense'].includes(account.type))
+                  .map((account) => ({
+                    value: account.id,
+                    label: `${account.code} · ${account.name}`,
+                  })),
+              ]}
               disabled={readOnly}
-              ><option value="">Pilih akun</option
-              >{#each accounts.filter( (account) => ['revenue', 'cogs', 'expense'].includes(account.type), ) as account (account.id)}<option
-                  value={account.id}>{account.code} · {account.name}</option
-                >{/each}</select
-            >
+              ariaLabel="Akun Fiskal"
+            />
           {/if}
         </label>
         <div class="relative text-sm sm:col-span-2">

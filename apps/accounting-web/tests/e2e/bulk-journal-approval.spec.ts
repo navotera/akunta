@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './support/select';
 
 const ENTITY = '01J00000000000000000000871';
 const PERIOD = '01J00000000000000000000872';
@@ -420,8 +421,8 @@ test('changes journal page size from the list footer', async ({ page }) => {
       pageSizes.push(url.searchParams.get('per_page') ?? '');
   });
   await page.goto('/journals');
-  await expect(page.getByTestId('journal-per-page')).toHaveValue('50');
-  await page.getByTestId('journal-per-page').selectOption('25');
+  await expect(page.getByTestId('journal-per-page')).toHaveText('50');
+  await chooseOption(page.getByTestId('journal-per-page'), '25');
   await expect.poll(() => pageSizes.at(-1)).toBe('25');
 });
 

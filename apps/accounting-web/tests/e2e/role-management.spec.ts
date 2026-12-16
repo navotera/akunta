@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseOption } from './support/select';
 
 const ENTITY_ID = '01J00000000000000000000701';
 const ASSIGNMENT_ID = '01J00000000000000000000702';
@@ -168,8 +169,7 @@ test('Akunta admin manages roles and impersonates a lower-level user', async ({ 
 
   const ownRoleSelect = page.getByLabel('Role Akunta untuk Admin Akunta');
   await expect(ownRoleSelect).toBeDisabled();
-  await expect(ownRoleSelect).toHaveValue(SUPER_ADMIN_ROLE_ID);
-  await expect(ownRoleSelect).toContainText('Super Admin');
+  await expect(ownRoleSelect).toHaveText('Super Admin');
   await expect(page.getByText('Role Anda tidak dapat diubah.')).toBeVisible();
 
   const higherAdminRoleSelect = page.getByLabel('Role Akunta untuk Admin Lebih Tinggi');
@@ -182,7 +182,7 @@ test('Akunta admin manages roles and impersonates a lower-level user', async ({ 
 
   const otherUserRoleSelect = page.getByLabel('Role Akunta untuk User Ecopa');
   await expect(otherUserRoleSelect).toBeVisible();
-  await otherUserRoleSelect.selectOption(OPERATOR_ROLE_ID);
+  await chooseOption(otherUserRoleSelect, 'Operator');
 
   await expect(page.getByRole('status')).toContainText('Role Akunta berhasil diperbarui');
   expect(selectedRole).toBe(OPERATOR_ROLE_ID);

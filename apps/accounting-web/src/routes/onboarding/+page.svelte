@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -251,15 +252,11 @@
         </label>
         <label class="block">
           <span class="mb-1 block font-medium">Badan Usaha</span>
-          <select
-            class="w-full rounded-md border border-border-default px-3 py-2"
+          <Select
             bind:value={legalForm}
-          >
-            <option value="PT">PT</option>
-            <option value="CV">CV</option>
-            <option value="UD">UD</option>
-            <option value="Yayasan">Yayasan</option>
-          </select>
+            options={['PT', 'CV', 'UD', 'Yayasan'].map((form) => ({ value: form, label: form }))}
+            ariaLabel="Badan Usaha"
+          />
         </label>
       </div>
       <div class="mt-5 flex justify-end">

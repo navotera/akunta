@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import TableSearch from '$lib/components/datatable/TableSearch.svelte';
@@ -338,16 +339,17 @@
         </label>
         <label>
           <span class="block font-medium mb-1">Frekuensi</span>
-          <select
-            class="w-full rounded-md border border-border-default px-2 py-1.5"
+          <Select
             bind:value={form.frequency}
-          >
-            <option value="daily">Harian</option>
-            <option value="weekly">Mingguan</option>
-            <option value="monthly">Bulanan</option>
-            <option value="quarterly">Triwulan</option>
-            <option value="yearly">Tahunan</option>
-          </select>
+            options={[
+              { value: 'daily', label: 'Harian' },
+              { value: 'weekly', label: 'Mingguan' },
+              { value: 'monthly', label: 'Bulanan' },
+              { value: 'quarterly', label: 'Triwulan' },
+              { value: 'yearly', label: 'Tahunan' },
+            ]}
+            ariaLabel="Frekuensi"
+          />
         </label>
         <label>
           <span class="block font-medium mb-1">Tgl/Hari</span>
