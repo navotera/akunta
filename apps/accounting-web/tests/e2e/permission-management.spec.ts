@@ -640,7 +640,7 @@ test('quick search follows workspace permissions and avoids forbidden lookup API
   await expect(
     page.getByRole('option', { name: /Buat Jurnal|Dashboard|Periode|Neraca/ }),
   ).toHaveCount(0);
-  await page.getByRole('textbox', { name: 'Pencarian', exact: true }).fill('zz');
+  await page.getByRole('combobox', { name: 'Pencarian', exact: true }).fill('zz');
   await expect(page.getByText('Tidak ada hasil.', { exact: true })).toBeVisible();
   expect(periodCalls).toBe(0);
   await expect(page.getByTestId('access-denied-content')).toHaveCount(0);

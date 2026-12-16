@@ -1388,6 +1388,8 @@
                       </Popover.Trigger>
                       <Popover.Portal>
                         <Popover.Content
+                          interactOutsideBehavior="ignore"
+                          escapeKeydownBehavior="ignore"
                           side="bottom"
                           align="center"
                           sideOffset={8}

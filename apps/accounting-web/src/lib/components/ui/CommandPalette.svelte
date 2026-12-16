@@ -185,7 +185,7 @@
       data-testid="command-palette"
     >
       <Dialog.Title class="sr-only">Pencarian cepat</Dialog.Title>
-      <Command.Root shouldFilter={false} loop label="Pencarian cepat">
+      <Command.Root shouldFilter={false} loop label="Pencarian">
         <div class="flex items-center gap-2 border-b border-border-default px-4 py-3">
           <span class="text-text-muted" aria-hidden="true">⌕</span>
           <Command.Input

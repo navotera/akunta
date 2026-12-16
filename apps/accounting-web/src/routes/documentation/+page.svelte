@@ -403,6 +403,7 @@
         <Tabs.List class="flex flex-wrap gap-2" aria-label="Jenis panduan">
           <Tabs.Trigger
             value="tutorial"
+            onclick={() => activeTab === 'tutorial' && switchTab('tutorial')}
             class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition {activeTab ===
             'tutorial'
               ? 'border-primary bg-primary text-white shadow-sm'
@@ -412,6 +413,7 @@
           </Tabs.Trigger>
           <Tabs.Trigger
             value="notes"
+            onclick={() => activeTab === 'notes' && switchTab('notes')}
             class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition {activeTab ===
             'notes'
               ? 'border-primary bg-primary text-white shadow-sm'
