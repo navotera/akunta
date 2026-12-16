@@ -13,7 +13,6 @@ use App\Models\Account;
 use App\Models\Journal;
 use App\Models\JournalEntry;
 use App\Models\Period;
-use OpenSpout\Reader\XLSX\Reader;
 
 beforeEach(function () {
     $tenant = Tenant::create(['name' => 'WG', 'slug' => 'wg-'.uniqid()]);
@@ -271,19 +270,7 @@ it('downloads the dashboard summary as a workbook with a revenue pivot per month
 
     $res->assertOk();
     expect($res->headers->get('Content-Type'))->toContain('spreadsheetml');
-    $path = tempnam(sys_get_temp_dir(), 'pulse').'.xlsx';
-    file_put_contents($path, $res->streamedContent());
-
-    $reader = new Reader;
-    $reader->open($path);
-    $sheets = [];
-    foreach ($reader->getSheetIterator() as $sheet) {
-        foreach ($sheet->getRowIterator() as $row) {
-            $sheets[$sheet->getName()][] = $row->toArray();
-        }
-    }
-    $reader->close();
-    unlink($path);
+    $sheets = readXlsxResponse($res);
 
     expect(array_keys($sheets))->toBe(['Ringkasan', 'Tren Pendapatan & Beban', 'Komposisi Pendapatan']);
     $kpis = collect($sheets['Ringkasan'])->keyBy(0);

@@ -1224,6 +1224,14 @@ atau menggabungkan saldo Intern dengan Fiskal.
 
 **Export:** PDF, Excel (xlsx), CSV.
 
+Amendment 2026-12-16 — Download Laba Rugi: tombol Download pada halaman Laba
+Rugi mengunduh xlsx untuk rentang Mulai–Sampai yang sedang ditampilkan melalui
+`GET /api/v1/spa/reports/income-statement/export` (`period_start`,
+`period_end`, `journal_mode`). Endpoint memakai validasi dan otorisasi yang sama
+dengan laporan JSON: permission `report.read` serta akses buku Intern/Fiskal
+(Inspector hanya Fiskal). Mode `both` menghasilkan sheet Intern dan Fiskal
+terpisah, bukan saldo gabungan.
+
 **Consolidated report:** Untuk multi-entitas mode parent-subsidiary — konsolidasi otomatis dengan eliminasi transaksi intercompany.
 
 ---

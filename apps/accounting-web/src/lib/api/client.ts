@@ -205,3 +205,25 @@ export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Pro
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
+
+/** GETs a file endpoint (e.g. an .xlsx export) and saves it under the server's filename. */
+export async function downloadFile(
+  path: string,
+  fallbackName: string,
+  tenantSlug?: string | null,
+): Promise<void> {
+  const headers = new Headers({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' });
+  const tenant = tenantSlug ?? readActiveTenantId();
+  if (tenant) headers.set('X-Tenant-Slug', tenant);
+  const res = await fetch(path, { headers, credentials: 'include', cache: 'no-store' });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, body);
+  }
+  const name =
+    /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const link = Object.assign(document.createElement('a'), { href: url, download: name });
+  link.click();
+  URL.revokeObjectURL(url);
+}

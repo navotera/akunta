@@ -22,6 +22,25 @@
   let error = $state<string | null>(null);
   let journalMode = $state<BookToggleValue>('internal');
   let isInspector = $derived(isFiscalInspector());
+  let downloading = $state(false);
+
+  // Downloads what is on screen: the range and book of the last loaded report.
+  async function download() {
+    if (!report) return;
+    downloading = true;
+    error = null;
+    try {
+      await reportingApi.downloadIncomeStatement(
+        report.period_start,
+        report.period_end,
+        journalMode,
+      );
+    } catch (e) {
+      error = (e as Error).message;
+    } finally {
+      downloading = false;
+    }
+  }
 
   async function load() {
     loading = true;
@@ -125,6 +144,25 @@
       data-testid="report-run"
     >
       {loading ? 'Memuat…' : 'Tampilkan'}
+    </button>
+    <button
+      type="button"
+      class="inline-flex items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-semibold hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-50"
+      onclick={download}
+      disabled={!report || loading || downloading}
+      data-testid="report-download"
+    >
+      <svg
+        class="h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg
+      >
+      {downloading ? 'Menyiapkan…' : 'Download'}
     </button>
   {/snippet}
 

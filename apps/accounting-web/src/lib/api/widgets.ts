@@ -1,4 +1,4 @@
-import { api, ApiError } from './client.js';
+import { api, downloadFile } from './client.js';
 
 export interface PulseRange {
   from: string;
@@ -92,32 +92,12 @@ export const widgetsApi = {
     ).then((r) => r.data),
 
   /** Downloads the dashboard summary workbook (.xlsx) for the same filter. */
-  downloadSummary: async (
-    periodId: string | null,
-    tenantSlug: string | null,
-    filter: PulseFilter,
-  ): Promise<void> => {
-    const headers = new Headers({
-      Accept: 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-    });
-    if (tenantSlug) headers.set('X-Tenant-Slug', tenantSlug);
-    const res = await fetch(
+  downloadSummary: (periodId: string | null, tenantSlug: string | null, filter: PulseFilter) =>
+    downloadFile(
       `/api/v1/spa/widgets/financial-pulse/export${pulseQuery(periodId, filter)}`,
-      { headers, credentials: 'include', cache: 'no-store' },
-    );
-    if (!res.ok) {
-      const body = await res.json().catch(() => null);
-      throw new ApiError(res.status, body);
-    }
-    const name =
-      /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ??
-      'ringkasan-dashboard.xlsx';
-    const url = URL.createObjectURL(await res.blob());
-    const link = Object.assign(document.createElement('a'), { href: url, download: name });
-    link.click();
-    URL.revokeObjectURL(url);
-  },
+      'ringkasan-dashboard.xlsx',
+      tenantSlug,
+    ),
 
   recentJournals: (
     limit = 10,
