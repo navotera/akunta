@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -26,6 +28,15 @@
   let missingActivePeriod = $state(false);
   let dashboardMode = $state<'internal' | 'fiscal'>('internal');
   let fiscalReport = $state<FiscalReconciliationData | null>(null);
+  const fiscalTable = useStaticTable(
+    () =>
+      fiscalReport?.rows
+        .filter((row) => Number(row.positive_adjustment) || Number(row.negative_adjustment))
+        .slice(0, 8) ?? [],
+  );
+  const balanceTable = useStaticTable(() => pulse?.balance_accounts ?? []);
+  const recentTable = useStaticTable(() => recent);
+
   let fiscalLoading = $state(false);
   let fiscalError = $state<string | null>(null);
   let taxRate = $state(22);
@@ -447,9 +458,7 @@
                     >
                   </thead>
                   <tbody>
-                    {#each fiscalReport.rows
-                      .filter((row) => Number(row.positive_adjustment) || Number(row.negative_adjustment))
-                      .slice(0, 8) as row (row.account_id)}
+                    {#each fiscalTable.rows as row (row.account_id)}
                       <tr class="border-t border-border-soft">
                         <td class="px-4 py-3"
                           ><div class="font-mono text-xs">{row.code}</div>
@@ -576,13 +585,20 @@
             <table class="w-full text-sm">
               <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted"
                 ><tr
-                  ><th class="px-4 py-2 text-left">Akun</th><th class="px-4 py-2 text-left"
-                    >Kelompok</th
-                  ><th class="px-4 py-2 text-right">Saldo</th></tr
+                  ><SortTh table={balanceTable} field="code" class="px-4 py-2 text-left"
+                    >Akun</SortTh
+                  ><SortTh table={balanceTable} field="type" class="px-4 py-2 text-left"
+                    >Kelompok</SortTh
+                  ><SortTh
+                    table={balanceTable}
+                    field={(account) => Number(account.amount)}
+                    name="amount"
+                    class="px-4 py-2 text-right">Saldo</SortTh
+                  ></tr
                 ></thead
               >
               <tbody>
-                {#each pulse.balance_accounts as account (account.account_id)}
+                {#each balanceTable.rows as account (account.account_id)}
                   <tr class="border-t border-border-soft"
                     ><td class="px-4 py-2.5"
                       ><span class="mr-2 font-mono text-xs text-text-muted">{account.code}</span
@@ -651,15 +667,27 @@
             <table class="w-full text-sm">
               <thead class="bg-page-bg text-[0.65rem] uppercase tracking-wider text-text-muted"
                 ><tr
-                  ><th class="px-4 py-2 text-left">No.</th><th class="px-4 py-2 text-left"
-                    >Tanggal</th
-                  ><th class="px-4 py-2 text-left">Keterangan</th><th class="px-4 py-2 text-right"
-                    >Total</th
-                  ><th class="px-4 py-2 text-left">Status</th></tr
+                  ><SortTh table={recentTable} field="number" class="px-4 py-2 text-left"
+                    >No.</SortTh
+                  ><SortTh table={recentTable} field="date" class="px-4 py-2 text-left"
+                    >Tanggal</SortTh
+                  ><SortTh table={recentTable} field="memo" class="px-4 py-2 text-left"
+                    >Keterangan</SortTh
+                  ><SortTh
+                    table={recentTable}
+                    field={(journal) => Number(journal.total)}
+                    name="total"
+                    class="px-4 py-2 text-right">Total</SortTh
+                  ><SortTh
+                    table={recentTable}
+                    field={(journal) => statusLabel(journal.status)}
+                    name="status"
+                    class="px-4 py-2 text-left">Status</SortTh
+                  ></tr
                 ></thead
               >
               <tbody>
-                {#each recent as journal (journal.id)}
+                {#each recentTable.rows as journal (journal.id)}
                   <tr
                     class="cursor-pointer border-t border-border-soft hover:bg-page-bg"
                     onclick={() => goto(`/journals/${journal.id}`)}

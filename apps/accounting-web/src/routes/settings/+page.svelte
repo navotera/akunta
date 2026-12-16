@@ -1,4 +1,8 @@
 <script lang="ts">
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import { useDataTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
@@ -227,6 +231,11 @@
   let fakeDataFailed = $state(false);
   let schedulerHealth = $state<SchedulerHealth | null>(null);
   let schedulerLoading = $state(false);
+  const schedulerRunsTable = useDataTable(() => schedulerHealth?.recent_runs.slice(0, 10) ?? []);
+  const assignedUsersTable = useDataTable(() => roleManagement?.users ?? []);
+  const availableUsersTable = useDataTable(() => roleManagement?.unassigned_users ?? []);
+  const webhookLogsTable = useDataTable(() => ecopaWebhookLogs);
+
   let schedulerError = $state<string | null>(null);
   let schedulerCommandCopied = $state(false);
   let schedulerPoll: number | null = null;
@@ -2341,7 +2350,12 @@
           </div>
 
           <div class="mt-6">
-            <h3 class="text-sm font-semibold">Aktivitas scheduler terbaru</h3>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="text-sm font-semibold">Aktivitas scheduler terbaru</h3>
+              {#if schedulerHealth.recent_runs.length > 0}
+                <TableSearch table={schedulerRunsTable} />
+              {/if}
+            </div>
             {#if schedulerHealth.recent_runs.length === 0}
               <p class="mt-2 text-sm text-text-muted">
                 Belum ada eksekusi scheduler yang tercatat.
@@ -2351,14 +2365,27 @@
                 <table class="ak-table min-w-[680px] text-xs">
                   <thead>
                     <tr>
-                      <th>Waktu</th>
-                      <th>Command</th>
-                      <th>Status</th>
-                      <th>Pesan</th>
+                      <SortTh
+                        table={schedulerRunsTable}
+                        field={(run) => run.finished_at ?? run.started_at}
+                        name="time">Waktu</SortTh
+                      >
+                      <SortTh table={schedulerRunsTable} field="command">Command</SortTh>
+                      <SortTh
+                        table={schedulerRunsTable}
+                        field={(run) =>
+                          run.failed ? 'Gagal' : run.finished_at ? 'Berhasil' : 'Berjalan'}
+                        name="status">Status</SortTh
+                      >
+                      <SortTh
+                        table={schedulerRunsTable}
+                        field={(run) => run.exception ?? run.output}
+                        name="message">Pesan</SortTh
+                      >
                     </tr>
                   </thead>
                   <tbody>
-                    {#each schedulerHealth.recent_runs.slice(0, 10) as run (run.id)}
+                    {#each schedulerRunsTable.rows as run (run.id)}
                       <tr>
                         <td>{schedulerTime(run.finished_at ?? run.started_at)}</td>
                         <td class="font-mono">{run.command}</td>
@@ -2378,6 +2405,7 @@
                     {/each}
                   </tbody>
                 </table>
+                <TablePager table={schedulerRunsTable} label="Navigasi aktivitas scheduler" />
               </div>
             {/if}
           </div>
@@ -2660,20 +2688,29 @@
                       Atur role Akunta dan akses impersonation untuk workspace aktif.
                     </p>
                   </div>
+                  <TableSearch table={assignedUsersTable} />
                 </div>
                 <div class="mt-3 overflow-x-auto rounded-lg border border-border-default">
                   <table class="ak-table min-w-[760px]">
                     <thead>
                       <tr>
-                        <th>User</th>
-                        <th>Level Ecopa</th>
-                        <th>Role Akunta</th>
-                        <th>Status</th>
+                        <SortTh table={assignedUsersTable} field="name">User</SortTh>
+                        <SortTh
+                          table={assignedUsersTable}
+                          field={(user) => user.ecopa_role ?? 'user'}
+                          name="ecopa_role">Level Ecopa</SortTh
+                        >
+                        <SortTh table={assignedUsersTable} field="role_name">Role Akunta</SortTh>
+                        <SortTh
+                          table={assignedUsersTable}
+                          field={(user) => Boolean(user.disabled_at)}
+                          name="disabled">Status</SortTh
+                        >
                         <th>Aksi</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {#each roleManagement?.users ?? [] as managedUser (managedUser.assignment_id)}
+                      {#each assignedUsersTable.rows as managedUser (managedUser.assignment_id)}
                         <tr>
                           <td>
                             <p class="font-semibold text-text-default">{managedUser.name}</p>
@@ -2755,6 +2792,7 @@
                       {/each}
                     </tbody>
                   </table>
+                  <TablePager table={assignedUsersTable} label="Navigasi user di workspace" />
                 </div>
               </section>
             {:else}
@@ -2773,20 +2811,25 @@
                   <span class="text-xs text-text-muted"
                     >Pilih Assign untuk menetapkan role Akunta.</span
                   >
+                  <TableSearch table={availableUsersTable} />
                 </div>
 
                 <div class="mt-3 overflow-x-auto rounded-lg border border-border-default">
                   <table class="ak-table min-w-[640px]">
                     <thead>
                       <tr>
-                        <th>User</th>
-                        <th>Level Ecopa</th>
-                        <th>ID Ecopa</th>
+                        <SortTh table={availableUsersTable} field="name">User</SortTh>
+                        <SortTh
+                          table={availableUsersTable}
+                          field={() => 'Ecopa user'}
+                          name="ecopa_role">Level Ecopa</SortTh
+                        >
+                        <SortTh table={availableUsersTable} field="ecopa_user_id">ID Ecopa</SortTh>
                         <th class="text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {#each roleManagement?.unassigned_users ?? [] as availableUser (availableUser.user_id)}
+                      {#each availableUsersTable.rows as availableUser (availableUser.user_id)}
                         <tr>
                           <td>
                             <p class="font-semibold text-text-default">{availableUser.name}</p>
@@ -2818,6 +2861,7 @@
                       {/each}
                     </tbody>
                   </table>
+                  <TablePager table={availableUsersTable} label="Navigasi user tersedia" />
                 </div>
               </section>
             {/if}
@@ -2975,14 +3019,17 @@
               </p>
             </div>
             {#if isAdmin}
-              <button
-                type="button"
-                class="rounded-md border border-border-default px-3 py-2 text-xs font-semibold hover:border-primary hover:text-primary"
-                onclick={loadEcopaWebhookLogs}
-                disabled={ecopaWebhookLogsLoading}
-              >
-                {ecopaWebhookLogsLoading ? 'Memuat…' : 'Muat ulang log'}
-              </button>
+              <div class="flex flex-wrap items-center gap-3">
+                <TableSearch table={webhookLogsTable} />
+                <button
+                  type="button"
+                  class="rounded-md border border-border-default px-3 py-2 text-xs font-semibold hover:border-primary hover:text-primary"
+                  onclick={loadEcopaWebhookLogs}
+                  disabled={ecopaWebhookLogsLoading}
+                >
+                  {ecopaWebhookLogsLoading ? 'Memuat…' : 'Muat ulang log'}
+                </button>
+              </div>
             {/if}
           </div>
 
@@ -3001,15 +3048,19 @@
               <table class="ak-table min-w-[880px]">
                 <thead>
                   <tr>
-                    <th>Waktu</th>
-                    <th>Event</th>
-                    <th>Referensi</th>
-                    <th>Hasil</th>
-                    <th>HTTP</th>
+                    <SortTh table={webhookLogsTable} field="received_at">Waktu</SortTh>
+                    <SortTh table={webhookLogsTable} field="event">Event</SortTh>
+                    <SortTh table={webhookLogsTable} field="subject_reference">Referensi</SortTh>
+                    <SortTh
+                      table={webhookLogsTable}
+                      field={(log) => ecopaWebhookOutcomeLabel(log.outcome)}
+                      name="outcome">Hasil</SortTh
+                    >
+                    <SortTh table={webhookLogsTable} field="http_status">HTTP</SortTh>
                   </tr>
                 </thead>
                 <tbody>
-                  {#each ecopaWebhookLogs as webhookLog (webhookLog.id)}
+                  {#each webhookLogsTable.rows as webhookLog (webhookLog.id)}
                     <tr>
                       <td>
                         <p class="whitespace-nowrap text-xs text-text-default">
@@ -3056,6 +3107,7 @@
                   {/each}
                 </tbody>
               </table>
+              <TablePager table={webhookLogsTable} label="Navigasi log webhook Ecopa" />
             </div>
           {/if}
         </div>
