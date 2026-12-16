@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Collapsible } from 'bits-ui';
+  import ChevronIcon from '$lib/components/ui/ChevronIcon.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
   import Checkbox from '$lib/components/ui/Checkbox.svelte';
@@ -570,20 +571,11 @@
                           ><th scope="row" class="text-left font-semibold"
                             ><Collapsible.Trigger
                               class="flex w-full items-center gap-2 px-3 py-3 text-left hover:bg-page-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
-                              ><svg
-                                class="h-4 w-4 shrink-0"
-                                style:transform={expanded ? 'rotate(90deg)' : undefined}
-                                viewBox="0 0 20 20"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.5"
-                                aria-hidden="true"
-                                ><path
-                                  d="m7 4 6 6-6 6"
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                /></svg
-                              ><span>{group}</span></Collapsible.Trigger
+                              ><ChevronIcon
+                                open={expanded}
+                                collapsed="right"
+                                class="h-4 w-4"
+                              /><span>{group}</span></Collapsible.Trigger
                             ></th
                           ><td
                             class="px-2 py-3 text-center tabular-nums"

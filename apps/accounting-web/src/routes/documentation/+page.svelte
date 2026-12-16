@@ -2,6 +2,18 @@
   import { onMount, tick } from 'svelte';
   import { Accordion, Collapsible, Tabs } from 'bits-ui';
   import {
+    ArrowRight,
+    BookOpen,
+    Check,
+    Clock,
+    House,
+    Minus,
+    Play,
+    Plus,
+    StickyNote,
+  } from '@lucide/svelte';
+  import ChevronIcon from '$lib/components/ui/ChevronIcon.svelte';
+  import {
     documentationArticles,
     documentationCategories,
     searchableArticleText,
@@ -340,7 +352,7 @@
           <div
             class="mb-2 inline-flex items-center gap-2 rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary"
           >
-            <span aria-hidden="true">▤</span>
+            <BookOpen class="h-3.5 w-3.5" aria-hidden="true" />
             Pusat Bantuan Akunta
           </div>
           <h1 class="text-2xl font-bold">Panduan Pengguna</h1>
@@ -409,7 +421,7 @@
               ? 'border-primary bg-primary text-white shadow-sm'
               : 'border-border-default bg-card-bg text-text-muted hover:border-primary/40 hover:text-primary'}"
           >
-            <span aria-hidden="true">▶</span> Tutorial
+            <Play class="h-4 w-4" aria-hidden="true" /> Tutorial
           </Tabs.Trigger>
           <Tabs.Trigger
             value="notes"
@@ -419,7 +431,7 @@
               ? 'border-primary bg-primary text-white shadow-sm'
               : 'border-border-default bg-card-bg text-text-muted hover:border-primary/40 hover:text-primary'}"
           >
-            <span aria-hidden="true">✎</span> Catatan
+            <StickyNote class="h-4 w-4" aria-hidden="true" /> Catatan
             {#if notes.length}
               <span
                 class="rounded-full px-2 py-0.5 text-[0.65rem] {activeTab === 'notes'
@@ -501,7 +513,7 @@
               >
                 <span
                   class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary-light font-bold text-primary"
-                  >{item.icon}</span
+                  ><item.icon class="h-4 w-4" aria-hidden="true" /></span
                 >
                 <span class="min-w-0">
                   <span
@@ -510,9 +522,10 @@
                   >
                   <span class="mt-0.5 block truncate text-xs text-text-muted">{item.summary}</span>
                 </span>
-                <span class="ml-auto text-text-muted group-hover:text-primary" aria-hidden="true"
-                  >→</span
-                >
+                <ArrowRight
+                  class="ml-auto h-4 w-4 shrink-0 text-text-muted group-hover:text-primary"
+                  aria-hidden="true"
+                />
               </button>
             {/if}
           {/each}
@@ -530,7 +543,7 @@
           : 'hidden'}"
       >
         Daftar Panduan
-        <span class="text-text-muted" aria-hidden="true">{navigationOpen ? '−' : '+'}</span>
+        <ChevronIcon open={navigationOpen} class="h-4 w-4 text-text-muted" />
       </Collapsible.Trigger>
 
       <div
@@ -556,7 +569,9 @@
                   : 'hover:bg-page-bg'}"
                 onclick={() => selectArticle('overview')}
               >
-                <span class="grid h-8 w-8 place-items-center rounded-md bg-page-bg text-sm">⌂</span>
+                <span class="grid h-8 w-8 place-items-center rounded-md bg-page-bg text-sm"
+                  ><House class="h-4 w-4" aria-hidden="true" /></span
+                >
                 <span>
                   <span class="block text-sm font-semibold">Beranda Panduan</span>
                   <span class="text-xs text-text-muted">Mulai dari sini</span>
@@ -566,7 +581,7 @@
               {#each documentationCategories as category (category.id)}
                 <section class="border-t border-border-soft py-3 first:border-t-0">
                   <div class="mb-1 flex items-center gap-2 px-3">
-                    <span class="text-xs text-text-muted" aria-hidden="true">{category.icon}</span>
+                    <category.icon class="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
                     <h2 class="text-[0.7rem] font-bold uppercase tracking-wider text-text-muted">
                       {category.label}
                     </h2>
@@ -615,7 +630,7 @@
                   >
                     <span
                       class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-page-bg font-semibold text-primary"
-                      >{result.icon}</span
+                      ><result.icon class="h-4 w-4" aria-hidden="true" /></span
                     >
                     <span class="min-w-0 flex-1">
                       <span class="text-xs font-semibold uppercase tracking-wider text-text-muted"
@@ -630,7 +645,7 @@
                       >
                     </span>
                     <span class="pt-2 text-text-muted group-hover:text-primary" aria-hidden="true"
-                      >→</span
+                      ><ArrowRight class="h-4 w-4" /></span
                     >
                   </button>
                 {:else}
@@ -674,7 +689,7 @@
                 <div class="mt-4 flex items-start gap-4">
                   <span
                     class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary-light text-lg font-bold text-primary"
-                    >{activeArticle.icon}</span
+                    ><activeArticle.icon class="h-5 w-5" aria-hidden="true" /></span
                   >
                   <div class="min-w-0">
                     <h2 class="text-2xl font-bold tracking-tight text-text-default sm:text-3xl">
@@ -686,8 +701,10 @@
                   </div>
                 </div>
                 <div class="mt-5 flex flex-wrap gap-2 text-xs">
-                  <span class="rounded-full bg-page-bg px-3 py-1.5 text-text-muted"
-                    >◷ {activeArticle.minutes} menit</span
+                  <span
+                    class="inline-flex items-center gap-1 rounded-full bg-page-bg px-3 py-1.5 text-text-muted"
+                    ><Clock class="h-3.5 w-3.5" aria-hidden="true" />
+                    {activeArticle.minutes} menit</span
                   >
                   <span class="rounded-full bg-page-bg px-3 py-1.5 text-text-muted"
                     >Untuk: {activeArticle.audience}</span
@@ -707,7 +724,10 @@
                     <ul class="mt-3 space-y-2 text-sm leading-6 text-text-muted">
                       {#each activeArticle.outcomes as outcome (outcome)}
                         <li class="flex gap-2">
-                          <span class="mt-0.5 text-[#17c653]">✓</span><span>{outcome}</span>
+                          <Check
+                            class="mt-1 h-4 w-4 shrink-0 text-[#17c653]"
+                            aria-hidden="true"
+                          /><span>{outcome}</span>
                         </li>
                       {/each}
                     </ul>
@@ -759,7 +779,7 @@
                                 class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
                                 href={step.href}
                                 >{step.actionLabel ?? 'Buka fitur'}
-                                <span aria-hidden="true">→</span></a
+                                <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" /></a
                               >
                             {/if}
                           </div>
@@ -808,7 +828,7 @@
                         >Endpoint API, contoh JSON, token, dan pattern matching untuk tim integrasi.</span
                       >
                     </span>
-                    <span class="text-primary" aria-hidden="true">→</span>
+                    <ArrowRight class="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   </a>
                 {/if}
 
@@ -830,14 +850,14 @@
                               class="flex w-full cursor-pointer items-center justify-between gap-4 text-left font-semibold text-text-default"
                             >
                               {item.question}
-                              <span
-                                class="text-lg font-normal text-text-muted group-data-[state=open]:hidden"
-                                >+</span
-                              >
-                              <span
-                                class="hidden text-lg font-normal text-text-muted group-data-[state=open]:inline"
-                                >−</span
-                              >
+                              <Plus
+                                class="h-4 w-4 shrink-0 text-text-muted group-data-[state=open]:hidden"
+                                aria-hidden="true"
+                              />
+                              <Minus
+                                class="hidden h-4 w-4 shrink-0 text-text-muted group-data-[state=open]:inline"
+                                aria-hidden="true"
+                              />
                             </Accordion.Trigger>
                           </Accordion.Header>
                           <Accordion.Content>
@@ -889,7 +909,7 @@
           class="mb-4 flex w-full items-center justify-between rounded-lg border border-border-default bg-card-bg px-4 py-3 text-sm font-semibold lg:hidden"
         >
           Daftar Catatan
-          <span class="text-text-muted" aria-hidden="true">{navigationOpen ? '−' : '+'}</span>
+          <ChevronIcon open={navigationOpen} class="h-4 w-4 text-text-muted" />
         </Collapsible.Trigger>
 
         <div class="grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
@@ -1185,7 +1205,7 @@
                 <div
                   class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary-light text-xl text-primary"
                 >
-                  ✎
+                  <StickyNote class="h-6 w-6" aria-hidden="true" />
                 </div>
                 <h2 class="mt-4 text-xl font-bold text-text-default">
                   {notes.length ? 'Pilih catatan' : 'Belum ada catatan pengguna'}

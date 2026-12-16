@@ -1,4 +1,5 @@
 import type { Component } from 'svelte';
+import { PAGE_ICONS, type LucideIcon } from '$lib/config/page-icons.js';
 import DashboardPage from '../../routes/dashboard/+page.svelte';
 import AccountPage from '../../routes/akun/+page.svelte';
 import PeriodPage from '../../routes/periode/+page.svelte';
@@ -25,7 +26,7 @@ type PageComponent = Component<Record<string, never>>;
 export interface WorkspaceTab {
   href: string;
   label: string;
-  icon: string;
+  icon: LucideIcon;
   component: PageComponent;
 }
 
@@ -33,106 +34,147 @@ interface RouteDefinition {
   prefix: string;
   exact?: boolean;
   label: string;
-  icon: string;
+  icon: LucideIcon;
   component: PageComponent;
 }
 
 const routes: RouteDefinition[] = [
-  { prefix: '/dashboard', exact: true, label: 'Dashboard', icon: '⌂', component: DashboardPage },
+  {
+    prefix: '/dashboard',
+    exact: true,
+    label: 'Dashboard',
+    icon: PAGE_ICONS.dashboard,
+    component: DashboardPage,
+  },
   {
     prefix: '/journals/new',
     exact: true,
     label: 'Buat Jurnal',
-    icon: '+',
+    icon: PAGE_ICONS.newJournal,
     component: NewJournalPage,
   },
-  { prefix: '/journals/', label: 'Detail Jurnal', icon: '✎', component: JournalDetailPage },
-  { prefix: '/journals', exact: true, label: 'Jurnal', icon: '✎', component: JournalsPage },
+  {
+    prefix: '/journals/',
+    label: 'Detail Jurnal',
+    icon: PAGE_ICONS.journals,
+    component: JournalDetailPage,
+  },
+  {
+    prefix: '/journals',
+    exact: true,
+    label: 'Jurnal',
+    icon: PAGE_ICONS.journals,
+    component: JournalsPage,
+  },
   {
     prefix: '/jurnal-berulang',
     exact: true,
     label: 'Jurnal Berulang',
-    icon: '↻',
+    icon: PAGE_ICONS.recurringJournals,
     component: RecurringJournalPage,
   },
   {
     prefix: '/auto-mapping/',
     label: 'Detail Auto Mapping',
-    icon: '⇄',
+    icon: PAGE_ICONS.autoMapping,
     component: AutoMappingDetailPage,
   },
   {
     prefix: '/auto-mapping',
     exact: true,
     label: 'Auto Mapping',
-    icon: '⇄',
+    icon: PAGE_ICONS.autoMapping,
     component: AutoMappingPage,
   },
   {
     prefix: '/documentation/auto-mapping',
     exact: true,
     label: 'Dokumentasi Auto Mapping',
-    icon: '▤',
+    icon: PAGE_ICONS.documentation,
     component: AutoMappingDocumentationPage,
   },
   {
     prefix: '/documentation',
     exact: true,
     label: 'Documentation',
-    icon: '▤',
+    icon: PAGE_ICONS.documentation,
     component: DocumentationPage,
   },
-  { prefix: '/akun', exact: true, label: 'Bagan Akun', icon: '⊞', component: AccountPage },
-  { prefix: '/periode', exact: true, label: 'Periode', icon: '⌚', component: PeriodPage },
+  {
+    prefix: '/akun',
+    exact: true,
+    label: 'Bagan Akun',
+    icon: PAGE_ICONS.accounts,
+    component: AccountPage,
+  },
+  {
+    prefix: '/periode',
+    exact: true,
+    label: 'Periode',
+    icon: PAGE_ICONS.periods,
+    component: PeriodPage,
+  },
   {
     prefix: '/template-jurnal',
     exact: true,
     label: 'Template Jurnal',
-    icon: '☰',
+    icon: PAGE_ICONS.journalTemplates,
     component: JournalTemplatePage,
   },
-  { prefix: '/integrasi', exact: true, label: 'Integrasi', icon: '⌘', component: IntegrationPage },
-  { prefix: '/settings', exact: true, label: 'Setting', icon: '⚙', component: SettingsPage },
+  {
+    prefix: '/integrasi',
+    exact: true,
+    label: 'Integrasi',
+    icon: PAGE_ICONS.integrations,
+    component: IntegrationPage,
+  },
+  {
+    prefix: '/settings',
+    exact: true,
+    label: 'Setting',
+    icon: PAGE_ICONS.settings,
+    component: SettingsPage,
+  },
   {
     prefix: '/fiskal/koreksi',
     exact: true,
     label: 'Koreksi & Provisi Pajak',
-    icon: 'F',
+    icon: PAGE_ICONS.fiscalAdjustments,
     component: FiscalAdjustmentPage,
   },
   {
     prefix: '/laporan/neraca-saldo',
     exact: true,
     label: 'Neraca Saldo',
-    icon: '∑',
+    icon: PAGE_ICONS.trialBalance,
     component: TrialBalancePage,
   },
   {
     prefix: '/laporan/laba-rugi',
     exact: true,
     label: 'Laba Rugi',
-    icon: '↗',
+    icon: PAGE_ICONS.incomeStatement,
     component: IncomeStatementPage,
   },
   {
     prefix: '/laporan/neraca',
     exact: true,
     label: 'Neraca',
-    icon: '⚖',
+    icon: PAGE_ICONS.balanceSheet,
     component: BalanceSheetPage,
   },
   {
     prefix: '/laporan/buku-besar',
     exact: true,
     label: 'Buku Besar',
-    icon: '☐',
+    icon: PAGE_ICONS.generalLedger,
     component: GeneralLedgerPage,
   },
   {
     prefix: '/laporan/buku-pembantu',
     exact: true,
     label: 'Buku Pembantu',
-    icon: '⌬',
+    icon: PAGE_ICONS.subsidiaryLedger,
     component: SubsidiaryLedgerPage,
   },
 ];
@@ -254,7 +296,7 @@ export function resolveWorkspaceTab(href: string): WorkspaceTab {
 
   return definition
     ? { href, label: definition.label, icon: definition.icon, component: definition.component }
-    : { href, label: 'Halaman', icon: '•', component: DashboardPage };
+    : { href, label: 'Halaman', icon: PAGE_ICONS.fallback, component: DashboardPage };
 }
 
 export function ensureWorkspaceTab(href: string): void {

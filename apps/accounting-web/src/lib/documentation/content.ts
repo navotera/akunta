@@ -1,3 +1,20 @@
+import {
+  BookA,
+  ChartColumn,
+  CircleAlert,
+  CircleCheck,
+  CircleQuestionMark,
+  Columns2,
+  Database,
+  History,
+  ListOrdered,
+  Play,
+  Route,
+  Users,
+  Workflow,
+} from '@lucide/svelte';
+import { PAGE_ICONS, type LucideIcon } from '$lib/config/page-icons.js';
+
 export type DocumentationCategoryId =
   | 'start'
   | 'master'
@@ -12,7 +29,7 @@ export interface DocumentationCategory {
   id: DocumentationCategoryId;
   label: string;
   description: string;
-  icon: string;
+  icon: LucideIcon;
 }
 
 export interface DocumentationStep {
@@ -35,7 +52,7 @@ export interface DocumentationArticle {
   category: DocumentationCategoryId;
   title: string;
   summary: string;
-  icon: string;
+  icon: LucideIcon;
   minutes: number;
   audience: string;
   keywords: string[];
@@ -52,30 +69,45 @@ export const documentationCategories: DocumentationCategory[] = [
     id: 'start',
     label: 'Mulai Menggunakan',
     description: 'Kenali Akunta dan siapkan perusahaan',
-    icon: '▶',
+    icon: Play,
   },
-  { id: 'master', label: 'Data Master', description: 'Bagan akun dan periode', icon: '▦' },
-  { id: 'journal', label: 'Jurnal', description: 'Input, review, lampiran, dan audit', icon: '✎' },
+  { id: 'master', label: 'Data Master', description: 'Bagan akun dan periode', icon: Database },
+  {
+    id: 'journal',
+    label: 'Jurnal',
+    description: 'Input, review, lampiran, dan audit',
+    icon: PAGE_ICONS.journals,
+  },
   {
     id: 'reporting',
     label: 'Laporan',
     description: 'Membaca dan membandingkan laporan',
-    icon: '∑',
+    icon: ChartColumn,
   },
-  { id: 'fiscal', label: 'Fiskal', description: 'Buku Fiskal dan koreksi pajak', icon: 'F' },
+  {
+    id: 'fiscal',
+    label: 'Fiskal',
+    description: 'Buku Fiskal dan koreksi pajak',
+    icon: PAGE_ICONS.fiscalAdjustments,
+  },
   {
     id: 'automation',
     label: 'Otomatisasi',
     description: 'Template, recurring, dan integrasi',
-    icon: '↻',
+    icon: Workflow,
   },
   {
     id: 'administration',
     label: 'Administrasi',
     description: 'Pengguna, izin, dan pengaturan',
-    icon: '⚙',
+    icon: PAGE_ICONS.settings,
   },
-  { id: 'help', label: 'Bantuan', description: 'Istilah, FAQ, dan solusi masalah', icon: '?' },
+  {
+    id: 'help',
+    label: 'Bantuan',
+    description: 'Istilah, FAQ, dan solusi masalah',
+    icon: CircleQuestionMark,
+  },
 ];
 
 export const documentationArticles: DocumentationArticle[] = [
@@ -84,7 +116,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'start',
     title: 'Mengenal Akunta',
     summary: 'Gambaran sederhana tentang cara kerja Akunta dan urutan penggunaan yang disarankan.',
-    icon: '⌂',
+    icon: PAGE_ICONS.dashboard,
     minutes: 5,
     audience: 'Semua pengguna baru',
     keywords: ['awal', 'pengenalan', 'dashboard', 'alur', 'pemula'],
@@ -142,7 +174,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'start',
     title: 'Setup Awal Perusahaan',
     summary: 'Panduan admin menyiapkan mode pembukuan, Bagan Akun, dan periode pertama.',
-    icon: '1',
+    icon: ListOrdered,
     minutes: 8,
     audience: 'Admin atau pemilik workspace',
     keywords: ['onboarding', 'setup', 'coa', 'periode', 'mode buku', 'perusahaan'],
@@ -210,7 +242,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'start',
     title: 'Alur Kerja Harian',
     summary: 'Rutinitas yang disarankan untuk operator, supervisor, dan petugas pajak.',
-    icon: '✓',
+    icon: CircleCheck,
     minutes: 6,
     audience: 'Operator, supervisor, dan tax officer',
     keywords: ['harian', 'operator', 'supervisor', 'review', 'rutinitas'],
@@ -264,7 +296,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'master',
     title: 'Mengelola Bagan Akun',
     summary: 'Cara memahami, mencari, menambah, dan mengatur ketersediaan akun.',
-    icon: '⊞',
+    icon: PAGE_ICONS.accounts,
     minutes: 8,
     audience: 'Admin dan accountant',
     keywords: ['akun', 'coa', 'kode akun', 'postable', 'availability', 'legal basis'],
@@ -325,7 +357,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'master',
     title: 'Mengelola Periode',
     summary: 'Membuat, menutup, membuka kembali, dan menangani error periode.',
-    icon: '◷',
+    icon: PAGE_ICONS.periods,
     minutes: 6,
     audience: 'Admin dan supervisor',
     keywords: ['periode', 'tanggal', 'open period', 'tutup buku', 'tidak ada periode terbuka'],
@@ -377,7 +409,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'journal',
     title: 'Membuat Jurnal Manual',
     summary: 'Tutorial lengkap mencatat transaksi debit dan kredit sampai siap direview.',
-    icon: '✎',
+    icon: PAGE_ICONS.journals,
     minutes: 14,
     audience: 'Operator dan accountant',
     keywords: ['jurnal', 'debit', 'kredit', 'balance', 'catatan', 'lampiran', 'posting'],
@@ -460,7 +492,7 @@ export const documentationArticles: DocumentationArticle[] = [
     title: 'Status dan Proses Review Jurnal',
     summary:
       'Arti Diajukan, Di review, Tersimpan, dan Perlu Revisi serta tindakan pada setiap tahap.',
-    icon: '⇢',
+    icon: Route,
     minutes: 7,
     audience: 'Operator, supervisor, dan admin',
     keywords: ['draft', 'in review', 'saved', 'need revision', 'approve', 'tolak', 'posting'],
@@ -520,7 +552,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'journal',
     title: 'Memahami Buku Intern dan Fiskal',
     summary: 'Perbedaan dua buku independen, mode input gabungan, dan aturan aksesnya.',
-    icon: '⇄',
+    icon: Columns2,
     minutes: 8,
     audience: 'Accountant, supervisor, tax officer, dan admin',
     keywords: ['intern', 'fiskal', 'both', 'independent books', 'ledger', 'inspector'],
@@ -575,7 +607,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'journal',
     title: 'Lampiran dan Audit Trail',
     summary: 'Mengelola bukti transaksi dan menelusuri perubahan jurnal Tersimpan.',
-    icon: '◴',
+    icon: History,
     minutes: 7,
     audience: 'Operator, reviewer, auditor, dan admin',
     keywords: ['lampiran', 'attachment', 'audit trail', 'restore', 'snapshot', 'hapus', 'reupload'],
@@ -634,7 +666,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'automation',
     title: 'Template dan Jurnal Berulang',
     summary: 'Mempercepat transaksi rutin dengan pola jurnal yang dapat digunakan ulang.',
-    icon: '↻',
+    icon: PAGE_ICONS.recurringJournals,
     minutes: 8,
     audience: 'Accountant dan admin',
     keywords: ['template', 'recurring', 'jurnal berulang', 'jadwal', 'bookmark'],
@@ -690,7 +722,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'reporting',
     title: 'Membaca Laporan Keuangan',
     summary: 'Fungsi setiap laporan, penggunaan filter, dan perbandingan Intern/Fiskal.',
-    icon: '∑',
+    icon: PAGE_ICONS.trialBalance,
     minutes: 12,
     audience: 'Owner, manager, accountant, dan tax officer',
     keywords: [
@@ -780,7 +812,7 @@ export const documentationArticles: DocumentationArticle[] = [
     title: 'Koreksi Fiskal, Rekonsiliasi, dan Provisi Pajak',
     summary:
       'Membuat koreksi, membaca rekonsiliasi, dan mencatat dampak pajak melalui jurnal Intern terpisah.',
-    icon: 'F',
+    icon: PAGE_ICONS.fiscalAdjustments,
     minutes: 10,
     audience: 'Tax officer, supervisor, dan admin',
     keywords: [
@@ -979,7 +1011,7 @@ export const documentationArticles: DocumentationArticle[] = [
     title: 'Auto Mapping Data Transaksi',
     summary:
       'Mengubah data mentah dari sistem lain menjadi jurnal dengan rule yang dapat digunakan ulang.',
-    icon: '⇄',
+    icon: PAGE_ICONS.autoMapping,
     minutes: 10,
     audience: 'Admin integrasi dan accountant',
     keywords: ['auto mapping', 'json', 'raw data', 'mapping rule', 'generate jurnal', 'reprocess'],
@@ -1051,7 +1083,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'automation',
     title: 'Integrasi Aplikasi dan Webhook',
     summary: 'Menghubungkan aplikasi ekosistem, membuat webhook, dan memantau pengiriman event.',
-    icon: '↔',
+    icon: PAGE_ICONS.integrations,
     minutes: 9,
     audience: 'Admin dan tim integrasi',
     keywords: ['integrasi', 'webhook', 'ecopa', 'event', 'delivery log', 'url'],
@@ -1103,7 +1135,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'administration',
     title: 'Pengguna, Role, dan Permission',
     summary: 'Memberikan akses sesuai tanggung jawab tanpa membuka data yang tidak diperlukan.',
-    icon: '♙',
+    icon: Users,
     minutes: 9,
     audience: 'Admin',
     keywords: ['user', 'role', 'permission', 'operator', 'supervisor', 'inspector', 'tax officer'],
@@ -1163,7 +1195,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'administration',
     title: 'Pengaturan dan Data Demo',
     summary: 'Mengatur preferensi aplikasi serta menggunakan data simulasi dengan aman.',
-    icon: '⚙',
+    icon: PAGE_ICONS.settings,
     minutes: 7,
     audience: 'Admin',
     keywords: ['setting', 'format tanggal', 'workspace', 'fake data', 'demo', 'theme'],
@@ -1222,7 +1254,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'help',
     title: 'Mengatasi Masalah Umum',
     summary: 'Solusi cepat untuk error jurnal, periode, akun, laporan, lampiran, dan integrasi.',
-    icon: '!',
+    icon: CircleAlert,
     minutes: 10,
     audience: 'Semua pengguna',
     keywords: ['error', 'masalah', 'balance', 'periode', 'akun', 'laporan kosong', 'upload gagal'],
@@ -1304,7 +1336,7 @@ export const documentationArticles: DocumentationArticle[] = [
     category: 'help',
     title: 'Kamus Istilah Akunta',
     summary: 'Arti istilah akuntansi dan istilah aplikasi dalam bahasa sederhana.',
-    icon: 'A',
+    icon: BookA,
     minutes: 7,
     audience: 'Pengguna awam',
     keywords: ['kamus', 'istilah', 'debit', 'kredit', 'ledger', 'coa', 'posting', 'source ref'],

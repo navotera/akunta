@@ -21,6 +21,7 @@
 
 <script lang="ts">
   import { Combobox } from 'bits-ui';
+  import ChevronIcon from '$lib/components/ui/ChevronIcon.svelte';
 
   interface Props {
     options: ComboOption[];
@@ -125,16 +126,9 @@
     {#if selected?.isInactive}
       <span class="ml-2 shrink-0 text-xs">Tidak aktif</span>
     {/if}
-    <svg
-      class="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
-    >
+    <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-text-muted">
+      <ChevronIcon class="h-4 w-4" />
+    </span>
   </Combobox.Trigger>
   <Combobox.Portal>
     <Combobox.Content

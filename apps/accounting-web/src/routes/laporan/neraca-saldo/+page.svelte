@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Check, TriangleAlert } from '@lucide/svelte';
   import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
@@ -226,7 +227,13 @@
               >{formatRupiah(report.total_credit)}</td
             >
             <td class="px-4 py-3 text-right font-mono tabnum text-paid">
-              {report.total_debit === report.total_credit ? '✓ Balance' : '⚠ Tidak balance'}
+              <span class="inline-flex items-center gap-1">
+                {#if report.total_debit === report.total_credit}
+                  <Check class="h-3.5 w-3.5" aria-hidden="true" /> Balance
+                {:else}
+                  <TriangleAlert class="h-3.5 w-3.5" aria-hidden="true" /> Tidak balance
+                {/if}
+              </span>
             </td>
           </tr>
         </tfoot>

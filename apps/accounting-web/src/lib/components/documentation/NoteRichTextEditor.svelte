@@ -1,5 +1,13 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
+  import {
+    ListIndentDecrease,
+    ListIndentIncrease,
+    TextAlignCenter,
+    TextAlignEnd,
+    TextAlignJustify,
+    TextAlignStart,
+  } from '@lucide/svelte';
   import { markdownToHtml } from '$lib/utils/note-rich-text.js';
 
   interface Props {
@@ -335,38 +343,44 @@
         type="button"
         title="Rata kiri"
         aria-label="Rata kiri"
-        onclick={() => runAlignment('left')}>≡</button
+        onclick={() => runAlignment('left')}
+        ><TextAlignStart class="h-4 w-4" aria-hidden="true" /></button
       >
       <button
         type="button"
         title="Rata tengah"
         aria-label="Rata tengah"
-        onclick={() => runAlignment('center')}>≡</button
+        onclick={() => runAlignment('center')}
+        ><TextAlignCenter class="h-4 w-4" aria-hidden="true" /></button
       >
       <button
         type="button"
         title="Rata kanan"
         aria-label="Rata kanan"
-        onclick={() => runAlignment('right')}>≡</button
+        onclick={() => runAlignment('right')}
+        ><TextAlignEnd class="h-4 w-4" aria-hidden="true" /></button
       >
       <button
         type="button"
         title="Rata penuh"
         aria-label="Rata penuh"
-        onclick={() => runAlignment('justify')}>≡</button
+        onclick={() => runAlignment('justify')}
+        ><TextAlignJustify class="h-4 w-4" aria-hidden="true" /></button
       >
       <span class="divider" aria-hidden="true"></span>
       <button
         type="button"
         title="Kurangi indentasi"
         aria-label="Kurangi indentasi"
-        onclick={() => run('outdent')}>←</button
+        onclick={() => run('outdent')}
+        ><ListIndentDecrease class="h-4 w-4" aria-hidden="true" /></button
       >
       <button
         type="button"
         title="Tambah indentasi"
         aria-label="Tambah indentasi"
-        onclick={() => run('indent')}>→</button
+        onclick={() => run('indent')}
+        ><ListIndentIncrease class="h-4 w-4" aria-hidden="true" /></button
       >
       <button
         type="button"

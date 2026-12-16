@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Collapsible } from 'bits-ui';
+  import { ArrowLeft, TriangleAlert } from '@lucide/svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import SegmentedControl, {
     type SegmentedOption,
@@ -497,7 +498,8 @@
     <button
       type="button"
       class="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-active"
-      onclick={() => goto('/auto-mapping')}>← Kembali ke Daftar Raw Data</button
+      onclick={() => goto('/auto-mapping')}
+      ><ArrowLeft class="h-4 w-4" aria-hidden="true" /> Kembali ke Daftar Raw Data</button
     >
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
@@ -633,7 +635,7 @@
           class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-active"
           onclick={() => (variantListOpen = true)}
         >
-          ← Kembali ke Rule Variants
+          <ArrowLeft class="h-4 w-4" aria-hidden="true" /> Kembali ke Rule Variants
         </button>
         <span
           class="rounded border border-[#bfdbfe] bg-gradient-to-r from-primary-light to-[#dbeafe] px-2 py-1 text-xs font-semibold text-primary shadow-sm"
@@ -1403,9 +1405,10 @@
         >
           {#if saveIssues.length > 0}
             <div
-              class="mb-2 rounded-md border border-[#f6c000]/30 bg-[#fff8dd] px-3 py-2 text-xs font-semibold text-[#a16a00]"
+              class="mb-2 flex items-center gap-1.5 rounded-md border border-[#f6c000]/30 bg-[#fff8dd] px-3 py-2 text-xs font-semibold text-[#a16a00]"
             >
-              ⚠ Lengkapi: {saveIssues.join(', ')}
+              <TriangleAlert class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Lengkapi: {saveIssues.join(', ')}
             </div>
           {/if}
           <div class="flex flex-wrap items-center justify-between gap-3">

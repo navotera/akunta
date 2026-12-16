@@ -264,6 +264,9 @@ table .tabnum.ak-dim,
   font-weight: 600;
 }
 .ak-nav-item .ak-nav-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
   width: 1rem;
   text-align: center;
   font-size: 0.95rem;

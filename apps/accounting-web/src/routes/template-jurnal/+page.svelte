@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Tabs } from 'bits-ui';
+  import { Check } from '@lucide/svelte';
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import { Toggle } from 'bits-ui';
@@ -408,7 +409,11 @@
               </td>
               <td class="px-4 py-2 text-text-muted">{t.description ?? '—'}</td>
               <td class="px-4 py-2 text-center">{t.lines_count}</td>
-              <td class="px-4 py-2 text-center">{t.is_active ? '✓' : '—'}</td>
+              <td class="px-4 py-2 text-center"
+                >{#if t.is_active}<Check class="mx-auto h-3.5 w-3.5" aria-hidden="true" /><span
+                    class="sr-only">Ya</span
+                  >{:else}—{/if}</td
+              >
             </tr>
           {:else}
             <tr

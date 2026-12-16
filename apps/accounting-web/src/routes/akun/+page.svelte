@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Check, Lock } from '@lucide/svelte';
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import Switch from '$lib/components/ui/Switch.svelte';
@@ -670,9 +671,10 @@
                   {a.code}
                   {#if a.is_system}
                     <span
-                      class="text-xs text-info"
+                      class="inline-flex text-xs text-info"
                       title="Akun wajib sistem"
-                      aria-label="Akun wajib sistem">🔒</span
+                      aria-label="Akun wajib sistem"
+                      ><Lock class="h-3.5 w-3.5" aria-hidden="true" /></span
                     >
                   {/if}
                 </span>
@@ -702,7 +704,11 @@
                   {a.normal_balance}
                 </span>
               </td>
-              <td class="text-center">{a.is_postable ? '✓' : '—'}</td>
+              <td class="text-center"
+                >{#if a.is_postable}<Check class="mx-auto h-3.5 w-3.5" aria-hidden="true" /><span
+                    class="sr-only">Ya</span
+                  >{:else}—{/if}</td
+              >
               <td class="text-center whitespace-nowrap {a.is_active ? '' : 'text-text-muted'}"
                 >{a.is_active ? 'Aktif' : 'Tidak aktif'}</td
               >

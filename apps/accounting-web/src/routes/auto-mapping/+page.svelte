@@ -1,5 +1,6 @@
 <script lang="ts">
   import Select from '$lib/components/ui/Select.svelte';
+  import { Eye, Funnel, RefreshCw, Search, Settings } from '@lucide/svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import TableSearch from '$lib/components/datatable/TableSearch.svelte';
@@ -220,7 +221,7 @@
           class="inline-flex h-10 items-center gap-2 rounded-md border border-border-default bg-white px-4 text-sm font-semibold text-gray-600 shadow-[0_1px_2px_rgba(15,23,42,.04)] hover:border-primary hover:text-primary"
           onclick={() => goto('/integrasi')}
         >
-          <span aria-hidden="true">⚙</span> Integrasi
+          <Settings class="h-4 w-4" aria-hidden="true" /> Integrasi
         </button>
         <button
           type="button"
@@ -228,7 +229,7 @@
           onclick={syncRows}
           disabled={loading}
         >
-          <span aria-hidden="true">↻</span> Sinkronisasi sekarang
+          <RefreshCw class="h-4 w-4" aria-hidden="true" /> Sinkronisasi sekarang
         </button>
       </div>
     </div>
@@ -353,9 +354,10 @@
     >
       <div class="flex flex-wrap items-center gap-2 border-b border-border-soft p-4">
         <label class="relative min-w-[240px] flex-1 lg:max-w-[380px]">
-          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            >⌕</span
-          >
+          <Search
+            class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+            aria-hidden="true"
+          />
           <input
             class="h-10 w-full rounded-md border border-border-default bg-white pl-9 pr-3 text-sm outline-none placeholder:text-gray-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
             bind:value={search}
@@ -392,7 +394,7 @@
         <button
           type="button"
           class="inline-flex h-10 items-center gap-2 rounded-md border border-border-default px-3 text-sm font-semibold text-gray-600 hover:border-primary hover:text-primary"
-          onclick={clearFilters}>⚱ Filter</button
+          onclick={clearFilters}><Funnel class="h-4 w-4" aria-hidden="true" /> Filter</button
         >
       </div>
 
@@ -462,7 +464,9 @@
                   <td class="px-4 py-3.5 font-mono text-sm text-primary">{row.journal_id ?? '—'}</td
                   >
                   <td class="px-4 py-3.5 text-right font-mono tabular-nums text-gray-600">—</td>
-                  <td class="px-4 py-3.5 text-center text-text-muted">◉</td>
+                  <td class="px-4 py-3.5 text-center text-text-muted"
+                    ><Eye class="mx-auto h-4 w-4" aria-hidden="true" /></td
+                  >
                 </tr>
               {/each}
             </tbody>

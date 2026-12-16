@@ -18,17 +18,19 @@
     type WebhookDeliveryLog,
   } from '$lib/api/webhook.js';
   import { ApiError } from '$lib/api/client.js';
-
-  const ICON: Record<string, string> = {
-    sales: '🛒',
-    buy: '📦',
-    inventory: '📦',
-    payroll: '👥',
-    invoice: '🧾',
-    tax: '⚖',
-    bank: '🏦',
-    app: '◎',
-  };
+  import {
+    ArrowLeftRight,
+    BookOpen,
+    Building2,
+    Ellipsis,
+    ExternalLink,
+    Link,
+    List,
+    RefreshCw,
+    Webhook,
+    Zap,
+  } from '@lucide/svelte';
+  import { ecosystemIcon } from '$lib/config/page-icons.js';
 
   const WEBHOOK_EVENTS = ['journal.posted', 'journal.voided', 'journal.*', '*'];
 
@@ -319,7 +321,13 @@
         onclick={() => ecosystem.refresh()}
         disabled={ecosystem.loading}
       >
-        {ecosystem.loading ? 'Memuat…' : '↻ Refresh semua'}
+        {#if ecosystem.loading}
+          Memuat…
+        {:else}
+          <span class="inline-flex items-center gap-1.5"
+            ><RefreshCw class="h-3.5 w-3.5" aria-hidden="true" /> Refresh semua</span
+          >
+        {/if}
       </button>
     </div>
   </header>
@@ -341,7 +349,7 @@
           onclick={() => selectSection('webhooks')}
           aria-current={activeSection === 'webhooks' ? 'page' : undefined}
         >
-          <span aria-hidden="true">↔</span> WebHook link
+          <ArrowLeftRight class="h-4 w-4 shrink-0" aria-hidden="true" /> WebHook link
         </button>
         <button
           type="button"
@@ -352,7 +360,7 @@
           onclick={() => selectSection('logs')}
           aria-current={activeSection === 'logs' ? 'page' : undefined}
         >
-          <span aria-hidden="true">▤</span> Log history
+          <List class="h-4 w-4 shrink-0" aria-hidden="true" /> Log history
         </button>
         <button
           type="button"
@@ -363,7 +371,7 @@
           onclick={() => selectSection('docs')}
           aria-current={activeSection === 'docs' ? 'page' : undefined}
         >
-          <span aria-hidden="true">?</span> Dokumentasi
+          <BookOpen class="h-4 w-4 shrink-0" aria-hidden="true" /> Dokumentasi
         </button>
       </nav>
     </aside>
@@ -432,10 +440,11 @@
             <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {#each apps as app (app.slug)}
                 {@const tone = HEALTH_TONE[app.status]}
+                {@const AppIcon = ecosystemIcon(app.icon_key)}
                 <article class="ak-integrasi-card">
                   <header class="flex items-center gap-3">
                     <span class="ak-integrasi-icon {tone.bg} {tone.fg}" aria-hidden="true">
-                      {ICON[app.icon_key] ?? ICON.app}
+                      <AppIcon class="h-5 w-5" />
                     </span>
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-2">
@@ -457,7 +466,7 @@
                       onclick={() => openExternal(app)}
                       title={app.url ?? 'Buka aplikasi'}
                     >
-                      ⋯
+                      <Ellipsis class="h-4 w-4" aria-hidden="true" />
                     </button>
                   </header>
 
@@ -473,7 +482,10 @@
                   </dl>
 
                   {#if app.note}
-                    <p class="ak-integrasi-note">⚡ {app.note}</p>
+                    <p class="ak-integrasi-note">
+                      <Zap class="inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
+                      {app.note}
+                    </p>
                   {/if}
 
                   <footer class="ak-integrasi-footer">
@@ -492,7 +504,9 @@
                         class="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-active"
                         onclick={() => openExternal(app)}
                       >
-                        🔗 Hubungkan
+                        <span class="inline-flex items-center gap-1"
+                          ><Link class="h-3.5 w-3.5" aria-hidden="true" /> Hubungkan</span
+                        >
                       </button>
                     {:else}
                       <button
@@ -501,7 +515,10 @@
                         onclick={() => syncNow(app)}
                         disabled={busy[app.slug]}
                       >
-                        ↻ {busy[app.slug] ? 'Sync…' : 'Sync sekarang'}
+                        <span class="inline-flex items-center gap-1"
+                          ><RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
+                          {busy[app.slug] ? 'Sync…' : 'Sync sekarang'}</span
+                        >
                       </button>
                     {/if}
                   </footer>
@@ -726,7 +743,13 @@
               onclick={loadDeliveryLogs}
               disabled={logsLoading}
             >
-              {logsLoading ? 'Memuat…' : '↻ Refresh'}
+              {#if logsLoading}
+                Memuat…
+              {:else}
+                <span class="inline-flex items-center gap-1"
+                  ><RefreshCw class="h-3.5 w-3.5" aria-hidden="true" /> Refresh</span
+                >
+              {/if}
             </button>
           </header>
 
@@ -933,9 +956,11 @@
           class="flex items-start gap-3 rounded-md border border-border-default p-3 text-left hover:border-primary"
           onclick={() => pickType('sister')}
         >
-          <span class="text-xl">🏢</span>
+          <Building2 class="h-6 w-6 shrink-0 text-text-muted" aria-hidden="true" />
           <span class="flex-1">
-            <span class="block text-sm font-semibold">Sister app via Ecopa ↗</span>
+            <span class="flex items-center gap-1 text-sm font-semibold"
+              >Sister app via Ecopa <ExternalLink class="h-3.5 w-3.5" aria-hidden="true" /></span
+            >
             <span class="block text-xs text-text-muted"
               >POSO, Payroll, Inventory, dst — registrasi di Ecopa Apps Management. Akan dibuka di
               tab baru.</span
@@ -947,7 +972,7 @@
           class="flex items-start gap-3 rounded-md border border-border-default p-3 text-left hover:border-primary"
           onclick={() => pickType('webhook')}
         >
-          <span class="text-xl">🪝</span>
+          <Webhook class="h-6 w-6 shrink-0 text-text-muted" aria-hidden="true" />
           <span class="flex-1">
             <span class="block text-sm font-semibold">Webhook custom</span>
             <span class="block text-xs text-text-muted"
