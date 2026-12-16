@@ -11,13 +11,14 @@ use App\Models\Account;
 use App\Models\Journal;
 use App\Models\JournalEntry;
 use App\Models\Period;
+use App\Services\Reporting\Export\PdfExporter;
 use App\Services\Reporting\Export\XlsxExporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class FinancialPulseController extends Controller
 {
@@ -29,14 +30,17 @@ class FinancialPulseController extends Controller
         return response()->json(['data' => $this->summary($request)]);
     }
 
-    public function export(Request $request, XlsxExporter $exporter): StreamedResponse
+    public function export(Request $request, XlsxExporter $xlsx, PdfExporter $pdf): Response
     {
+        $format = $request->validate(['format' => ['nullable', 'in:xlsx,pdf']])['format'] ?? 'xlsx';
         $summary = $this->summary($request);
         $entity = $this->resolveEntity($request);
         $journalMode = $this->isInspector($request) ? Journal::MODE_FISCAL : Journal::MODE_INTERNAL;
         $pivot = $this->revenueByMonth($entity->id, $summary['range']['from'], $summary['range']['to'], $journalMode);
 
-        return $exporter->exportDashboardSummary($summary, $pivot, $entity->name);
+        return $format === 'pdf'
+            ? $pdf->exportDashboardSummary($summary, $pivot, $entity->name)
+            : $xlsx->exportDashboardSummary($summary, $pivot, $entity->name);
     }
 
     /** @return array<string, mixed> */

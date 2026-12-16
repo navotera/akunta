@@ -291,6 +291,18 @@ it('downloads the dashboard summary as a workbook with a revenue pivot per month
     expect($total[1])->toBe('Grand Total')->and(end($total))->toEqual(800000);
 });
 
+it('downloads the dashboard summary as pdf when format=pdf', function () {
+    $res = $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->get('/api/v1/spa/widgets/financial-pulse/export?format=pdf&year='.now()->year);
+
+    $res->assertOk();
+    expect($res->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($res->headers->get('Content-Disposition'))->toContain('ringkasan-dashboard-')
+        ->and($res->headers->get('Content-Disposition'))->toContain('.pdf')
+        ->and(substr((string) $res->getContent(), 0, 5))->toBe('%PDF-');
+});
+
 it('refuses the summary download without dashboard access', function () {
     $other = User::create(['name' => 'No dash', 'email' => 'nodash-'.uniqid().'@x.test', 'password_hash' => bcrypt('x')]);
     $app = RbacApp::query()->where('code', 'accounting')->firstOrFail();
@@ -301,5 +313,10 @@ it('refuses the summary download without dashboard access', function () {
     $this->actingAs($other)
         ->withHeader('X-Tenant-Slug', $this->entity->id)
         ->get('/api/v1/spa/widgets/financial-pulse/export?year='.now()->year, ['Accept' => 'application/json'])
+        ->assertForbidden();
+
+    $this->actingAs($other)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->get('/api/v1/spa/widgets/financial-pulse/export?format=pdf&year='.now()->year, ['Accept' => 'application/json'])
         ->assertForbidden();
 });

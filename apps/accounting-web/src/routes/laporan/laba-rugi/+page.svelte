@@ -9,6 +9,9 @@
     type IncomeStatementSection,
   } from '$lib/api/reporting.js';
   import { formatRupiah } from '@akunta/ui';
+  import DownloadFormatModal, {
+    type DownloadFormat,
+  } from '$lib/components/reporting/DownloadFormatModal.svelte';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
   import DateInput from '$lib/components/ui/DateInput.svelte';
   import { sourceFromName } from '$lib/components/reporting/sourceFromName.js';
@@ -22,24 +25,18 @@
   let error = $state<string | null>(null);
   let journalMode = $state<BookToggleValue>('internal');
   let isInspector = $derived(isFiscalInspector());
-  let downloading = $state(false);
+  let downloadOpen = $state(false);
 
   // Downloads what is on screen: the range and book of the last loaded report.
-  async function download() {
+  async function download(format: DownloadFormat) {
     if (!report) return;
-    downloading = true;
-    error = null;
-    try {
-      await reportingApi.downloadIncomeStatement(
-        report.period_start,
-        report.period_end,
-        journalMode,
-      );
-    } catch (e) {
-      error = (e as Error).message;
-    } finally {
-      downloading = false;
-    }
+    await reportingApi.downloadIncomeStatement(
+      report.period_start,
+      report.period_end,
+      journalMode,
+      null,
+      format,
+    );
   }
 
   async function load() {
@@ -155,8 +152,8 @@
       <button
         type="button"
         class="ml-auto inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-50"
-        onclick={download}
-        disabled={!report || loading || downloading}
+        onclick={() => (downloadOpen = true)}
+        disabled={!report || loading}
         data-testid="report-download"
       >
         <svg
@@ -170,7 +167,7 @@
           aria-hidden="true"
           ><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg
         >
-        {downloading ? 'Menyiapkan…' : 'Download'}
+        Download
       </button>
     </div>
   {/snippet}
@@ -371,3 +368,11 @@
     </table>
   {/if}
 </ReportShell>
+
+<DownloadFormatModal
+  open={downloadOpen}
+  title="Download Laba Rugi"
+  description="Pilih format file untuk laporan yang sedang tampil."
+  onClose={() => (downloadOpen = false)}
+  onDownload={download}
+/>

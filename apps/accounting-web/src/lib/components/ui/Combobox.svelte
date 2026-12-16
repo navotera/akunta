@@ -160,16 +160,16 @@
   {#if !open}
     <button
       type="button"
-      class="ak-form-control w-full rounded-md border border-border-default px-2 py-1.5 text-sm text-left bg-white focus:outline-none focus:border-primary {selected &&
+      class="ak-form-control flex w-full items-center rounded-md border border-border-default px-2 py-1.5 text-sm text-left bg-white focus:outline-none focus:border-primary {selected &&
       !selected.isInactive
         ? 'text-text-default'
         : 'text-text-muted'}"
       onclick={openList}
       data-testid={testId}
     >
-      {display || placeholder}
+      <span class="min-w-0 flex-1 truncate">{display || placeholder}</span>
       {#if selected?.isInactive}
-        <span class="ml-2 text-xs">Tidak aktif</span>
+        <span class="ml-2 shrink-0 text-xs">Tidak aktif</span>
       {/if}
     </button>
   {:else}

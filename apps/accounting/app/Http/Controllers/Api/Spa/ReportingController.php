@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Spa\Concerns\ResolvesTenant;
 use App\Http\Controllers\Controller;
 use App\Models\Journal;
 use App\Services\Reporting\BalanceSheetService;
+use App\Services\Reporting\Export\PdfExporter;
 use App\Services\Reporting\Export\XlsxExporter;
 use App\Services\Reporting\FiscalReconciliationService;
 use App\Services\Reporting\GeneralLedgerService;
@@ -19,7 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReportingController extends Controller
 {
@@ -119,12 +120,15 @@ class ReportingController extends Controller
         ]);
     }
 
-    /** Same range, book and authorization as incomeStatement(), as an xlsx download. */
-    public function incomeStatementExport(Request $request, XlsxExporter $exporter): StreamedResponse
+    /** Same range, book and authorization as incomeStatement(), as an xlsx (default) or pdf download. */
+    public function incomeStatementExport(Request $request, XlsxExporter $xlsx, PdfExporter $pdf): Response
     {
+        $format = $request->validate(['format' => 'nullable|in:xlsx,pdf'])['format'] ?? 'xlsx';
         [$report, $entity] = $this->incomeStatementReport($request);
 
-        return $exporter->exportIncomeStatement($report, $entity->name);
+        return $format === 'pdf'
+            ? $pdf->exportIncomeStatement($report, $entity->name)
+            : $xlsx->exportIncomeStatement($report, $entity->name);
     }
 
     /** @return array{0: array<string, mixed>, 1: Entity} */

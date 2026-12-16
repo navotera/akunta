@@ -508,6 +508,18 @@
       </div>
     </a>
 
+    <button
+      type="button"
+      class="ak-sidebar-search mx-4 mb-2 flex h-9 items-center gap-2 rounded-md px-3 text-sm"
+      onclick={() => palette.show()}
+      data-testid="palette-trigger"
+      aria-label="Pencarian cepat"
+    >
+      <span aria-hidden="true">⌕</span>
+      <span class="flex-1 text-left">Cari…</span>
+      <kbd class="rounded px-1.5 py-0.5 text-[0.65rem] font-medium">⌘K</kbd>
+    </button>
+
     <nav class="flex-1 overflow-y-auto py-3">
       {#each visibleGroups as g (g.title)}
         {@const groupOpen = isGroupOpen(g.title)}
@@ -700,9 +712,8 @@
         </button>
         <button
           type="button"
-          class="flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm text-text-muted hover:border-primary hover:text-text-default"
+          class="flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm text-text-muted hover:border-primary hover:text-text-default md:hidden"
           onclick={() => palette.show()}
-          data-testid="palette-trigger"
           aria-label="Pencarian cepat"
         >
           <span aria-hidden="true">⌕</span>
