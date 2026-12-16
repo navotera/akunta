@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Tabs } from 'bits-ui';
+  import { Popover, Tabs } from 'bits-ui';
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
@@ -1368,55 +1368,63 @@
                     (theme) => theme.value === workspaceItem.theme_color,
                   )}
                   <div class="relative flex shrink-0 flex-col items-center gap-1">
-                    <button
-                      type="button"
-                      class="flex items-center gap-1.5 rounded-md border border-border-default bg-page-bg px-2 py-1 text-xs text-text-muted shadow-sm"
-                      aria-label={`Pilih warna theme ${workspaceItem.name}`}
-                      aria-expanded={themePickerWorkspaceId === workspaceItem.id}
-                      onclick={() =>
-                        (themePickerWorkspaceId =
-                          themePickerWorkspaceId === workspaceItem.id ? null : workspaceItem.id)}
+                    <Popover.Root
+                      open={themePickerWorkspaceId === workspaceItem.id}
+                      onOpenChange={(open) => {
+                        if (open) themePickerWorkspaceId = workspaceItem.id;
+                        else if (themePickerWorkspaceId === workspaceItem.id)
+                          themePickerWorkspaceId = null;
+                      }}
                     >
-                      <span
-                        class="h-[18px] w-[18px] shrink-0 rounded-full border border-border-default"
-                        style={`background: ${currentTheme?.color ?? workspaceItem.theme_color}`}
-                      ></span>
-                      {currentTheme?.label ?? workspaceItem.theme_color}
-                    </button>
-                    {#if themePickerWorkspaceId === workspaceItem.id}
-                      <div
-                        class="absolute left-1/2 top-10 z-20 w-56 -translate-x-1/2 rounded-lg border border-border-default bg-card-bg p-3 shadow-lg"
+                      <Popover.Trigger
+                        class="flex items-center gap-1.5 rounded-md border border-border-default bg-page-bg px-2 py-1 text-xs text-text-muted shadow-sm"
+                        aria-label={`Pilih warna theme ${workspaceItem.name}`}
                       >
-                        <p class="mb-2 text-xs font-semibold text-text-muted">
-                          Pilih warna workspace
-                        </p>
-                        <div class="flex flex-wrap gap-2">
-                          {#each workspaceThemes() as theme (theme.value)}
-                            <button
-                              type="button"
-                              class="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs {workspaceItem.theme_color ===
-                              theme.value
-                                ? 'border-primary bg-primary-light text-primary-active ring-2 ring-primary/20'
-                                : 'border-border-default bg-page-bg text-text-muted hover:border-primary'}"
-                              title={theme.label}
-                              aria-label={theme.label}
-                              onclick={() => {
-                                const record = workspaceRecords.find(
-                                  (item) => item.id === workspaceItem.id,
-                                );
-                                if (record) void chooseWorkspaceTheme(record, theme.value);
-                              }}
-                            >
-                              <span
-                                class="h-4 w-4 shrink-0 rounded-full border border-border-default"
-                                style={`background: ${theme.color}`}
-                              ></span>
-                              {theme.label}
-                            </button>
-                          {/each}
-                        </div>
-                      </div>
-                    {/if}
+                        <span
+                          class="h-[18px] w-[18px] shrink-0 rounded-full border border-border-default"
+                          style={`background: ${currentTheme?.color ?? workspaceItem.theme_color}`}
+                        ></span>
+                        {currentTheme?.label ?? workspaceItem.theme_color}
+                      </Popover.Trigger>
+                      <Popover.Portal>
+                        <Popover.Content
+                          side="bottom"
+                          align="center"
+                          sideOffset={8}
+                          collisionPadding={16}
+                          class="z-50 w-56 rounded-lg border border-border-default bg-card-bg p-3 shadow-lg"
+                        >
+                          <p class="mb-2 text-xs font-semibold text-text-muted">
+                            Pilih warna workspace
+                          </p>
+                          <div class="flex flex-wrap gap-2">
+                            {#each workspaceThemes() as theme (theme.value)}
+                              <button
+                                type="button"
+                                class="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs {workspaceItem.theme_color ===
+                                theme.value
+                                  ? 'border-primary bg-primary-light text-primary-active ring-2 ring-primary/20'
+                                  : 'border-border-default bg-page-bg text-text-muted hover:border-primary'}"
+                                title={theme.label}
+                                aria-label={theme.label}
+                                onclick={() => {
+                                  const record = workspaceRecords.find(
+                                    (item) => item.id === workspaceItem.id,
+                                  );
+                                  if (record) void chooseWorkspaceTheme(record, theme.value);
+                                }}
+                              >
+                                <span
+                                  class="h-4 w-4 shrink-0 rounded-full border border-border-default"
+                                  style={`background: ${theme.color}`}
+                                ></span>
+                                {theme.label}
+                              </button>
+                            {/each}
+                          </div>
+                        </Popover.Content>
+                      </Popover.Portal>
+                    </Popover.Root>
                   </div>
                 {/if}
                 {#if workspaceItem.archived_at !== null}
