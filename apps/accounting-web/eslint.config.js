@@ -35,6 +35,15 @@ export default [
             'Pakai $lib/components/ui/Select.svelte (bits-ui). Lihat AGENTS.md: bits-ui lebih dulu.',
         },
       ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "SvelteElement[name.name='input'] SvelteAttribute[key.name='type'] > SvelteLiteral[value='checkbox']",
+          message:
+            'Pakai $lib/components/ui/Checkbox.svelte (bits-ui). Lihat AGENTS.md: bits-ui lebih dulu.',
+        },
+      ],
     },
   },
   {
