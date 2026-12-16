@@ -2844,6 +2844,8 @@
             <Dialog
               open
               title="Assign user ke workspace"
+              closeOnEscape={false}
+              closeOnOutsideClick={false}
               description="Tentukan role Akunta untuk user ini."
               onClose={closeUserAssignmentForm}
             >

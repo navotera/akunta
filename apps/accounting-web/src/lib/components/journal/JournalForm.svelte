@@ -1328,7 +1328,14 @@
   {/if}
 
   {#if attachmentToRemove !== null && attachments[attachmentToRemove]}
-    <Dialog open title="Hapus lampiran?" size="sm" onClose={() => (attachmentToRemove = null)}>
+    <Dialog
+      open
+      title="Hapus lampiran?"
+      size="sm"
+      closeOnEscape={false}
+      closeOnOutsideClick={false}
+      onClose={() => (attachmentToRemove = null)}
+    >
       <p class="text-sm text-text-muted">
         Lampiran <span class="font-medium text-text-default"
           >{attachments[attachmentToRemove].name}</span
@@ -1354,6 +1361,8 @@
       open
       title={`Sertakan lampiran ke mode ${modeLabel(pendingJournalMode)}?`}
       testId="journal-mode-attachment-warning"
+      closeOnEscape={false}
+      closeOnOutsideClick={false}
       onClose={() => (pendingJournalMode = null)}
     >
       <p class="text-sm text-text-muted">

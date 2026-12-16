@@ -504,7 +504,14 @@
 {/if}
 
 {#if reopenDenied}
-  <Dialog open title="Akses Ditolak" size="sm" onClose={() => (reopenDenied = false)}>
+  <Dialog
+    open
+    title="Akses Ditolak"
+    size="sm"
+    closeOnEscape={false}
+    closeOnOutsideClick={false}
+    onClose={() => (reopenDenied = false)}
+  >
     <p class="text-sm text-text-muted">Hubungi admin untuk mengaktifkan periode lain</p>
     {#snippet footer()}
       <button

@@ -795,6 +795,7 @@
 
 {#if formOpen}
   <Dialog
+    closeOnEscape={false}
     open
     title={readOnly
       ? 'Detail Koreksi Fiskal'

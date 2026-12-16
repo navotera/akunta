@@ -8,6 +8,8 @@
     description?: string;
     size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
     dismissible?: boolean;
+    closeOnEscape?: boolean;
+    closeOnOutsideClick?: boolean;
     hideTitle?: boolean;
     testId?: string;
     class?: string;
@@ -23,6 +25,8 @@
     description,
     size = 'md',
     dismissible = true,
+    closeOnEscape = true,
+    closeOnOutsideClick = true,
     hideTitle = false,
     testId,
     class: className = '',
@@ -53,8 +57,8 @@
     <Dialog.Overlay class="fixed inset-0 z-50 bg-black/30" />
     <Dialog.Content
       data-testid={testId}
-      interactOutsideBehavior={dismissible ? 'close' : 'ignore'}
-      escapeKeydownBehavior={dismissible ? 'close' : 'ignore'}
+      interactOutsideBehavior={dismissible && closeOnOutsideClick ? 'close' : 'ignore'}
+      escapeKeydownBehavior={dismissible && closeOnEscape ? 'close' : 'ignore'}
       class="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg bg-card-bg shadow-lg focus:outline-none {widths[
         size
       ]} {className}"

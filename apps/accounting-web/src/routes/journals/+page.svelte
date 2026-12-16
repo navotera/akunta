@@ -1495,6 +1495,7 @@
     <Dialog
       open={batchOpen}
       title="Ganti Akun Sekaligus"
+      closeOnOutsideClick={false}
       description={`Akun sumber: ${accountDeletion.account.code} — ${accountDeletion.account.name}`}
       size="lg"
       dismissible={!batchBusy}
