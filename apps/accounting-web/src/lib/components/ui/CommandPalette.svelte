@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { tick } from 'svelte';
+  import { Command, Dialog } from 'bits-ui';
   import { can, canVisitWorkspacePage } from '$lib/stores/permissions.svelte.js';
   import { accountApi, type Account } from '$lib/api/account.js';
   import { templateApi, type JournalTemplateSummary } from '$lib/api/template.js';
@@ -65,11 +65,8 @@
   let { open = $bindable(false) } = $props<{ open?: boolean }>();
 
   let query = $state('');
-  let cursor = $state(0);
   let dynamic = $state<Item[]>([]);
   let loading = $state(false);
-  let inputEl: HTMLInputElement | undefined = $state();
-  let listEl: HTMLUListElement | undefined = $state();
 
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   let inflight = 0;
@@ -77,9 +74,7 @@
   $effect(() => {
     if (open) {
       query = '';
-      cursor = 0;
       dynamic = [];
-      tick().then(() => inputEl?.focus());
     }
   });
 
@@ -175,133 +170,81 @@
     return [...map.entries()].map(([group, items]) => ({ group, items }));
   });
 
-  $effect(() => {
-    if (cursor >= all.length) cursor = 0;
-  });
-
   function pick(item: Item) {
     open = false;
     goto(item.href);
   }
-
-  function onKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      open = false;
-      return;
-    }
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      cursor = all.length ? (cursor + 1) % all.length : 0;
-      scrollIntoView();
-      return;
-    }
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      cursor = all.length ? (cursor - 1 + all.length) % all.length : 0;
-      scrollIntoView();
-      return;
-    }
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const target = all[cursor];
-      if (target) pick(target);
-    }
-  }
-
-  function scrollIntoView() {
-    tick().then(() => {
-      const node = listEl?.querySelector<HTMLElement>(`[data-cursor-index="${cursor}"]`);
-      node?.scrollIntoView({ block: 'nearest' });
-    });
-  }
-
-  function indexOf(item: Item): number {
-    return all.findIndex((it) => it.id === item.id);
-  }
 </script>
 
-{#if open}
-  <div
-    class="fixed inset-0 z-[90] flex items-start justify-center bg-black/40 px-4 pt-[12vh]"
-    role="presentation"
-    onclick={() => (open = false)}
-    onkeydown={onKeydown}
-  >
-    <div
-      class="w-full max-w-xl overflow-hidden rounded-lg border border-border-default bg-card-bg shadow-2xl"
-      role="dialog"
-      tabindex="-1"
-      aria-modal="true"
+<Dialog.Root bind:open>
+  <Dialog.Portal>
+    <Dialog.Overlay class="fixed inset-0 z-[90] bg-black/40" />
+    <Dialog.Content
+      class="fixed left-1/2 top-[12vh] z-[90] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border border-border-default bg-card-bg shadow-2xl focus:outline-none"
       aria-label="Pencarian cepat"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
+      data-testid="command-palette"
     >
-      <div class="flex items-center gap-2 border-b border-border-default px-4 py-3">
-        <span class="text-text-muted" aria-hidden="true">⌕</span>
-        <input
-          bind:this={inputEl}
-          bind:value={query}
-          onkeydown={onKeydown}
-          type="text"
-          placeholder="Cari halaman, akun, template, periode…"
-          class="flex-1 bg-transparent text-sm text-text-strong placeholder:text-text-muted focus:outline-none"
-          autocomplete="off"
-          spellcheck="false"
-          aria-label="Pencarian"
-        />
-        {#if loading}
-          <span class="text-xs text-text-muted">…</span>
-        {/if}
-        <kbd
-          class="rounded border border-border-soft bg-page-bg px-1.5 py-0.5 text-[0.65rem] font-medium text-text-muted"
-          >Esc</kbd
-        >
-      </div>
-
-      <ul bind:this={listEl} class="max-h-[55vh] overflow-y-auto py-1" role="listbox">
-        {#if all.length === 0}
-          <li class="px-4 py-6 text-center text-sm text-text-muted">
-            {query.trim().length === 0 ? 'Mulai mengetik untuk mencari…' : 'Tidak ada hasil.'}
-          </li>
-        {/if}
-        {#each grouped as g (g.group)}
-          <li
-            class="px-4 pt-2 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-text-muted"
+      <Dialog.Title class="sr-only">Pencarian cepat</Dialog.Title>
+      <Command.Root shouldFilter={false} loop label="Pencarian cepat">
+        <div class="flex items-center gap-2 border-b border-border-default px-4 py-3">
+          <span class="text-text-muted" aria-hidden="true">⌕</span>
+          <Command.Input
+            bind:value={query}
+            placeholder="Cari halaman, akun, template, periode…"
+            class="flex-1 bg-transparent text-sm text-text-strong placeholder:text-text-muted focus:outline-none"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Pencarian"
+          />
+          {#if loading}
+            <span class="text-xs text-text-muted">…</span>
+          {/if}
+          <kbd
+            class="rounded border border-border-soft bg-page-bg px-1.5 py-0.5 text-[0.65rem] font-medium text-text-muted"
+            >Esc</kbd
           >
-            {g.group}
-          </li>
-          {#each g.items as it (it.id)}
-            {@const idx = indexOf(it)}
-            {@const active = idx === cursor}
-            <li>
-              <button
-                type="button"
-                data-cursor-index={idx}
-                class="flex w-full items-center gap-3 px-4 py-2 text-left text-sm {active
-                  ? 'bg-primary-light text-primary-active'
-                  : 'text-text-default hover:bg-page-bg'}"
-                onclick={() => pick(it)}
-                onmouseenter={() => (cursor = idx)}
-                role="option"
-                aria-selected={active}
-              >
-                <span
-                  class="flex h-6 w-6 items-center justify-center text-text-muted"
-                  aria-hidden="true">{it.icon}</span
+        </div>
+
+        <Command.List class="max-h-[55vh] overflow-y-auto py-1">
+          <Command.Viewport>
+            <Command.Empty class="px-4 py-6 text-center text-sm text-text-muted">
+              {query.trim().length === 0 ? 'Mulai mengetik untuk mencari…' : 'Tidak ada hasil.'}
+            </Command.Empty>
+            {#each grouped as g (g.group)}
+              <Command.Group value={g.group}>
+                <Command.GroupHeading
+                  class="px-4 pb-1 pt-2 text-[0.65rem] font-semibold uppercase tracking-wider text-text-muted"
                 >
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate font-medium">{it.label}</span>
-                  {#if it.sub}
-                    <span class="block truncate text-xs text-text-muted">{it.sub}</span>
-                  {/if}
-                </span>
-                {#if active}<span class="text-xs text-text-muted">↵</span>{/if}
-              </button>
-            </li>
-          {/each}
-        {/each}
-      </ul>
+                  {g.group}
+                </Command.GroupHeading>
+                <Command.GroupItems>
+                  {#each g.items as it (it.id)}
+                    <Command.Item
+                      value={it.id}
+                      onSelect={() => pick(it)}
+                      class="group flex cursor-pointer items-center gap-3 px-4 py-2 text-left text-sm text-text-default outline-none data-[selected]:bg-primary-light data-[selected]:text-primary-active"
+                    >
+                      <span
+                        class="flex h-6 w-6 items-center justify-center text-text-muted"
+                        aria-hidden="true">{it.icon}</span
+                      >
+                      <span class="min-w-0 flex-1">
+                        <span class="block truncate font-medium">{it.label}</span>
+                        {#if it.sub}
+                          <span class="block truncate text-xs text-text-muted">{it.sub}</span>
+                        {/if}
+                      </span>
+                      <span class="hidden text-xs text-text-muted group-data-[selected]:inline"
+                        >↵</span
+                      >
+                    </Command.Item>
+                  {/each}
+                </Command.GroupItems>
+              </Command.Group>
+            {/each}
+          </Command.Viewport>
+        </Command.List>
+      </Command.Root>
 
       <div
         class="flex items-center justify-between border-t border-border-default bg-page-bg/60 px-4 py-2 text-[0.7rem] text-text-muted"
@@ -317,11 +260,11 @@
           >
         </span>
         <span
-          ><kbd class="rounded border border-border-soft bg-card-bg px-1 py-0.5">⌘</kbd>+<kbd
-            class="rounded border border-border-soft bg-card-bg px-1 py-0.5">K</kbd
-          ></span
+          ><kbd class="rounded border border-border-soft bg-card-bg px-1 py-0.5">Ctrl</kbd>/<kbd
+            class="rounded border border-border-soft bg-card-bg px-1 py-0.5">⌘</kbd
+          >+<kbd class="rounded border border-border-soft bg-card-bg px-1 py-0.5">K</kbd></span
         >
       </div>
-    </div>
-  </div>
-{/if}
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>
