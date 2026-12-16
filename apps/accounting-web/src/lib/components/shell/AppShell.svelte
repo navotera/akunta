@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { Collapsible, DropdownMenu } from 'bits-ui';
   import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/stores';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -292,10 +293,6 @@
     setColorMode(mode);
   }
 
-  function handleWindowKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') userMenuOpen = false;
-  }
-
   let entityMenuOpen = $state(false);
   let periodMenuOpen = $state(false);
   let userMenuOpen = $state(false);
@@ -458,21 +455,7 @@
     if (typeof window !== 'undefined') window.location.assign(targetHref);
     else void goto(targetHref, { invalidateAll: true });
   }
-
-  function handleClickOutside(node: HTMLElement, cb: () => void) {
-    function onDoc(e: MouseEvent) {
-      if (!node.contains(e.target as Node)) cb();
-    }
-    document.addEventListener('mousedown', onDoc);
-    return {
-      destroy() {
-        document.removeEventListener('mousedown', onDoc);
-      },
-    };
-  }
 </script>
-
-<svelte:window onkeydown={handleWindowKeydown} />
 
 <div class="flex min-h-screen bg-page-bg">
   <!-- Sidebar — matches Filament fi-sidebar slim 240px / Metronic Demo3 light -->
@@ -523,116 +506,119 @@
     <nav class="flex-1 overflow-y-auto py-3">
       {#each visibleGroups as g (g.title)}
         {@const groupOpen = isGroupOpen(g.title)}
-        <div class="mt-3 mb-6" class:ak-master-menu={g.title === 'Master'}>
-          <button
-            type="button"
-            class="flex w-full items-center justify-between px-5 mb-1 text-left"
-            onclick={() => toggleGroup(g.title)}
-            aria-expanded={groupOpen}
-          >
+        <Collapsible.Root
+          bind:open={() => groupOpen, () => toggleGroup(g.title)}
+          class="mt-3 mb-6 {g.title === 'Master' ? 'ak-master-menu' : ''}"
+        >
+          <Collapsible.Trigger class="flex w-full items-center justify-between px-5 mb-1 text-left">
             <span class="ak-section-title">{g.title}</span>
             <span class="text-sm text-text-muted" aria-hidden="true">{groupOpen ? '▾' : '▸'}</span>
-          </button>
-          {#if groupOpen}
-            <ul>
-              {#each g.items as it (it.label)}
-                <li>
-                  {#if it.children?.length}
-                    {@const open = isParentOpen(it)}
-                    <div
-                      class="ak-nav-item"
-                      style="display: flex; align-items: stretch; gap: 0; padding: 0; background: transparent; color: var(--m-sidebar-text);"
-                    >
-                      {#if it.href}
+          </Collapsible.Trigger>
+          <Collapsible.Content>
+            {#snippet child({ props, open: contentOpen })}
+              {#if contentOpen}
+                <ul {...props}>
+                  {#each g.items as it (it.label)}
+                    <li>
+                      {#if it.children?.length}
+                        {@const open = isParentOpen(it)}
+                        <Collapsible.Root bind:open={() => open, () => toggleParent(it.label)}>
+                          <div
+                            class="ak-nav-item"
+                            style="display: flex; align-items: stretch; gap: 0; padding: 0; background: transparent; color: var(--m-sidebar-text);"
+                          >
+                            {#if it.href}
+                              <a
+                                href={it.href}
+                                class="flex flex-1 items-center gap-2"
+                                style="padding: 0.5rem 0.75rem; color: inherit; text-decoration: none;"
+                              >
+                                <span class="ak-nav-icon">{it.icon ?? ''}</span>
+                                <span>{it.label}</span>
+                              </a>
+                            {:else}
+                              <button
+                                type="button"
+                                class="flex flex-1 items-center gap-2"
+                                style="padding: 0.5rem 0.75rem; color: inherit; background: transparent;"
+                                onclick={() => toggleParent(it.label)}
+                              >
+                                <span class="ak-nav-icon">{it.icon ?? ''}</span>
+                                <span>{it.label}</span>
+                              </button>
+                            {/if}
+                            <Collapsible.Trigger
+                              class="text-text-muted hover:text-primary"
+                              style="font-size: 1.5rem; line-height: 0.6; padding: 0.5rem 15px 0.5rem 0.4rem; background: transparent;"
+                              aria-label={open ? 'Tutup' : 'Buka'}
+                            >
+                              {open ? '▾' : '▸'}
+                            </Collapsible.Trigger>
+                          </div>
+                          <Collapsible.Content>
+                            {#snippet child({ props, open: childrenOpen })}
+                              {#if childrenOpen}
+                                <ul {...props} class="mt-0.5">
+                                  {#each it.children as child (child.href ?? child.label)}
+                                    {@const childActive = isActive(child)}
+                                    <li>
+                                      <a
+                                        href={navigationHref(child)}
+                                        onclick={child.label === 'Laporan Issue'
+                                          ? openIssueReport
+                                          : undefined}
+                                        class="ak-nav-item ak-nav-subitem"
+                                        style="background: transparent; font-weight: {childActive
+                                          ? '600'
+                                          : '400'};"
+                                      >
+                                        <span
+                                          class="ak-nav-icon"
+                                          style="font-size: 0.5rem; color: {childActive
+                                            ? '#17C653'
+                                            : 'var(--m-sidebar-muted)'};"
+                                        >
+                                          {childActive ? '●' : '·'}
+                                        </span>
+                                        <span>{child.label}</span>
+                                      </a>
+                                    </li>
+                                  {/each}
+                                </ul>
+                              {/if}
+                            {/snippet}
+                          </Collapsible.Content>
+                        </Collapsible.Root>
+                      {:else}
                         <a
-                          href={it.href}
-                          class="flex flex-1 items-center gap-2"
-                          style="padding: 0.5rem 0.75rem; color: inherit; text-decoration: none;"
+                          href={navigationHref(it)}
+                          onclick={it.label === 'Laporan Issue' ? openIssueReport : undefined}
+                          class="ak-nav-item {isActive(it) ? 'is-active' : ''}"
                         >
                           <span class="ak-nav-icon">{it.icon ?? ''}</span>
                           <span>{it.label}</span>
                         </a>
-                      {:else}
-                        <button
-                          type="button"
-                          class="flex flex-1 items-center gap-2"
-                          style="padding: 0.5rem 0.75rem; color: inherit; background: transparent;"
-                          onclick={() => toggleParent(it.label)}
-                        >
-                          <span class="ak-nav-icon">{it.icon ?? ''}</span>
-                          <span>{it.label}</span>
-                        </button>
                       {/if}
-                      <button
-                        type="button"
-                        class="text-text-muted hover:text-primary"
-                        style="font-size: 1.5rem; line-height: 0.6; padding: 0.5rem 15px 0.5rem 0.4rem; background: transparent;"
-                        onclick={() => toggleParent(it.label)}
-                        aria-expanded={open}
-                        aria-label={open ? 'Tutup' : 'Buka'}
-                      >
-                        {open ? '▾' : '▸'}
-                      </button>
-                    </div>
-                    {#if open}
-                      <ul class="mt-0.5">
-                        {#each it.children as child (child.href ?? child.label)}
-                          {@const childActive = isActive(child)}
-                          <li>
-                            <a
-                              href={navigationHref(child)}
-                              onclick={child.label === 'Laporan Issue'
-                                ? openIssueReport
-                                : undefined}
-                              class="ak-nav-item ak-nav-subitem"
-                              style="background: transparent; font-weight: {childActive
-                                ? '600'
-                                : '400'};"
-                            >
-                              <span
-                                class="ak-nav-icon"
-                                style="font-size: 0.5rem; color: {childActive
-                                  ? '#17C653'
-                                  : 'var(--m-sidebar-muted)'};"
-                              >
-                                {childActive ? '●' : '·'}
-                              </span>
-                              <span>{child.label}</span>
-                            </a>
-                          </li>
-                        {/each}
-                      </ul>
-                    {/if}
-                  {:else}
-                    <a
-                      href={navigationHref(it)}
-                      onclick={it.label === 'Laporan Issue' ? openIssueReport : undefined}
-                      class="ak-nav-item {isActive(it) ? 'is-active' : ''}"
-                    >
-                      <span class="ak-nav-icon">{it.icon ?? ''}</span>
-                      <span>{it.label}</span>
-                    </a>
-                  {/if}
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </div>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            {/snippet}
+          </Collapsible.Content>
+        </Collapsible.Root>
       {/each}
 
-      <div class="mt-3 mb-6">
+      <Collapsible.Root
+        bind:open={() => ecosystemOpen, () => toggleGroup('Ekosistem')}
+        class="mt-3 mb-6"
+      >
         <div class="flex items-center justify-between px-5 mb-1">
-          <button
-            type="button"
-            class="flex flex-1 items-center justify-between text-left"
-            onclick={() => toggleGroup('Ekosistem')}
-            aria-expanded={ecosystemOpen}
-          >
+          <Collapsible.Trigger class="flex flex-1 items-center justify-between text-left">
             <span class="ak-section-title">Ekosistem</span>
             <span class="text-sm text-text-muted" aria-hidden="true"
               >{ecosystemOpen ? '▾' : '▸'}</span
             >
-          </button>
+          </Collapsible.Trigger>
           <button
             type="button"
             class="text-text-muted hover:text-primary text-xs"
@@ -644,47 +630,53 @@
             ↻
           </button>
         </div>
-        {#if ecosystemOpen}
-          <ul>
-            {#if ecosystem.loading && displayedApps.length === 0}
-              <li class="px-5 py-1.5 text-xs text-text-muted">Memuat…</li>
-            {:else if displayedApps.length === 0}
-              <li class="px-5 py-1.5 text-xs text-text-muted">
-                {ecosystem.error ? 'Tidak terhubung' : 'Belum ada app terhubung'}
-              </li>
-            {:else}
-              {#each displayedApps as app (app.slug)}
-                <li>
-                  <button
-                    type="button"
-                    class="ak-nav-item ak-eco-item"
-                    style="background: transparent; width: 100%; text-align: left; cursor: {app.url
-                      ? 'pointer'
-                      : 'default'};"
-                    onclick={() => openApp(app)}
-                    title={app.url ?? app.label}
-                  >
-                    <span class="ak-nav-icon" aria-hidden="true"
-                      >{ECO_ICON[app.icon_key] ?? ECO_ICON.app}</span
-                    >
-                    <span class="flex-1 truncate">{app.label}</span>
-                    {#if app.count !== null}
-                      <span class="ak-eco-count">{app.count}</span>
-                    {/if}
-                    <span class="ak-eco-dot {ECO_STATUS_CLASS[app.status]}" aria-label={app.status}
-                    ></span>
-                  </button>
-                </li>
-              {/each}
-              {#if showingPreview}
-                <li class="px-5 pt-1 text-[0.9rem] uppercase tracking-wider text-text-muted">
-                  Preview · belum tersinkron
-                </li>
-              {/if}
+        <Collapsible.Content>
+          {#snippet child({ props, open: contentOpen })}
+            {#if contentOpen}
+              <ul {...props}>
+                {#if ecosystem.loading && displayedApps.length === 0}
+                  <li class="px-5 py-1.5 text-xs text-text-muted">Memuat…</li>
+                {:else if displayedApps.length === 0}
+                  <li class="px-5 py-1.5 text-xs text-text-muted">
+                    {ecosystem.error ? 'Tidak terhubung' : 'Belum ada app terhubung'}
+                  </li>
+                {:else}
+                  {#each displayedApps as app (app.slug)}
+                    <li>
+                      <button
+                        type="button"
+                        class="ak-nav-item ak-eco-item"
+                        style="background: transparent; width: 100%; text-align: left; cursor: {app.url
+                          ? 'pointer'
+                          : 'default'};"
+                        onclick={() => openApp(app)}
+                        title={app.url ?? app.label}
+                      >
+                        <span class="ak-nav-icon" aria-hidden="true"
+                          >{ECO_ICON[app.icon_key] ?? ECO_ICON.app}</span
+                        >
+                        <span class="flex-1 truncate">{app.label}</span>
+                        {#if app.count !== null}
+                          <span class="ak-eco-count">{app.count}</span>
+                        {/if}
+                        <span
+                          class="ak-eco-dot {ECO_STATUS_CLASS[app.status]}"
+                          aria-label={app.status}
+                        ></span>
+                      </button>
+                    </li>
+                  {/each}
+                  {#if showingPreview}
+                    <li class="px-5 pt-1 text-[0.9rem] uppercase tracking-wider text-text-muted">
+                      Preview · belum tersinkron
+                    </li>
+                  {/if}
+                {/if}
+              </ul>
             {/if}
-          </ul>
-        {/if}
-      </div>
+          {/snippet}
+        </Collapsible.Content>
+      </Collapsible.Root>
     </nav>
 
     <footer class="flex flex-col items-stretch px-5 py-3">
@@ -726,15 +718,11 @@
       </div>
       <div class="flex items-center gap-2">
         {#if visibleEntities.length > 0}
-          <div class="relative" use:handleClickOutside={() => (entityMenuOpen = false)}>
-            <button
-              type="button"
+          <DropdownMenu.Root bind:open={entityMenuOpen}>
+            <DropdownMenu.Trigger
               class="flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-medium text-text-default hover:border-primary"
-              onclick={() => (entityMenuOpen = !entityMenuOpen)}
               data-testid="entity-switcher"
               title="Pilih entitas aktif"
-              aria-haspopup="listbox"
-              aria-expanded={entityMenuOpen}
             >
               <span
                 class="flex h-5 w-5 items-center justify-center rounded bg-primary-light text-[0.625rem] font-bold text-primary"
@@ -749,29 +737,29 @@
                 >
               {/if}
               <span class="text-text-muted text-xs">▾</span>
-            </button>
+            </DropdownMenu.Trigger>
 
-            {#if entityMenuOpen}
-              <ul
-                class="absolute right-0 mt-1 w-64 overflow-hidden rounded-md border border-border-default bg-card-bg shadow-lg z-20"
-                role="listbox"
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                sideOffset={4}
+                class="z-[70] w-64 overflow-hidden rounded-md border border-border-default bg-card-bg shadow-lg"
               >
-                <li
-                  class="border-b border-border-soft px-3 py-2 text-[0.6875rem] font-semibold uppercase tracking-wider text-text-muted"
-                >
-                  Pilih Entitas ({visibleEntities.length})
-                </li>
-                {#each visibleEntities as t (t.id)}
-                  <li>
-                    <button
-                      type="button"
-                      class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-page-bg {tenant.id ===
+                <DropdownMenu.Group>
+                  <DropdownMenu.GroupHeading
+                    class="border-b border-border-soft px-3 py-2 text-[0.6875rem] font-semibold uppercase tracking-wider text-text-muted"
+                  >
+                    Pilih Entitas ({visibleEntities.length})
+                  </DropdownMenu.GroupHeading>
+                  {#each visibleEntities as t (t.id)}
+                    <DropdownMenu.Item
+                      class="flex w-full cursor-pointer select-none items-center gap-2 px-3 py-2 text-left text-sm outline-none data-[highlighted]:bg-page-bg {tenant.id ===
                       t.id
                         ? 'bg-primary-light text-primary-active font-semibold'
                         : 'text-text-default'}"
-                      onclick={() => pickEntity(t.id)}
-                      role="option"
-                      aria-selected={tenant.id === t.id}
+                      closeOnSelect={false}
+                      onSelect={() => pickEntity(t.id)}
+                      aria-current={tenant.id === t.id ? 'true' : undefined}
                       data-testid={`entity-option-${t.id}`}
                     >
                       <span
@@ -794,39 +782,37 @@
                         {/if}
                         {#if tenant.id === t.id}<span class="text-primary">✓</span>{/if}
                       </span>
-                    </button>
-                  </li>
-                {/each}
-                <li class="border-t border-border-soft px-3 py-2 text-xs text-text-muted">
+                    </DropdownMenu.Item>
+                  {/each}
+                </DropdownMenu.Group>
+                <div class="border-t border-border-soft px-3 py-2 text-xs text-text-muted">
                   Workspace nonaktif dapat diaktifkan kembali di
                   <a
                     href="/settings?section=workspace"
                     class="font-medium text-primary underline-offset-2 hover:underline">sini</a
                   >
-                </li>
-              </ul>
-            {/if}
-          </div>
+                </div>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         {/if}
 
         {#if period.available.length > 0}
-          <div class="relative" use:handleClickOutside={() => (periodMenuOpen = false)}>
-            <button
-              type="button"
+          <DropdownMenu.Root bind:open={periodMenuOpen}>
+            <DropdownMenu.Trigger
               class="flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-medium text-text-default hover:border-primary"
-              onclick={() => (periodMenuOpen = !periodMenuOpen)}
-              aria-haspopup="listbox"
-              aria-expanded={periodMenuOpen}
               data-testid="period-switcher"
             >
               <span class="ak-period-dot ak-period-dot--active" aria-hidden="true"></span>
               <span class="max-w-[10rem] truncate">{period.active?.name ?? 'Pilih periode'}</span>
               <span class="text-text-muted text-xs">▾</span>
-            </button>
+            </DropdownMenu.Trigger>
 
-            {#if periodMenuOpen}
-              <div
-                class="absolute right-0 mt-1 w-72 overflow-hidden rounded-md border border-border-default bg-card-bg shadow-lg z-20 max-h-96 overflow-y-auto"
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                sideOffset={4}
+                class="z-[70] max-h-96 w-72 overflow-y-auto rounded-md border border-border-default bg-card-bg shadow-lg"
               >
                 <div
                   class="border-b border-border-soft px-3 py-2 text-[0.6875rem] font-semibold uppercase tracking-wider text-text-muted"
@@ -834,42 +820,42 @@
                   Pilih Periode ({period.available.length})
                 </div>
                 {#each period.byYear as group (group.year)}
-                  <div
-                    class="bg-page-bg px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-text-muted"
-                  >
-                    {group.year}
-                  </div>
-                  {#each group.periods as p (p.id)}
-                    {@const isActive = period.activeId === p.id}
-                    <button
-                      type="button"
-                      class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-page-bg {isActive
-                        ? 'bg-primary-light/40 text-primary-active font-semibold'
-                        : 'text-text-default'}"
-                      onclick={() => pickPeriod(p.id)}
-                      disabled={!canSwitchPeriod || p.status !== 'open'}
-                      role="option"
-                      aria-selected={isActive}
+                  <DropdownMenu.Group>
+                    <DropdownMenu.GroupHeading
+                      class="bg-page-bg px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-text-muted"
                     >
-                      <span
-                        class="ak-period-dot {isActive
-                          ? 'ak-period-dot--active'
-                          : 'ak-period-dot--idle'}"
-                        aria-hidden="true"
-                      ></span>
-                      <span class="min-w-0 flex-1">
-                        <span class="block truncate">{p.name}</span>
-                        <span class="block truncate text-xs text-text-muted"
-                          >{formatDate(p.start_date)} → {formatDate(p.end_date)}</span
-                        >
-                      </span>
-                      {#if p.status !== 'open'}
-                        <span class="text-[0.6rem] uppercase tracking-wider text-text-muted"
-                          >{p.status === 'closed' ? 'Ditutup' : 'Menutup'}</span
-                        >
-                      {/if}
-                    </button>
-                  {/each}
+                      {group.year}
+                    </DropdownMenu.GroupHeading>
+                    {#each group.periods as p (p.id)}
+                      {@const isActive = period.activeId === p.id}
+                      <DropdownMenu.Item
+                        class="flex w-full cursor-pointer select-none items-center gap-2 px-3 py-2 text-left text-sm outline-none data-[disabled]:cursor-not-allowed data-[highlighted]:bg-page-bg data-[disabled]:opacity-50 {isActive
+                          ? 'bg-primary-light/40 text-primary-active font-semibold'
+                          : 'text-text-default'}"
+                        onSelect={() => pickPeriod(p.id)}
+                        disabled={!canSwitchPeriod || p.status !== 'open'}
+                        aria-current={isActive ? 'true' : undefined}
+                      >
+                        <span
+                          class="ak-period-dot {isActive
+                            ? 'ak-period-dot--active'
+                            : 'ak-period-dot--idle'}"
+                          aria-hidden="true"
+                        ></span>
+                        <span class="min-w-0 flex-1">
+                          <span class="block truncate">{p.name}</span>
+                          <span class="block truncate text-xs text-text-muted"
+                            >{formatDate(p.start_date)} → {formatDate(p.end_date)}</span
+                          >
+                        </span>
+                        {#if p.status !== 'open'}
+                          <span class="text-[0.6rem] uppercase tracking-wider text-text-muted"
+                            >{p.status === 'closed' ? 'Ditutup' : 'Menutup'}</span
+                          >
+                        {/if}
+                      </DropdownMenu.Item>
+                    {/each}
+                  </DropdownMenu.Group>
                 {/each}
                 <div class="border-t border-border-soft px-3 py-2 text-xs text-text-muted">
                   Ganti periode akses
@@ -879,9 +865,9 @@
                     onclick={() => (periodMenuOpen = false)}>di sini</a
                   >
                 </div>
-              </div>
-            {/if}
-          </div>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         {/if}
 
         <button
@@ -891,13 +877,9 @@
           🔔
         </button>
         {#if auth.user}
-          <div class="relative" use:handleClickOutside={() => (userMenuOpen = false)}>
-            <button
-              type="button"
+          <DropdownMenu.Root bind:open={userMenuOpen}>
+            <DropdownMenu.Trigger
               class="flex items-center gap-2 rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-left hover:border-primary"
-              onclick={() => (userMenuOpen = !userMenuOpen)}
-              aria-haspopup="menu"
-              aria-expanded={userMenuOpen}
               aria-label="Buka menu akun"
               data-testid="user-menu-trigger"
             >
@@ -922,12 +904,13 @@
               >
                 <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-            </button>
+            </DropdownMenu.Trigger>
 
-            {#if userMenuOpen}
-              <div
-                class="absolute right-0 z-30 mt-1 w-64 overflow-hidden rounded-lg border border-border-default bg-card-bg shadow-lg"
-                role="menu"
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                sideOffset={4}
+                class="z-[70] w-64 overflow-hidden rounded-lg border border-border-default bg-card-bg shadow-lg"
                 aria-label="Menu akun"
                 data-testid="user-menu"
               >
@@ -937,11 +920,9 @@
                 </div>
 
                 <div class="p-1.5">
-                  <button
-                    type="button"
-                    class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-text-default hover:bg-page-bg"
-                    onclick={openProfile}
-                    role="menuitem"
+                  <DropdownMenu.Item
+                    class="flex w-full cursor-pointer select-none items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-text-default outline-none data-[highlighted]:bg-page-bg"
+                    onSelect={openProfile}
                     data-testid="user-menu-profile"
                   >
                     <svg
@@ -956,11 +937,12 @@
                       <path d="M5.5 20c.7-3.2 2.9-5 6.5-5s5.8 1.8 6.5 5" />
                     </svg>
                     <span>Profile</span>
-                  </button>
+                  </DropdownMenu.Item>
 
-                  <div
+                  <DropdownMenu.RadioGroup
+                    value={colorMode}
+                    onValueChange={(mode) => selectColorMode(mode as ColorMode)}
                     class="mt-1 rounded-md bg-page-bg px-3 py-2"
-                    role="group"
                     aria-label="Mode tampilan"
                   >
                     <p
@@ -969,39 +951,27 @@
                       Mode tampilan
                     </p>
                     <div class="grid grid-cols-2 gap-1">
-                      <button
-                        type="button"
-                        class="rounded px-2 py-1.5 text-xs font-medium transition-colors {colorMode ===
-                        'light'
-                          ? 'bg-card-bg text-primary shadow-sm'
-                          : 'text-text-muted hover:text-text-default'}"
-                        onclick={() => selectColorMode('light')}
-                        aria-pressed={colorMode === 'light'}
-                        data-testid="color-mode-light"
-                      >
-                        Light
-                      </button>
-                      <button
-                        type="button"
-                        class="rounded px-2 py-1.5 text-xs font-medium transition-colors {colorMode ===
-                        'dark'
-                          ? 'bg-card-bg text-primary shadow-sm'
-                          : 'text-text-muted hover:text-text-default'}"
-                        onclick={() => selectColorMode('dark')}
-                        aria-pressed={colorMode === 'dark'}
-                        data-testid="color-mode-dark"
-                      >
-                        Dark
-                      </button>
+                      {#each [{ mode: 'light', label: 'Light' }, { mode: 'dark', label: 'Dark' }] as option (option.mode)}
+                        <DropdownMenu.RadioItem
+                          value={option.mode}
+                          closeOnSelect={false}
+                          class="cursor-pointer select-none rounded px-2 py-1.5 text-center text-xs font-medium outline-none transition-colors data-[highlighted]:ring-2 data-[highlighted]:ring-primary/20 {colorMode ===
+                          option.mode
+                            ? 'bg-card-bg text-primary shadow-sm'
+                            : 'text-text-muted hover:text-text-default'}"
+                          data-testid={`color-mode-${option.mode}`}
+                        >
+                          {option.label}
+                        </DropdownMenu.RadioItem>
+                      {/each}
                     </div>
-                  </div>
+                  </DropdownMenu.RadioGroup>
 
                   {#if auth.user.is_impersonating}
-                    <button
-                      type="button"
-                      class="mt-1 flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-warning hover:bg-warning-light"
-                      onclick={() => void stopImpersonation()}
-                      role="menuitem"
+                    <DropdownMenu.Item
+                      class="mt-1 flex w-full cursor-pointer select-none items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-warning outline-none data-[highlighted]:bg-warning-light"
+                      closeOnSelect={false}
+                      onSelect={() => void stopImpersonation()}
                       data-testid="stop-impersonation-menu"
                     >
                       <svg
@@ -1017,14 +987,12 @@
                         <path d="M14 5h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3" />
                       </svg>
                       <span>Keluar dari mode impersonasi</span>
-                    </button>
+                    </DropdownMenu.Item>
                   {/if}
 
-                  <button
-                    type="button"
-                    class="mt-1 flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-danger hover:bg-danger-light"
-                    onclick={() => void logout()}
-                    role="menuitem"
+                  <DropdownMenu.Item
+                    class="mt-1 flex w-full cursor-pointer select-none items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-danger outline-none data-[highlighted]:bg-danger-light"
+                    onSelect={() => void logout()}
                     data-testid="user-menu-logout"
                   >
                     <svg
@@ -1043,11 +1011,11 @@
                       />
                     </svg>
                     <span>Logout</span>
-                  </button>
+                  </DropdownMenu.Item>
                 </div>
-              </div>
-            {/if}
-          </div>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         {/if}
       </div>
     </header>
