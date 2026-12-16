@@ -270,35 +270,59 @@
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
         <div
-          class="inline-flex items-center rounded-md border border-border-default bg-card-bg p-1 text-sm"
+          class="inline-flex h-10 items-center rounded-md border border-border-default bg-card-bg px-1 text-sm"
         >
-          <span class="px-2 text-xs font-medium text-text-muted">Periode</span>
-          <select
-            class="cursor-pointer rounded bg-transparent px-2 py-1.5 font-semibold hover:bg-page-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait"
-            aria-label="Tahun"
-            data-testid="dashboard-year"
-            bind:value={filterYear}
-            onchange={() => void applyFilter()}
-            disabled={refreshing}
-          >
-            {#each pulse.available_years as year (year)}
-              <option value={year}>{year}</option>
-            {/each}
-          </select>
+          <span class="select-none px-2 text-sm leading-8 text-text-muted">Periode</span>
+          <span class="relative inline-flex">
+            <select
+              class="h-8 cursor-pointer appearance-none rounded bg-transparent py-0 pl-2 pr-8 text-sm font-semibold leading-8 hover:bg-page-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait"
+              aria-label="Tahun"
+              data-testid="dashboard-year"
+              bind:value={filterYear}
+              onchange={() => void applyFilter()}
+              disabled={refreshing}
+            >
+              {#each pulse.available_years as year (year)}
+                <option value={year}>{year}</option>
+              {/each}
+            </select>
+            <svg
+              class="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+            >
+          </span>
           <span class="mx-1 h-5 w-px bg-border-default" aria-hidden="true"></span>
-          <select
-            class="cursor-pointer rounded bg-transparent px-2 py-1.5 font-semibold hover:bg-page-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait"
-            aria-label="Bulan"
-            data-testid="dashboard-month"
-            bind:value={filterMonth}
-            onchange={() => void applyFilter()}
-            disabled={refreshing}
-          >
-            <option value={null}>Satu tahun</option>
-            {#each monthNames as name, index (name)}
-              <option value={index + 1}>{name}</option>
-            {/each}
-          </select>
+          <span class="relative inline-flex">
+            <select
+              class="h-8 cursor-pointer appearance-none rounded bg-transparent py-0 pl-2 pr-8 text-sm font-semibold leading-8 hover:bg-page-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait"
+              aria-label="Bulan"
+              data-testid="dashboard-month"
+              bind:value={filterMonth}
+              onchange={() => void applyFilter()}
+              disabled={refreshing}
+            >
+              <option value={null}>Jan-Des</option>
+              {#each monthNames as name, index (name)}
+                <option value={index + 1}>{name}</option>
+              {/each}
+            </select>
+            <svg
+              class="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+            >
+          </span>
         </div>
         {#if refreshing}
           <span
@@ -315,7 +339,7 @@
       </div>
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 py-2.5 text-sm font-semibold hover:bg-page-bg disabled:cursor-wait disabled:opacity-60"
+        class="inline-flex h-10 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-wait disabled:opacity-60"
         onclick={() => void downloadSummary()}
         disabled={downloading || refreshing}
       >
@@ -330,7 +354,7 @@
           aria-hidden="true"
           ><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg
         >
-        {downloading ? 'Menyiapkan…' : 'Download Summary'}
+        {downloading ? 'Menyiapkan…' : 'Download'}
       </button>
     </div>
     {#if downloadError}

@@ -123,6 +123,7 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
   expect(pulseQueries[0]).toContain('year=2026');
   expect(pulseQueries[0]).not.toContain('month=');
   await expect(page.getByTestId('dashboard-year')).toHaveValue('2026');
+  await expect(page.getByTestId('dashboard-month').locator('option:checked')).toHaveText('Jan-Des');
 
   await page.getByTestId('dashboard-month').selectOption({ label: 'Maret' });
   await expect(page.getByTestId('dashboard-refreshing')).toBeVisible();
@@ -134,7 +135,7 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
   await expect(page.getByTestId('dashboard-month')).toBeEnabled();
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download Summary' }).click();
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
   expect((await download).suggestedFilename()).toBe(
     'ringkasan-dashboard-2026-03-01_2026-03-31.xlsx',
   );
