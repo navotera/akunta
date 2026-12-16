@@ -16,6 +16,7 @@
     disabled?: boolean;
     size?: 'sm' | 'md';
     variant?: 'outline' | 'ghost';
+    tone?: 'default' | 'success' | 'danger';
     ariaLabel?: string;
     testId?: string;
     id?: string;
@@ -30,6 +31,7 @@
     disabled = false,
     size = 'md',
     variant = 'outline',
+    tone = 'default',
     ariaLabel,
     testId,
     id,
@@ -55,7 +57,18 @@
   const variantClass = $derived(
     variant === 'ghost'
       ? 'border-transparent bg-transparent font-semibold hover:bg-page-bg'
-      : 'border-border-default bg-card-bg',
+      : tone === 'success'
+        ? 'border-paid/40 bg-card-bg'
+        : tone === 'danger'
+          ? 'border-danger/40 bg-card-bg'
+          : 'border-border-default bg-card-bg',
+  );
+  const toneClass = $derived(
+    tone === 'success'
+      ? 'font-semibold text-[#0d9448]'
+      : tone === 'danger'
+        ? 'font-semibold text-danger'
+        : 'text-text-default',
   );
 </script>
 
@@ -69,7 +82,7 @@
     {id}
     aria-label={ariaLabel}
     data-testid={testId}
-    class="relative inline-flex min-w-0 items-center rounded-md border text-left text-text-default focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:bg-page-bg disabled:text-text-muted {sizeClass} {variantClass} {className}"
+    class="relative inline-flex min-w-0 items-center rounded-md border text-left focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:bg-page-bg disabled:text-text-muted {sizeClass} {variantClass} {toneClass} {className}"
   >
     <span class="block truncate" class:text-text-muted={selectedIndex < 0}>
       {selectedIndex >= 0 ? selectedLabel : placeholder}
