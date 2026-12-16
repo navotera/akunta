@@ -2,6 +2,7 @@
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import Combobox from '$lib/components/ui/Combobox.svelte';
+  import { Tabs } from 'bits-ui';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -456,65 +457,61 @@
       {error}
     </div>{/if}
 
-  <div
-    class="mb-5 inline-flex max-w-full flex-wrap rounded-lg border border-border-default bg-card-bg p-1"
-    aria-label="Tampilan Koreksi Fiskal"
-    role="tablist"
+  <Tabs.Root
+    class="mb-5 flex"
+    value={activeTab}
+    onValueChange={(tab) => selectTab(tab as 'accounts' | 'adjustments' | 'provision')}
   >
-    <button
-      type="button"
-      role="tab"
-      aria-selected={activeTab === 'accounts'}
-      class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition {activeTab ===
-      'accounts'
-        ? 'bg-primary-light text-primary'
-        : 'text-text-muted hover:bg-page-bg hover:text-text-default'}"
-      onclick={() => selectTab('accounts')}
+    <Tabs.List
+      class="inline-flex max-w-full flex-wrap rounded-lg border border-border-default bg-card-bg p-1"
+      aria-label="Tampilan Koreksi Fiskal"
     >
-      Daftar Akun (Pendapatan / Biaya)
-      <span
-        class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'accounts'
-          ? 'bg-primary text-white'
-          : 'bg-page-bg text-text-muted'}">{report?.rows.length ?? 0}</span
-      >
-    </button>
-    <button
-      type="button"
-      role="tab"
-      aria-selected={activeTab === 'adjustments'}
-      class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition {activeTab ===
-      'adjustments'
-        ? 'bg-primary-light text-primary'
-        : 'text-text-muted hover:bg-page-bg hover:text-text-default'}"
-      onclick={() => selectTab('adjustments')}
-    >
-      Daftar Koreksi Fiskal
-      <span
-        class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'adjustments'
-          ? 'bg-primary text-white'
-          : 'bg-page-bg text-text-muted'}">{filteredItems.length}</span
-      >
-    </button>
-    {#if canReadTaxProvision}
-      <button
-        type="button"
-        role="tab"
-        aria-selected={activeTab === 'provision'}
+      <Tabs.Trigger
+        value="accounts"
         class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition {activeTab ===
-        'provision'
+        'accounts'
           ? 'bg-primary-light text-primary'
           : 'text-text-muted hover:bg-page-bg hover:text-text-default'}"
-        onclick={() => selectTab('provision')}
       >
-        Perhitungan Pajak dan Jurnal Provisi
+        Daftar Akun (Pendapatan / Biaya)
         <span
-          class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'provision'
+          class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'accounts'
             ? 'bg-primary text-white'
-            : 'bg-page-bg text-text-muted'}">{taxProvision?.journal ? 1 : 0}</span
+            : 'bg-page-bg text-text-muted'}">{report?.rows.length ?? 0}</span
         >
-      </button>
-    {/if}
-  </div>
+      </Tabs.Trigger>
+      <Tabs.Trigger
+        value="adjustments"
+        class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition {activeTab ===
+        'adjustments'
+          ? 'bg-primary-light text-primary'
+          : 'text-text-muted hover:bg-page-bg hover:text-text-default'}"
+      >
+        Daftar Koreksi Fiskal
+        <span
+          class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'adjustments'
+            ? 'bg-primary text-white'
+            : 'bg-page-bg text-text-muted'}">{filteredItems.length}</span
+        >
+      </Tabs.Trigger>
+      {#if canReadTaxProvision}
+        <Tabs.Trigger
+          value="provision"
+          class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition {activeTab ===
+          'provision'
+            ? 'bg-primary-light text-primary'
+            : 'text-text-muted hover:bg-page-bg hover:text-text-default'}"
+        >
+          Perhitungan Pajak dan Jurnal Provisi
+          <span
+            class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'provision'
+              ? 'bg-primary text-white'
+              : 'bg-page-bg text-text-muted'}">{taxProvision?.journal ? 1 : 0}</span
+          >
+        </Tabs.Trigger>
+      {/if}
+    </Tabs.List>
+  </Tabs.Root>
 
   {#if activeTab === 'accounts'}
     {#if report}

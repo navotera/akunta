@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tabs } from 'bits-ui';
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
@@ -1906,22 +1907,24 @@
             </div>
 
             <div class="mt-6 border-b border-border-default">
-              <div class="flex flex-wrap gap-1" role="tablist" aria-label="Tipe jurnal">
-                {#each journalTypeOptions as journalTypeOption (journalTypeOption.value)}
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeJournalFormatType === journalTypeOption.value}
-                    class="rounded-t-md px-3 py-2 text-sm font-semibold {activeJournalFormatType ===
-                    journalTypeOption.value
-                      ? 'border border-b-0 border-border-default bg-card-bg text-primary-active'
-                      : 'text-text-muted hover:bg-card-bg hover:text-primary-active'}"
-                    onclick={() => (activeJournalFormatType = journalTypeOption.value)}
-                  >
-                    {journalTypeOption.label}
-                  </button>
-                {/each}
-              </div>
+              <Tabs.Root
+                value={activeJournalFormatType}
+                onValueChange={(type) => (activeJournalFormatType = type)}
+              >
+                <Tabs.List class="flex flex-wrap gap-1" aria-label="Tipe jurnal">
+                  {#each journalTypeOptions as journalTypeOption (journalTypeOption.value)}
+                    <Tabs.Trigger
+                      value={journalTypeOption.value}
+                      class="rounded-t-md px-3 py-2 text-sm font-semibold {activeJournalFormatType ===
+                      journalTypeOption.value
+                        ? 'border border-b-0 border-border-default bg-card-bg text-primary-active'
+                        : 'text-text-muted hover:bg-card-bg hover:text-primary-active'}"
+                    >
+                      {journalTypeOption.label}
+                    </Tabs.Trigger>
+                  {/each}
+                </Tabs.List>
+              </Tabs.Root>
             </div>
 
             <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">

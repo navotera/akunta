@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { Tabs } from 'bits-ui';
   import {
     documentationArticles,
     documentationCategories,
@@ -394,97 +395,97 @@
         {/if}
       </div>
 
-      <div class="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Jenis panduan">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'tutorial'}
-          class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition {activeTab ===
-          'tutorial'
-            ? 'border-primary bg-primary text-white shadow-sm'
-            : 'border-border-default bg-card-bg text-text-muted hover:border-primary/40 hover:text-primary'}"
-          onclick={() => switchTab('tutorial')}
-        >
-          <span aria-hidden="true">▶</span> Tutorial
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'notes'}
-          class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition {activeTab ===
-          'notes'
-            ? 'border-primary bg-primary text-white shadow-sm'
-            : 'border-border-default bg-card-bg text-text-muted hover:border-primary/40 hover:text-primary'}"
-          onclick={() => switchTab('notes')}
-        >
-          <span aria-hidden="true">✎</span> Catatan
-          {#if notes.length}
-            <span
-              class="rounded-full px-2 py-0.5 text-[0.65rem] {activeTab === 'notes'
-                ? 'bg-white/20 text-white'
-                : 'bg-primary-light text-primary'}">{allNotes.length}</span
-            >
-          {/if}
-        </button>
-        {#if activeTab === 'notes'}
-          <label class="relative ml-auto block w-full sm:w-80">
-            <span class="sr-only">Cari isi catatan</span>
-            <svg
-              class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <input
-              type="search"
-              class="h-10 w-full rounded-lg border border-border-default bg-card-bg pl-10 pr-4 text-sm shadow-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
-              placeholder="Cari isi catatan..."
-              aria-label="Cari isi catatan"
-              bind:value={notesQuery}
-            />
-            {#if noteSuggestions.length}
-              <div
-                class="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-lg border border-border-default bg-card-bg p-1 shadow-lg"
-                data-testid="note-search-suggestions"
-                role="listbox"
-                aria-label="Saran catatan"
+      <Tabs.Root
+        class="mt-5"
+        value={activeTab}
+        onValueChange={(tab) => switchTab(tab as 'tutorial' | 'notes')}
+      >
+        <Tabs.List class="flex flex-wrap gap-2" aria-label="Jenis panduan">
+          <Tabs.Trigger
+            value="tutorial"
+            class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition {activeTab ===
+            'tutorial'
+              ? 'border-primary bg-primary text-white shadow-sm'
+              : 'border-border-default bg-card-bg text-text-muted hover:border-primary/40 hover:text-primary'}"
+          >
+            <span aria-hidden="true">▶</span> Tutorial
+          </Tabs.Trigger>
+          <Tabs.Trigger
+            value="notes"
+            class="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition {activeTab ===
+            'notes'
+              ? 'border-primary bg-primary text-white shadow-sm'
+              : 'border-border-default bg-card-bg text-text-muted hover:border-primary/40 hover:text-primary'}"
+          >
+            <span aria-hidden="true">✎</span> Catatan
+            {#if notes.length}
+              <span
+                class="rounded-full px-2 py-0.5 text-[0.65rem] {activeTab === 'notes'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-primary-light text-primary'}">{allNotes.length}</span
               >
-                <p
-                  class="px-3 py-2 text-[0.65rem] font-semibold uppercase tracking-wider text-text-muted"
+            {/if}
+          </Tabs.Trigger>
+          {#if activeTab === 'notes'}
+            <label class="relative ml-auto block w-full sm:w-80">
+              <span class="sr-only">Cari isi catatan</span>
+              <svg
+                class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                class="h-10 w-full rounded-lg border border-border-default bg-card-bg pl-10 pr-4 text-sm shadow-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                placeholder="Cari isi catatan..."
+                aria-label="Cari isi catatan"
+                bind:value={notesQuery}
+              />
+              {#if noteSuggestions.length}
+                <div
+                  class="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-lg border border-border-default bg-card-bg p-1 shadow-lg"
+                  data-testid="note-search-suggestions"
+                  role="listbox"
+                  aria-label="Saran catatan"
                 >
-                  Saran catatan
-                </p>
-                {#each noteSuggestions as suggestion (suggestion.id)}
-                  <button
-                    type="button"
-                    class="block w-full rounded-md px-3 py-2 text-left transition hover:bg-page-bg"
-                    role="option"
-                    aria-selected={suggestion.id === activeNoteId}
-                    onclick={() => selectNoteSuggestion(suggestion.id)}
+                  <p
+                    class="px-3 py-2 text-[0.65rem] font-semibold uppercase tracking-wider text-text-muted"
                   >
-                    <span class="block truncate text-sm font-semibold text-text-default"
-                      >{suggestion.title}</span
+                    Saran catatan
+                  </p>
+                  {#each noteSuggestions as suggestion (suggestion.id)}
+                    <button
+                      type="button"
+                      class="block w-full rounded-md px-3 py-2 text-left transition hover:bg-page-bg"
+                      role="option"
+                      aria-selected={suggestion.id === activeNoteId}
+                      onclick={() => selectNoteSuggestion(suggestion.id)}
                     >
-                    <span class="mt-0.5 block truncate text-xs text-text-muted"
-                      >{noteExcerpt(suggestion.description)}</span
-                    >
-                  </button>
-                {/each}
-              </div>
-            {/if}
-            {#if normalizedNotesQuery}
-              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-text-muted"
-                >{filteredNotes.reduce((count, note) => count + 1 + note.children.length, 0)} hasil</span
-              >
-            {/if}
-          </label>
-        {/if}
-      </div>
+                      <span class="block truncate text-sm font-semibold text-text-default"
+                        >{suggestion.title}</span
+                      >
+                      <span class="mt-0.5 block truncate text-xs text-text-muted"
+                        >{noteExcerpt(suggestion.description)}</span
+                      >
+                    </button>
+                  {/each}
+                </div>
+              {/if}
+              {#if normalizedNotesQuery}
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-text-muted"
+                  >{filteredNotes.reduce((count, note) => count + 1 + note.children.length, 0)} hasil</span
+                >
+              {/if}
+            </label>
+          {/if}
+        </Tabs.List>
+      </Tabs.Root>
 
       {#if activeTab === 'tutorial'}
         <div class="mt-4 grid gap-3 sm:grid-cols-3">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tabs } from 'bits-ui';
   import Dialog from '$lib/components/ui/Dialog.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
@@ -294,29 +295,28 @@
   {:else}
     <div class="mb-4 flex items-end gap-3 border-b border-border-default">
       <div class="min-w-0 flex-1 overflow-x-auto">
-        <div class="flex min-w-max gap-1" role="tablist" aria-label="Filter mode template jurnal">
-          {#each templateTabs as tab}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.key}
-              class="inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors {activeTab ===
-              tab.key
-                ? 'border-primary text-primary'
-                : 'border-transparent text-text-muted hover:border-border-default hover:text-text-default'}"
-              onclick={() => (activeTab = tab.key)}
-            >
-              <span>{tab.label}</span>
-              <span
-                class="rounded-full px-2 py-0.5 text-xs {activeTab === tab.key
-                  ? 'bg-primary-light text-primary'
-                  : 'bg-page-bg text-text-muted'}"
+        <Tabs.Root value={activeTab} onValueChange={(tab) => (activeTab = tab as TemplateTab)}>
+          <Tabs.List class="flex min-w-max gap-1" aria-label="Filter mode template jurnal">
+            {#each templateTabs as tab}
+              <Tabs.Trigger
+                value={tab.key}
+                class="inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors {activeTab ===
+                tab.key
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-text-muted hover:border-border-default hover:text-text-default'}"
               >
-                {templateCounts[tab.key]}
-              </span>
-            </button>
-          {/each}
-        </div>
+                <span>{tab.label}</span>
+                <span
+                  class="rounded-full px-2 py-0.5 text-xs {activeTab === tab.key
+                    ? 'bg-primary-light text-primary'
+                    : 'bg-page-bg text-text-muted'}"
+                >
+                  {templateCounts[tab.key]}
+                </span>
+              </Tabs.Trigger>
+            {/each}
+          </Tabs.List>
+        </Tabs.Root>
       </div>
       <label class="mb-2 flex shrink-0 items-center gap-2 text-sm">
         <span class="sr-only">Cari template jurnal</span>
