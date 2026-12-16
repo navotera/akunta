@@ -186,3 +186,12 @@ Keyboard:
 - Dashboard UI
 - Sales full implementation
 - Journal automation
+
+---
+
+## 14. Component Library
+
+- Primitif UI interaktif memakai **bits-ui** (headless) dengan token Tailwind proyek.
+- Urutan wajib: wrapper di `src/lib/components/ui/` → primitif bits-ui → komponen buatan sendiri hanya jika bits-ui tidak menyediakannya (catat alasannya di PR).
+- Dilarang `<select>` native dan modal manual di halaman; pakai `Select.svelte`, `Combobox.svelte`, `Dialog.svelte`.
+- Detail aturan: `AGENTS.md` → "Komponen UI frontend: bits-ui lebih dulu".
