@@ -401,7 +401,7 @@
 <div class="px-6 py-6">
   <header class="mb-5 flex flex-wrap items-start justify-between gap-4">
     <div>
-      <p class="text-xs font-semibold uppercase tracking-wider text-warning">Buku Fiskal</p>
+      <p class="text-xs font-medium text-text-muted">Fiskal / Koreksi &amp; Provisi Pajak</p>
       <h1 class="text-2xl font-bold">Koreksi Fiskal, Rekonsiliasi &amp; Provisi Pajak</h1>
       <p class="mt-1 max-w-3xl text-sm text-text-muted">
         Jurnal Fiskal berdiri sendiri dari Intern. Koreksi di halaman ini tidak mengubah jurnal mana
@@ -510,13 +510,19 @@
     {#if report}
       <div class="mb-5 grid gap-3 md:grid-cols-4">
         <div class="ak-card p-4">
-          <p class="text-xs text-black">Laba Buku Fiskal</p>
-          <p class="mt-1 font-mono text-lg text-black">{formatRupiah(report.book_net_income)}</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+            Laba Buku Fiskal
+          </p>
+          <p class="mt-1 font-mono text-lg font-bold text-text-strong">
+            {formatRupiah(report.book_net_income)}
+          </p>
         </div>
         <div class="ak-card p-4">
-          <p class="text-xs text-black">Koreksi Positif</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+            Koreksi Positif
+          </p>
           <p
-            class="mt-1 font-mono text-lg text-[#314033]"
+            class="mt-1 font-mono text-lg font-bold text-text-muted"
             style={Number(report.positive_adjustments) === 0
               ? undefined
               : 'color: rgb(84 122 89) !important'}
@@ -525,9 +531,11 @@
           </p>
         </div>
         <div class="ak-card p-4">
-          <p class="text-xs text-black">Koreksi Negatif</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+            Koreksi Negatif
+          </p>
           <p
-            class="mt-1 font-mono text-lg text-[#47333b]"
+            class="mt-1 font-mono text-lg font-bold text-text-muted"
             style={Number(report.negative_adjustments) === 0
               ? undefined
               : 'color: rgb(124 89 103) !important'}
@@ -536,8 +544,10 @@
           </p>
         </div>
         <div class="ak-card p-4">
-          <p class="text-xs text-black">Penghasilan Neto Setelah Koreksi</p>
-          <p class="mt-1 font-mono text-lg font-bold text-black">
+          <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">
+            Penghasilan Neto Setelah Koreksi
+          </p>
+          <p class="mt-1 font-mono text-lg font-bold text-text-strong">
             {formatRupiah(report.final_net_income)}
           </p>
         </div>

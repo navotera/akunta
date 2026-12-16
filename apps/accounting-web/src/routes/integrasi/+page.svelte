@@ -286,13 +286,13 @@
           class="hover:text-primary hover:underline"
           onclick={() => goto('/journals')}>Jurnal</button
         >
-        <span aria-hidden="true">›</span>
+        <span aria-hidden="true">/</span>
         <button
           type="button"
           class="hover:text-primary hover:underline"
           onclick={() => goto('/auto-mapping')}>Auto Mapping</button
         >
-        <span aria-hidden="true">›</span>
+        <span aria-hidden="true">/</span>
         <span class="text-text-default">Integrasi</span>
       </div>
       <h1 class="text-2xl font-bold">Integrasi Ekosistem</h1>

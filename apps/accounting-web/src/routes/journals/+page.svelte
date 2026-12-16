@@ -209,12 +209,12 @@
   );
   const statusTabs = $derived<{ value: JournalListTab; label: string }[]>([
     ...(deletionAccountId ? [{ value: 'all' as const, label: 'Semua status' }] : []),
-    { value: 'draft', label: 'Draft' },
-    { value: 'submitted', label: 'In Review' },
-    { value: 'rejected', label: 'Need Revision' },
-    { value: 'posted', label: 'Saved' },
+    { value: 'draft', label: 'Diajukan' },
+    { value: 'submitted', label: 'Di review' },
+    { value: 'rejected', label: 'Perlu Revisi' },
+    { value: 'posted', label: 'Tersimpan' },
     ...(deletionAccountId ? [{ value: 'reversed' as const, label: 'Dibalik' }] : []),
-    { value: 'trashed', label: 'Trashed' },
+    { value: 'trashed', label: 'Terhapus' },
   ]);
   const filteredJournalCount = $derived(
     Object.values(statusCounts).reduce((sum, count) => sum + count, 0) + trashedCount,
@@ -676,8 +676,9 @@
 <div class="px-6 py-6">
   <header class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div>
+      <p class="text-xs font-medium text-text-muted">Jurnal / Daftar Jurnal</p>
       <h1 class="text-2xl font-bold">Jurnal</h1>
-      <p class="text-sm text-text-muted">{total} jurnal terdaftar</p>
+      <p class="mt-1 text-sm text-text-muted">{total} jurnal terdaftar</p>
     </div>
     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
       {#if !isInspector}
@@ -1324,7 +1325,7 @@
                     ? 'bg-danger-light text-danger'
                     : statusColor(j.status)}"
                 >
-                  {j.deleted_at ? 'Trashed' : statusLabel(j.status)}
+                  {j.deleted_at ? 'Terhapus' : statusLabel(j.status)}
                 </span>
               </td>
               <td class="px-4 py-3">

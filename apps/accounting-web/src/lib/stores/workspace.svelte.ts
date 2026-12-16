@@ -237,6 +237,9 @@ function workspaceRoute(href: string): RouteDefinition | undefined {
   );
 }
 
+/** Post-login landing: WorkspaceRouter reopens the last active page instead of Dashboard. */
+export const RESUME_HREF = '/dashboard?resume=1';
+
 export function isWorkspaceHref(href: string): boolean {
   return workspaceRoute(href) !== undefined;
 }

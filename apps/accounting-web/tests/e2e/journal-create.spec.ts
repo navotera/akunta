@@ -304,7 +304,7 @@ test('trashes a draft journal and restores it as draft', async ({ page }) => {
   await page.getByTestId('delete-journal').click();
   await page.waitForURL('**/journals');
 
-  await page.getByRole('button', { name: 'Trashed' }).click();
+  await page.getByRole('button', { name: 'Terhapus' }).click();
   await expect(page.getByText(reference).first()).toBeVisible();
   const restoreButton = page.getByTestId(`restore-journal-${journalId}`);
   await expect(restoreButton).toHaveText('Restore as Draft');
@@ -316,6 +316,6 @@ test('trashes a draft journal and restores it as draft', async ({ page }) => {
   expect((await restoreReq).status()).toBe(200);
   await expect(page.getByText(reference)).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Draft' }).click();
+  await page.getByRole('button', { name: 'Diajukan' }).click();
   await expect(page.getByText(reference).first()).toBeVisible();
 });

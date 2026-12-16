@@ -150,7 +150,7 @@
 
   <div class="relative">
     <span
-      class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-text-muted text-sm"
+      class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 font-mono text-text-muted text-sm"
       >Rp</span
     >
     <input

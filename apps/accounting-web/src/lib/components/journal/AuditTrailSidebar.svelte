@@ -20,7 +20,7 @@
   function statusLabel(status: string): string {
     return (
       {
-        draft: 'Draft',
+        draft: 'Diajukan',
         submitted: 'Di review',
         rejected: 'Perlu Revisi',
         posted: 'Tersimpan',

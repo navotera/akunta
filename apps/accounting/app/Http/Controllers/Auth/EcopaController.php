@@ -135,7 +135,7 @@ class EcopaController extends EcopaAuthController
         $needsOnboarding = ! app(InstallationOnboardingService::class)->isCompleted()
             && PlatformOwner::check();
 
-        return ($spa !== '' ? $spa : url('')).($needsOnboarding ? '/onboarding' : '/dashboard');
+        return ($spa !== '' ? $spa : url('')).($needsOnboarding ? '/onboarding' : '/dashboard?resume=1');
     }
 
     protected function failureRedirect(): string

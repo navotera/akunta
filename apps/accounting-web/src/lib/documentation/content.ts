@@ -127,7 +127,7 @@ export const documentationArticles: DocumentationArticle[] = [
       {
         title: 'Prinsip yang perlu diingat',
         bullets: [
-          'Draft dan jurnal yang masih direview belum memengaruhi laporan keuangan.',
+          'Jurnal Diajukan dan jurnal yang masih direview belum memengaruhi laporan keuangan.',
           'Setiap jurnal wajib balance: total Debit sama dengan total Kredit.',
           'Tanggal jurnal harus berada dalam periode yang statusnya terbuka.',
           'Hak akses menentukan tombol dan data yang dapat dilihat setiap pengguna.',
@@ -219,7 +219,7 @@ export const documentationArticles: DocumentationArticle[] = [
         title: 'Operator',
         bullets: [
           'Periksa periode aktif.',
-          'Buat atau lengkapi jurnal Draft.',
+          'Buat atau lengkapi jurnal Diajukan.',
           'Tambahkan bukti transaksi.',
           'Pastikan warning bar hilang.',
           'Klik Ajukan Review.',
@@ -228,11 +228,11 @@ export const documentationArticles: DocumentationArticle[] = [
       {
         title: 'Supervisor atau Admin',
         bullets: [
-          'Buka tab In Review.',
+          'Buka tab Di review.',
           'Cocokkan akun, nominal, catatan, dan lampiran.',
           'Pilih Setujui & Posting jika benar.',
           'Pilih Tolak bila perlu diperbaiki.',
-          'Tinjau Audit Trail jika jurnal Saved diubah.',
+          'Tinjau Audit Trail jika jurnal Tersimpan diubah.',
         ],
       },
       {
@@ -249,7 +249,7 @@ export const documentationArticles: DocumentationArticle[] = [
       {
         title: 'Penutupan hari atau bulan',
         bullets: [
-          'Pastikan tidak ada transaksi penting tertinggal di Draft.',
+          'Pastikan tidak ada transaksi penting tertinggal di Diajukan.',
           'Periksa Neraca Saldo harus balance.',
           'Bandingkan Intern dan Fiskal.',
           'Tutup periode hanya setelah review selesai.',
@@ -345,7 +345,7 @@ export const documentationArticles: DocumentationArticle[] = [
       {
         title: 'Review sebelum menutup',
         description:
-          'Periksa Draft, In Review, Neraca Saldo, dan lampiran transaksi sebelum menutup periode.',
+          'Periksa Diajukan, Di review, Neraca Saldo, dan lampiran transaksi sebelum menutup periode.',
       },
       {
         title: 'Tutup periode',
@@ -458,33 +458,34 @@ export const documentationArticles: DocumentationArticle[] = [
     id: 'journal-status',
     category: 'journal',
     title: 'Status dan Proses Review Jurnal',
-    summary: 'Arti Draft, In Review, Saved, dan Need Revision serta tindakan pada setiap tahap.',
+    summary:
+      'Arti Diajukan, Di review, Tersimpan, dan Perlu Revisi serta tindakan pada setiap tahap.',
     icon: '⇢',
     minutes: 7,
     audience: 'Operator, supervisor, dan admin',
     keywords: ['draft', 'in review', 'saved', 'need revision', 'approve', 'tolak', 'posting'],
     sections: [
       {
-        title: 'Draft',
+        title: 'Diajukan',
         paragraphs: [
           'Jurnal masih dapat dilengkapi oleh pembuat dan belum memengaruhi laporan. Simpan Draft digunakan untuk pekerjaan yang belum final.',
         ],
       },
       {
-        title: 'In Review',
+        title: 'Di review',
         paragraphs: [
           'Jurnal telah diajukan operator. Supervisor memeriksa akun, nominal, lampiran, dan memo, lalu memilih Setujui & Posting atau Tolak.',
         ],
       },
       {
-        title: 'Saved',
+        title: 'Tersimpan',
         paragraphs: [
           'Jurnal sudah diposting dan memengaruhi saldo serta laporan. Operator hanya dapat membaca; supervisor/admin dapat mengubah melalui kewenangan khusus dan setiap perubahan masuk Audit Trail.',
         ],
         tone: 'success',
       },
       {
-        title: 'Need Revision',
+        title: 'Perlu Revisi',
         paragraphs: [
           'Reviewer menolak jurnal untuk diperbaiki. Baca alasan penolakan, perbaiki data, lalu ajukan kembali.',
         ],
@@ -498,7 +499,7 @@ export const documentationArticles: DocumentationArticle[] = [
       },
       {
         title: 'Reviewer memeriksa',
-        description: 'Buka tab In Review dan cocokkan jurnal dengan bukti transaksi.',
+        description: 'Buka tab Di review dan cocokkan jurnal dengan bukti transaksi.',
       },
       {
         title: 'Reviewer mengambil keputusan',
@@ -506,7 +507,8 @@ export const documentationArticles: DocumentationArticle[] = [
       },
       {
         title: 'Pantau hasil',
-        description: 'Jurnal yang disetujui masuk Saved; jurnal yang ditolak masuk Need Revision.',
+        description:
+          'Jurnal yang disetujui masuk Tersimpan; jurnal yang ditolak masuk Perlu Revisi.',
         href: '/journals',
         actionLabel: 'Buka daftar jurnal',
       },
@@ -572,7 +574,7 @@ export const documentationArticles: DocumentationArticle[] = [
     id: 'attachments-audit',
     category: 'journal',
     title: 'Lampiran dan Audit Trail',
-    summary: 'Mengelola bukti transaksi dan menelusuri perubahan jurnal Saved.',
+    summary: 'Mengelola bukti transaksi dan menelusuri perubahan jurnal Tersimpan.',
     icon: '◴',
     minutes: 7,
     audience: 'Operator, reviewer, auditor, dan admin',
@@ -591,7 +593,7 @@ export const documentationArticles: DocumentationArticle[] = [
       {
         title: 'Buka Audit Trail',
         description:
-          'Pada jurnal Saved, buka panel Audit Trail di sisi kanan. Badge menunjukkan jumlah riwayat.',
+          'Pada jurnal Tersimpan, buka panel Audit Trail di sisi kanan. Badge menunjukkan jumlah riwayat.',
       },
       {
         title: 'Pilih snapshot',
@@ -640,7 +642,7 @@ export const documentationArticles: DocumentationArticle[] = [
       {
         title: 'Buat template',
         description:
-          'Buka Journal Template, isi kode, nama, deskripsi, jenis jurnal, mode buku, serta baris debit/kredit.',
+          'Buka Template Jurnal, isi kode, nama, deskripsi, jenis jurnal, mode buku, serta baris debit/kredit.',
         href: '/template-jurnal',
         actionLabel: 'Kelola template',
       },
@@ -763,9 +765,9 @@ export const documentationArticles: DocumentationArticle[] = [
         ],
       },
       {
-        title: 'Hanya jurnal Saved',
+        title: 'Hanya jurnal Tersimpan',
         paragraphs: [
-          'Laporan hanya menghitung jurnal yang sudah diposting/Saved. Draft, In Review, dan Need Revision tidak mengubah angka laporan.',
+          'Laporan hanya menghitung jurnal yang sudah diposting/Tersimpan. Diajukan, Di review, dan Perlu Revisi tidak mengubah angka laporan.',
         ],
         tone: 'info',
       },
@@ -808,7 +810,7 @@ export const documentationArticles: DocumentationArticle[] = [
     prerequisites: [
       'Entitas menggunakan mode Intern dan Fiskal Independen.',
       'Akun Fiskal dan dasar hukum sudah disiapkan.',
-      'Jurnal Fiskal terkait sudah Saved bila koreksi merujuk jurnal.',
+      'Jurnal Fiskal terkait sudah Tersimpan bila koreksi merujuk jurnal.',
     ],
     steps: [
       {
@@ -862,14 +864,14 @@ export const documentationArticles: DocumentationArticle[] = [
       {
         title: 'Fungsi Jurnal Fiskal sumber (opsional)',
         paragraphs: [
-          'Jurnal Fiskal sumber adalah referensi audit trail ke satu jurnal Fiskal Saved/posted yang menjadi dasar ditemukannya koreksi. Pemilihannya membantu reviewer memeriksa akun, nominal, uraian, dan bukti transaksi asal serta mengurangi risiko koreksi ganda.',
+          'Jurnal Fiskal sumber adalah referensi audit trail ke satu jurnal Fiskal Tersimpan/posted yang menjadi dasar ditemukannya koreksi. Pemilihannya membantu reviewer memeriksa akun, nominal, uraian, dan bukti transaksi asal serta mengurangi risiko koreksi ganda.',
           'Referensi ini tidak mengubah, membalik, atau menambahkan Debit/Kredit pada jurnal sumber. Posting, saldo, lampiran, dan status jurnal sumber tetap independen dari koreksi.',
         ],
         bullets: [
           'Pilih jurnal sumber jika koreksi berasal dari satu jurnal Fiskal yang jelas.',
           'Kosongkan jika koreksi berasal dari rekap banyak jurnal, perhitungan eksternal, kebijakan, atau temuan yang tidak dapat dipetakan ke satu jurnal.',
           'Jika sumbernya lebih dari satu, jelaskan cakupan transaksi pada alasan koreksi dan lampirkan rekap atau bukti pendukung.',
-          'Jurnal Intern serta jurnal Fiskal yang belum Saved/posted tidak dapat dipilih.',
+          'Jurnal Intern serta jurnal Fiskal yang belum Tersimpan/posted tidak dapat dipilih.',
         ],
         tone: 'info',
       },
@@ -922,7 +924,7 @@ export const documentationArticles: DocumentationArticle[] = [
           'Akun yang dapat dipilih adalah Pendapatan, Harga Pokok Penjualan (HPP), dan Beban/Biaya.',
           'Akun neraca seperti Bank (Aset) dan Modal (Ekuitas) tidak ditampilkan karena bukan akun yang dikoreksi melalui rekonsiliasi laba fiskal.',
           'Setoran modal tetap dicatat sebagai jurnal Debit Bank dan Kredit Modal; transaksi tersebut bukan pendapatan usaha dan tidak perlu dimasukkan sebagai Koreksi Fiskal.',
-          'Jurnal sumber bersifat opsional dan hanya menampilkan jurnal Fiskal yang sudah Saved/posted. Jurnal Intern atau jurnal yang belum Saved tidak akan muncul.',
+          'Jurnal sumber bersifat opsional dan hanya menampilkan jurnal Fiskal yang sudah Tersimpan/posted. Jurnal Intern atau jurnal yang belum Tersimpan tidak akan muncul.',
         ],
         tone: 'info',
       },
@@ -1251,7 +1253,7 @@ export const documentationArticles: DocumentationArticle[] = [
       {
         title: 'Laporan kosong atau tidak berubah',
         bullets: [
-          'Pastikan jurnal sudah Saved, bukan Draft/In Review.',
+          'Pastikan jurnal sudah Tersimpan, bukan Diajukan/Di review.',
           'Periksa filter tanggal.',
           'Periksa tab buku Intern/Fiskal.',
           'Klik Tampilkan setelah mengubah tanggal.',
@@ -1324,7 +1326,7 @@ export const documentationArticles: DocumentationArticle[] = [
         ],
       },
       {
-        title: 'Posting / Saved',
+        title: 'Posting / Tersimpan',
         paragraphs: ['Proses mengesahkan jurnal agar memengaruhi saldo dan laporan.'],
       },
       {

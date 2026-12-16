@@ -174,29 +174,27 @@
   );
 </script>
 
-<div class="min-h-full bg-[#fafbfc] px-5 py-6 text-[#252f4a] lg:px-8">
+<div class="min-h-full px-6 py-6">
   <div class="mx-auto max-w-[1500px]">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <div class="mb-1 flex items-center gap-2 text-xs font-medium text-[#78829d]">
-          <span>Jurnal</span><span>›</span><span class="text-[#4b5675]">Auto Mapping</span>
-        </div>
-        <h1 class="text-[24px] font-bold tracking-[-0.02em] text-[#071437]">Auto Mapping</h1>
-        <p class="mt-1 text-[13px] text-[#78829d]">
+        <p class="text-xs font-medium text-text-muted">Jurnal / Auto Mapping</p>
+        <h1 class="text-2xl font-bold">Auto Mapping</h1>
+        <p class="mt-1 text-sm text-text-muted">
           Kelola data masuk dari sumber eksternal dan proses pemetaan otomatis ke jurnal.
         </p>
       </div>
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="inline-flex h-10 items-center gap-2 rounded-md border border-[#dbdfe9] bg-white px-4 text-[13px] font-semibold text-[#4b5675] shadow-[0_1px_2px_rgba(15,23,42,.04)] hover:border-[#1b84ff] hover:text-[#1b84ff]"
+          class="inline-flex h-10 items-center gap-2 rounded-md border border-border-default bg-white px-4 text-sm font-semibold text-gray-600 shadow-[0_1px_2px_rgba(15,23,42,.04)] hover:border-primary hover:text-primary"
           onclick={() => goto('/integrasi')}
         >
           <span aria-hidden="true">⚙</span> Integrasi
         </button>
         <button
           type="button"
-          class="inline-flex h-10 items-center gap-2 rounded-md bg-[#1b84ff] px-4 text-[13px] font-semibold text-white shadow-sm hover:bg-[#056ee9] disabled:opacity-50"
+          class="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-active disabled:opacity-50"
           onclick={syncRows}
           disabled={loading}
         >
@@ -205,17 +203,17 @@
       </div>
     </div>
 
-    <section class="mt-7 rounded-lg border border-[#dbdfe9] bg-white p-5 shadow-sm">
-      <h2 class="text-[15px] font-semibold text-[#071437]">Pemetaan Entitas Sumber</h2>
-      <p class="mt-1 text-[13px] text-[#78829d]">
+    <section class="mt-7 rounded-lg border border-border-default bg-white p-5 shadow-sm">
+      <h2 class="text-lg font-semibold text-text-strong">Pemetaan Entitas Sumber</h2>
+      <p class="mt-1 text-sm text-text-muted">
         Hubungkan ID entitas dari aplikasi pengirim ke {tenant.name ?? 'entitas Akunta ini'}.
         Aplikasi cukup mengirim <code>source_entity_id</code>; ID entitas Akunta tidak perlu
         disimpan di aplikasi pengirim.
       </p>
       {#if entityLinks.length > 0}
         <div class="mt-4 overflow-x-auto">
-          <table class="w-full min-w-[560px] text-left text-[13px]">
-            <thead class="border-b border-[#e5e7eb] text-[#78829d]"
+          <table class="w-full min-w-[560px] text-left text-sm">
+            <thead class="border-b border-border-soft text-text-muted"
               ><tr>
                 <th class="py-2">Aplikasi</th><th class="py-2">ID Entitas Sumber</th><th
                   class="py-2">Entitas Akunta</th
@@ -224,9 +222,9 @@
             >
             <tbody>
               {#each entityLinks as link (link.id)}
-                <tr class="border-b border-[#f1f1f4]">
+                <tr class="border-b border-gray-100">
                   <td class="py-2">{link.app.name} ({link.app.code})</td>
-                  <td class="py-2 font-mono text-[12px]">{link.source_entity_id}</td>
+                  <td class="py-2 font-mono text-sm">{link.source_entity_id}</td>
                   <td class="py-2">{tenant.name}</td>
                   <td class="py-2 text-right">
                     {#if can('automapping.entity_link.manage')}
@@ -246,10 +244,10 @@
       {/if}
       {#if can('automapping.entity_link.manage')}
         <form class="mt-4 flex flex-wrap items-end gap-3" onsubmit={addEntityLink}>
-          <label class="flex min-w-[180px] flex-col gap-1 text-[12px] font-medium text-[#4b5675]">
+          <label class="flex min-w-[180px] flex-col gap-1 text-sm font-medium text-gray-600">
             Aplikasi sumber
             <select
-              class="h-10 rounded-md border border-[#dbdfe9] bg-white px-3"
+              class="h-10 rounded-md border border-border-default bg-white px-3"
               bind:value={linkAppCode}
               required
             >
@@ -258,12 +256,10 @@
                 >{/each}
             </select>
           </label>
-          <label
-            class="flex min-w-[260px] flex-1 flex-col gap-1 text-[12px] font-medium text-[#4b5675]"
-          >
+          <label class="flex min-w-[260px] flex-1 flex-col gap-1 text-sm font-medium text-gray-600">
             ID entitas di aplikasi sumber
             <input
-              class="h-10 rounded-md border border-[#dbdfe9] px-3 font-mono"
+              class="h-10 rounded-md border border-border-default px-3 font-mono"
               bind:value={sourceEntityId}
               maxlength="160"
               placeholder="UUID dari Asseto, POSO, atau aplikasi lain"
@@ -272,72 +268,72 @@
           </label>
           <button
             type="submit"
-            class="h-10 rounded-md bg-[#1b84ff] px-4 text-[13px] font-semibold text-white disabled:opacity-50"
+            class="h-10 rounded-md bg-primary px-4 text-sm font-semibold text-white disabled:opacity-50"
             disabled={linkBusy || !linkAppCode}>Simpan Pemetaan</button
           >
         </form>
       {/if}
-      {#if linkError}<p class="mt-3 text-[13px] text-[#d61f52]">{linkError}</p>{/if}
+      {#if linkError}<p class="mt-3 text-sm text-[#d61f52]">{linkError}</p>{/if}
     </section>
 
-    <div class="mt-7 border-b border-[#dbdfe9]">
+    <div class="mt-7 border-b border-border-default">
       <div class="flex gap-7">
         <button
           type="button"
-          class="relative pb-3 text-[13px] font-semibold {activeTab === 'mapped'
-            ? 'text-[#1b84ff]'
-            : 'text-[#78829d] hover:text-[#4b5675]'}"
+          class="relative pb-3 text-sm font-semibold {activeTab === 'mapped'
+            ? 'text-primary'
+            : 'text-text-muted hover:text-gray-600'}"
           onclick={() => (activeTab = 'mapped')}
         >
           Auto Mapped <span
-            class="ml-1 rounded-full bg-[#eff6ff] px-1.5 py-0.5 text-[11px] text-[#1b84ff]"
+            class="ml-1 rounded-full bg-primary-light px-1.5 py-0.5 text-xs text-primary"
             >{rows.filter((row) => row.status === 'mapped').length}</span
           >
           {#if activeTab === 'mapped'}<span
-              class="absolute inset-x-0 bottom-[-1px] h-0.5 rounded-full bg-[#1b84ff]"
+              class="absolute inset-x-0 bottom-[-1px] h-0.5 rounded-full bg-primary"
             ></span>{/if}
         </button>
         <button
           type="button"
-          class="relative pb-3 text-[13px] font-semibold {activeTab === 'raw'
-            ? 'text-[#1b84ff]'
-            : 'text-[#78829d] hover:text-[#4b5675]'}"
+          class="relative pb-3 text-sm font-semibold {activeTab === 'raw'
+            ? 'text-primary'
+            : 'text-text-muted hover:text-gray-600'}"
           onclick={() => (activeTab = 'raw')}
         >
           Raw Data / Belum Dimapping <span
-            class="ml-1 rounded-full bg-[#fff8dd] px-1.5 py-0.5 text-[11px] text-[#a16a00]"
+            class="ml-1 rounded-full bg-[#fff8dd] px-1.5 py-0.5 text-xs text-[#a16a00]"
             >{rows.filter((row) => row.status !== 'mapped').length}</span
           >
           {#if activeTab === 'raw'}<span
-              class="absolute inset-x-0 bottom-[-1px] h-0.5 rounded-full bg-[#1b84ff]"
+              class="absolute inset-x-0 bottom-[-1px] h-0.5 rounded-full bg-primary"
             ></span>{/if}
         </button>
       </div>
     </div>
 
     <section
-      class="mt-5 rounded-lg border border-[#dbdfe9] bg-white shadow-[0_1px_2px_rgba(15,23,42,.04)]"
+      class="mt-5 rounded-lg border border-border-default bg-white shadow-[0_1px_2px_rgba(15,23,42,.04)]"
     >
-      <div class="flex flex-wrap items-center gap-2 border-b border-[#e5e7eb] p-4">
+      <div class="flex flex-wrap items-center gap-2 border-b border-border-soft p-4">
         <label class="relative min-w-[240px] flex-1 lg:max-w-[380px]">
-          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#99a1b7]"
+          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             >⌕</span
           >
           <input
-            class="h-10 w-full rounded-md border border-[#dbdfe9] bg-white pl-9 pr-3 text-[13px] outline-none placeholder:text-[#99a1b7] focus:border-[#1b84ff] focus:ring-4 focus:ring-[#1b84ff]/10"
+            class="h-10 w-full rounded-md border border-border-default bg-white pl-9 pr-3 text-sm outline-none placeholder:text-gray-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
             bind:value={search}
             placeholder="Cari berdasarkan source, referensi, atau jurnal..."
           />
         </label>
         <select
-          class="h-10 min-w-[160px] rounded-md border border-[#dbdfe9] bg-white px-3 text-[13px] text-[#4b5675] outline-none focus:border-[#1b84ff]"
+          class="h-10 min-w-[160px] rounded-md border border-border-default bg-white px-3 text-sm text-gray-600 outline-none focus:border-primary"
           bind:value={sourceFilter}
         >
           <option value="">Semua Source</option>
           {#each sources as source}<option value={source}>{sourceLabel(source)}</option>{/each}
         </select>
         <select
-          class="h-10 min-w-[145px] rounded-md border border-[#dbdfe9] bg-white px-3 text-[13px] text-[#4b5675] outline-none focus:border-[#1b84ff]"
+          class="h-10 min-w-[145px] rounded-md border border-border-default bg-white px-3 text-sm text-gray-600 outline-none focus:border-primary"
           bind:value={statusFilter}
         >
           <option value="">Semua Status</option><option value="mapped">Auto Mapped</option><option
@@ -346,30 +342,30 @@
         </select>
         <input
           type="date"
-          class="h-10 rounded-md border border-[#dbdfe9] bg-white px-3 text-[13px] text-[#4b5675] outline-none focus:border-[#1b84ff]"
+          class="h-10 rounded-md border border-border-default bg-white px-3 text-sm text-gray-600 outline-none focus:border-primary"
           bind:value={dateFilter}
           aria-label="Filter tanggal"
         />
         <button
           type="button"
-          class="inline-flex h-10 items-center gap-2 rounded-md border border-[#dbdfe9] px-3 text-[13px] font-semibold text-[#4b5675] hover:border-[#1b84ff] hover:text-[#1b84ff]"
+          class="inline-flex h-10 items-center gap-2 rounded-md border border-border-default px-3 text-sm font-semibold text-gray-600 hover:border-primary hover:text-primary"
           onclick={clearFilters}>⚱ Filter</button
         >
       </div>
 
       {#if loading}
-        <div class="p-12 text-center text-[13px] text-[#78829d]">Memuat data Auto Mapping...</div>
+        <div class="p-12 text-center text-sm text-text-muted">Memuat data Auto Mapping...</div>
       {:else if error}
-        <div class="p-12 text-center text-[13px] text-[#f8285a]">{error}</div>
+        <div class="p-12 text-center text-sm text-[#f8285a]">{error}</div>
       {:else if visibleRows.length === 0}
-        <div class="p-12 text-center text-[13px] text-[#78829d]">
+        <div class="p-12 text-center text-sm text-text-muted">
           Belum ada data pada tab atau filter ini.
         </div>
       {:else}
         <div class="overflow-x-auto">
           <table class="w-full min-w-[980px] text-left">
             <thead
-              class="bg-[#fafafb] text-[11px] font-semibold uppercase tracking-[0.04em] text-[#78829d]"
+              class="bg-page-bg text-xs font-semibold uppercase tracking-[0.04em] text-text-muted"
             >
               <tr
                 ><th class="w-12 px-4 py-3 text-center">#</th><th class="px-4 py-3">Waktu Masuk</th
@@ -381,55 +377,55 @@
                 ></tr
               >
             </thead>
-            <tbody class="text-[13px]">
+            <tbody class="text-sm">
               {#each visibleRows as row, index (row.id)}
                 <tr
-                  class="cursor-pointer border-t border-[#e5e7eb] transition-colors hover:bg-[#fafafb]"
+                  class="cursor-pointer border-t border-border-soft transition-colors hover:bg-page-bg"
                   data-return-row={`automapping:${row.id}`}
                   onclick={() => {
                     listReturn.remember(row.id);
                     void goto(`/auto-mapping/${row.id}`);
                   }}
                 >
-                  <td class="px-4 py-3.5 text-center text-[#78829d]">{index + 1}</td>
-                  <td class="whitespace-nowrap px-4 py-3.5 text-[#4b5675]"
+                  <td class="px-4 py-3.5 text-center text-text-muted">{index + 1}</td>
+                  <td class="whitespace-nowrap px-4 py-3.5 text-gray-600"
                     >{formatDateTime(row.created_at)}</td
                   >
-                  <td class="px-4 py-3.5 font-semibold text-[#252f4a]"
+                  <td class="px-4 py-3.5 font-semibold text-text-default"
                     >{sourceLabel(row.source_type)}</td
                   >
-                  <td class="px-4 py-3.5 font-mono text-[12px] text-[#4b5675]">{row.id}</td>
+                  <td class="px-4 py-3.5 font-mono text-sm text-gray-600">{row.id}</td>
                   <td class="px-4 py-3.5"
                     ><span
-                      class="rounded px-2 py-1 text-[11px] font-semibold {row.status === 'mapped'
+                      class="rounded px-2 py-1 text-xs font-semibold {row.status === 'mapped'
                         ? 'bg-[#dfffea] text-[#0d9448]'
                         : row.status === 'failed'
                           ? 'bg-[#ffeef3] text-[#d61f52]'
                           : 'bg-[#fff8dd] text-[#a16a00]'}">{statusLabel(row.status)}</span
                     ></td
                   >
-                  <td class="px-4 py-3.5 text-[#4b5675]">{row.rule?.name ?? 'Belum ada rule'}</td>
-                  <td class="px-4 py-3.5 font-mono text-[12px] text-[#1b84ff]"
-                    >{row.journal_id ?? '—'}</td
+                  <td class="px-4 py-3.5 text-gray-600">{row.rule?.name ?? 'Belum ada rule'}</td>
+                  <td class="px-4 py-3.5 font-mono text-sm text-primary">{row.journal_id ?? '—'}</td
                   >
-                  <td class="px-4 py-3.5 text-right font-mono tabular-nums text-[#4b5675]">—</td>
-                  <td class="px-4 py-3.5 text-center text-[#78829d]">◉</td>
+                  <td class="px-4 py-3.5 text-right font-mono tabular-nums text-gray-600">—</td>
+                  <td class="px-4 py-3.5 text-center text-text-muted">◉</td>
                 </tr>
               {/each}
             </tbody>
           </table>
         </div>
         <div
-          class="flex flex-wrap items-center justify-between gap-3 border-t border-[#e5e7eb] px-4 py-3 text-[12px] text-[#78829d]"
+          class="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft px-4 py-3 text-sm text-text-muted"
         >
           <span>Menampilkan 1 – {visibleRows.length} dari {visibleRows.length} data</span>
           <div class="flex items-center gap-1">
-            <button type="button" class="h-8 w-8 rounded border border-[#dbdfe9] text-[#99a1b7]"
+            <button type="button" class="h-8 w-8 rounded border border-border-default text-gray-400"
               >‹</button
-            ><button type="button" class="h-8 w-8 rounded bg-[#1b84ff] font-semibold text-white"
+            ><button type="button" class="h-8 w-8 rounded bg-primary font-semibold text-white"
               >1</button
-            ><button type="button" class="h-8 w-8 rounded border border-[#dbdfe9] text-[#99a1b7]"
-              >›</button
+            ><button
+              type="button"
+              class="h-8 w-8 rounded border border-border-default text-gray-400">›</button
             >
           </div>
         </div>

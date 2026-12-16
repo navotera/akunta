@@ -119,7 +119,7 @@ it('links the legacy tenant to the default organisation on the Platform Owner lo
     $before = app(EcopaOrganizationLinker::class)->counts();
 
     ecopaLogin(claimsFor('ecopa-platform-admin', 'platform@example.test', 'admin', DEFAULT_ORG, platformAdmin: true))
-        ->assertRedirect('https://spa.example.test/dashboard');
+        ->assertRedirect('https://spa.example.test/dashboard?resume=1');
 
     $tenant = $legacy['tenant']->fresh();
     expect($tenant->ecopa_organization_id)->toBe('1')
@@ -147,7 +147,7 @@ it('links the legacy tenant to the default organisation on the Platform Owner lo
 
     // A second Platform Owner login is a no-op.
     ecopaLogin(claimsFor('ecopa-platform-admin', 'platform@example.test', 'admin', DEFAULT_ORG, platformAdmin: true))
-        ->assertRedirect('https://spa.example.test/dashboard');
+        ->assertRedirect('https://spa.example.test/dashboard?resume=1');
     expect(DB::table('audit_log')->where('action', 'tenant.ecopa_organization_linked')->count())->toBe(1)
         ->and(Tenant::query()->count())->toBe(1);
 })->skip(fn () => rlsHttpMode(), 'Adopting legacy data at login is an owner step (ecopa:link-organization); Row-Level Security forbids it to the application role.');
@@ -158,7 +158,7 @@ it('keeps legacy users and their roles working after the link', function () {
     auth()->logout();
 
     ecopaLogin(claimsFor('ecopa-anggota-lama', 'anggota-lama@example.test', 'user', DEFAULT_ORG))
-        ->assertRedirect('https://spa.example.test/dashboard');
+        ->assertRedirect('https://spa.example.test/dashboard?resume=1');
 
     $this->assertAuthenticatedAs($legacy['member']);
     expect(User::query()->count())->toBe(3)
@@ -184,7 +184,7 @@ it('does not link on a login that is not from the Platform Owner', function () {
     $legacy = legacyInstallation();
 
     ecopaLogin(claimsFor('ecopa-admin-lama', 'admin-lama@example.test', 'admin', DEFAULT_ORG))
-        ->assertRedirect('https://spa.example.test/dashboard');
+        ->assertRedirect('https://spa.example.test/dashboard?resume=1');
 
     expect($legacy['tenant']->fresh()->ecopa_organization_id)->toBeNull()
         ->and($legacy['admin']->fresh()->ecopa_platform_admin)->toBeFalse()
@@ -196,7 +196,7 @@ it('keeps logins without an organisation claim working as before', function () {
     $legacy = legacyInstallation();
 
     ecopaLogin(claimsFor('ecopa-admin-lama', 'admin-lama@example.test', 'admin', null))
-        ->assertRedirect('https://spa.example.test/dashboard');
+        ->assertRedirect('https://spa.example.test/dashboard?resume=1');
 
     expect($legacy['tenant']->fresh()->ecopa_organization_id)->toBeNull()
         ->and(session('ecopa.organization'))->toBeNull();

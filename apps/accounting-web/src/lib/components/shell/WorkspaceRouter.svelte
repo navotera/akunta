@@ -14,6 +14,7 @@
     initializeWorkspace,
     isWorkspaceHref,
     persistWorkspace,
+    RESUME_HREF,
     setWorkspaceTabLimit,
     workspace,
     type WorkspaceScope,
@@ -21,6 +22,16 @@
 
   function currentHref(): string {
     return `${$page.url.pathname}${$page.url.search}`;
+  }
+
+  // Login flows land on RESUME_HREF to reopen the last page; a plain /dashboard stays on Dashboard.
+  function isResumeLanding(href: string): boolean {
+    return href === RESUME_HREF;
+  }
+
+  function resumeTarget(scope: WorkspaceScope | null): string {
+    const persistedHref = getPersistedWorkspaceHref(scope);
+    return persistedHref && canVisitWorkspacePage(persistedHref) ? persistedHref : workspaceHome();
   }
 
   function openDashboard() {
@@ -56,14 +67,13 @@
     const changedScope =
       workspace.scope &&
       (workspace.scope.userId !== scope.userId || workspace.scope.entityId !== scope.entityId);
-    const persistedHref = getPersistedWorkspaceHref(scope);
     const switchedEntity = consumeWorkspaceSwitch(scope);
     const target =
-      href === '/dashboard' || changedScope || switchedEntity
-        ? persistedHref && canVisitWorkspacePage(persistedHref)
-          ? persistedHref
-          : workspaceHome()
-        : href;
+      isResumeLanding(href) || changedScope || switchedEntity
+        ? resumeTarget(scope)
+        : href === '/dashboard' && !canVisitWorkspacePage(href)
+          ? workspaceHome()
+          : href;
     initializeWorkspace(target, scope, canVisitWorkspacePage, maxTabs);
     try {
       if (target !== href) await goto(target, { replaceState: true });
@@ -97,6 +107,10 @@
     $page.url.pathname;
     $page.url.search;
     const href = currentHref();
+    if (isResumeLanding(href) && workspace.initialized && !restoringWorkspace) {
+      void goto(resumeTarget(workspace.scope), { replaceState: true });
+      return;
+    }
     if (
       !workspace.initialized ||
       workspace.switching ||
