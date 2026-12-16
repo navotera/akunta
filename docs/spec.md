@@ -927,7 +927,7 @@ mengganti tahun atau mempersempitnya ke satu bulan. Dengan `year` (dan opsional
 tersebut sehingga satu tahun dapat mencakup beberapa periode; pembanding adalah
 tahun atau bulan sebelumnya, dan saldo neraca dihitung sampai akhir rentang.
 Tanpa `year`, perilaku periode aktif di atas tetap berlaku. Tombol Download
-Summary (`GET /api/v1/spa/widgets/financial-pulse/export`) mengunduh workbook
+(`GET /api/v1/spa/widgets/financial-pulse/export`) mengunduh workbook
 xlsx untuk filter yang sama: Ringkasan (Saldo Kas & Bank, Pendapatan, Beban,
 Laba Bersih), Tren Pendapatan & Beban, dan pivot Komposisi Pendapatan per akun
 per bulan dengan Grand Total. Endpoint ini memakai permission `dashboard.read`
