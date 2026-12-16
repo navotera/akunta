@@ -919,6 +919,19 @@ Seluruh ringkasan dashboard dibatasi oleh entitas aktif dan periode aktif. Clien
 mengirim ID keduanya, backend wajib memastikan periode tersebut dimiliki oleh
 entitas aktif, dan hanya jurnal pada pasangan entity-periode itu yang boleh masuk
 ke metrik periode. Saldo neraca ditampilkan sampai tanggal akhir periode aktif.
+
+Amendment 2026-12-16 — filter tahun/bulan: dashboard Intern secara default
+menampilkan satu tahun kalender dari tahun periode aktif, dan user dapat
+mengganti tahun atau mempersempitnya ke satu bulan. Dengan `year` (dan opsional
+`month`), metrik memakai jurnal posted entitas aktif berdasarkan rentang tanggal
+tersebut sehingga satu tahun dapat mencakup beberapa periode; pembanding adalah
+tahun atau bulan sebelumnya, dan saldo neraca dihitung sampai akhir rentang.
+Tanpa `year`, perilaku periode aktif di atas tetap berlaku. Tombol Download
+(`GET /api/v1/spa/widgets/financial-pulse/export`) mengunduh workbook
+xlsx untuk filter yang sama: Ringkasan (Saldo Kas & Bank, Pendapatan, Beban,
+Laba Bersih), Tren Pendapatan & Beban, dan pivot Komposisi Pendapatan per akun
+per bulan dengan Grand Total. Endpoint ini memakai permission `dashboard.read`
+yang sama dengan dashboard, sehingga Inspector tetap tidak dapat mengaksesnya.
 Pergantian entitas atau periode wajib memuat ulang seluruh ringkasan agar data
 dari konteks sebelumnya tidak tertinggal di UI. Pilihan periode dari entitas
 sebelumnya wajib dibuang ketika workspace diganti; karena PT. Fake Data hanya
@@ -1210,6 +1223,14 @@ buku secara berdampingan untuk perbandingan dan tidak membentuk ledger ketiga
 atau menggabungkan saldo Intern dengan Fiskal.
 
 **Export:** PDF, Excel (xlsx), CSV.
+
+Amendment 2026-12-16 — Download Laba Rugi: tombol Download pada halaman Laba
+Rugi mengunduh xlsx untuk rentang Mulai–Sampai yang sedang ditampilkan melalui
+`GET /api/v1/spa/reports/income-statement/export` (`period_start`,
+`period_end`, `journal_mode`). Endpoint memakai validasi dan otorisasi yang sama
+dengan laporan JSON: permission `report.read` serta akses buku Intern/Fiskal
+(Inspector hanya Fiskal). Mode `both` menghasilkan sheet Intern dan Fiskal
+terpisah, bukan saldo gabungan.
 
 **Consolidated report:** Untuk multi-entitas mode parent-subsidiary — konsolidasi otomatis dengan eliminasi transaksi intercompany.
 

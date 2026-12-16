@@ -7,6 +7,8 @@ use Akunta\Rbac\Models\User;
 use App\Models\EcopaConfigIntegration;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use OpenSpout\Reader\XLSX\Reader;
 use Tests\TestCase;
 
 /*
@@ -109,4 +111,39 @@ function platformOwnerSession(User $user, array $session = []): array
 function rlsHttpMode(): bool
 {
     return env('AKUNTA_RLS_TEST_HTTP') === '1';
+}
+
+/**
+ * Rows of every sheet of a streamed xlsx response, keyed by sheet name.
+ *
+ * @return array<string, list<list<mixed>>>
+ */
+function readXlsxResponse(TestResponse $response): array
+{
+    $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
+    file_put_contents($path, $response->streamedContent());
+    $reader = new Reader;
+    $reader->open($path);
+    $sheets = [];
+    foreach ($reader->getSheetIterator() as $sheet) {
+        foreach ($sheet->getRowIterator() as $row) {
+            $sheets[$sheet->getName()][] = $row->toArray();
+        }
+    }
+    $reader->close();
+    unlink($path);
+
+    return $sheets;
+}
+
+/** The value next to the first row whose second cell is $label (e.g. "Laba Bersih"). */
+function xlsxValueAfter(array $rows, string $label): mixed
+{
+    foreach ($rows as $row) {
+        if (($row[1] ?? null) === $label) {
+            return $row[2] ?? null;
+        }
+    }
+
+    return null;
 }

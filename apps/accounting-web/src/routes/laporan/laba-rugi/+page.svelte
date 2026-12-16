@@ -22,6 +22,25 @@
   let error = $state<string | null>(null);
   let journalMode = $state<BookToggleValue>('internal');
   let isInspector = $derived(isFiscalInspector());
+  let downloading = $state(false);
+
+  // Downloads what is on screen: the range and book of the last loaded report.
+  async function download() {
+    if (!report) return;
+    downloading = true;
+    error = null;
+    try {
+      await reportingApi.downloadIncomeStatement(
+        report.period_start,
+        report.period_end,
+        journalMode,
+      );
+    } catch (e) {
+      error = (e as Error).message;
+    } finally {
+      downloading = false;
+    }
+  }
 
   async function load() {
     loading = true;
@@ -101,31 +120,59 @@
     />
   {/snippet}
   {#snippet toolbar()}
-    <label class="text-sm">
-      <span class="block font-medium mb-1">Mulai</span>
-      <DateInput
-        value={periodStart}
-        onChange={(iso) => (periodStart = iso)}
-        testId="report-period-start"
-      />
-    </label>
-    <label class="text-sm">
-      <span class="block font-medium mb-1">Sampai</span>
-      <DateInput
-        value={periodEnd}
-        onChange={(iso) => (periodEnd = iso)}
-        testId="report-period-end"
-      />
-    </label>
-    <button
-      type="button"
-      class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"
-      onclick={load}
-      disabled={loading}
-      data-testid="report-run"
-    >
-      {loading ? 'Memuat…' : 'Tampilkan'}
-    </button>
+    <div class="flex w-full flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-sm font-medium text-text-muted">Periode</span>
+        <label class="w-36">
+          <span class="sr-only">Mulai</span>
+          <DateInput
+            value={periodStart}
+            onChange={(iso) => (periodStart = iso)}
+            class="h-9"
+            testId="report-period-start"
+          />
+        </label>
+        <span class="text-sm text-text-muted" aria-hidden="true">–</span>
+        <label class="w-36">
+          <span class="sr-only">Sampai</span>
+          <DateInput
+            value={periodEnd}
+            onChange={(iso) => (periodEnd = iso)}
+            class="h-9"
+            testId="report-period-end"
+          />
+        </label>
+        <button
+          type="button"
+          class="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"
+          onclick={load}
+          disabled={loading}
+          data-testid="report-run"
+        >
+          {loading ? 'Memuat…' : 'Tampilkan'}
+        </button>
+      </div>
+      <button
+        type="button"
+        class="ml-auto inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-50"
+        onclick={download}
+        disabled={!report || loading || downloading}
+        data-testid="report-download"
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          ><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg
+        >
+        {downloading ? 'Menyiapkan…' : 'Download'}
+      </button>
+    </div>
   {/snippet}
 
   {#if error}

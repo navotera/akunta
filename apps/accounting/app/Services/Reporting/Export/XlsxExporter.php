@@ -59,38 +59,38 @@ class XlsxExporter
         });
     }
 
+    /** One sheet per book: Intern/Fiskal, or both when the report carries a `fiscal` section. */
     public function exportIncomeStatement(array $report, string $entityName): StreamedResponse
     {
-        return $this->stream($this->filename('laba-rugi', $report['period_start'].'_'.$report['period_end']), function (Writer $w) use ($report, $entityName) {
-            $this->writeTitle($w, 'Laporan Laba Rugi (Income Statement)', $entityName, $report['period_start'].' s/d '.$report['period_end']);
+        $books = isset($report['fiscal']) ? [$report, $report['fiscal']] : [$report];
+        $suffix = count($books) > 1 ? 'intern-fiskal' : ($report['journal_mode'] ?? 'internal');
 
-            $sections = [
-                'Pendapatan' => $report['revenue'] ?? null,
-                'HPP' => $report['cogs'] ?? null,
-                'Beban' => $report['expenses'] ?? null,
-            ];
+        return $this->stream($this->filename('laba-rugi-'.$suffix, $report['period_start'].'_'.$report['period_end']), function (Writer $w) use ($books, $entityName) {
+            $money = (new Style)->setFormat('#,##0');
+            $moneyTotal = $this->totalStyle()->setFormat('#,##0');
+            foreach ($books as $index => $book) {
+                $bookLabel = ($book['journal_mode'] ?? 'internal') === 'fiscal' ? 'Fiskal' : 'Intern';
+                $sheet = $index === 0 ? $w->getCurrentSheet() : $w->addNewSheetAndMakeItCurrent();
+                $sheet->setName('Laba Rugi '.$bookLabel);
+                $sheet->setColumnWidth(10, 1);
+                $sheet->setColumnWidth(48, 2);
+                $sheet->setColumnWidth(20, 3);
+                $this->writeTitle($w, 'Laporan Laba Rugi — Buku '.$bookLabel, $entityName, $book['period_start'].' s/d '.$book['period_end']);
 
-            foreach ($sections as $label => $section) {
-                if (! $section) {
-                    continue;
+                foreach (['Pendapatan' => 'revenue', 'Harga Pokok Penjualan' => 'cogs', 'Beban Operasional' => 'expenses'] as $label => $key) {
+                    $section = $book[$key];
+                    $this->writeRow($w, [$label], $this->sectionStyle());
+                    $this->writeRow($w, ['Kode', 'Nama Akun', 'Nilai'], $this->headerStyle());
+                    foreach ($section['lines'] as $line) {
+                        $w->addRow(Row::fromValues([$line->code, $line->name, (float) $line->balance], $money));
+                    }
+                    $w->addRow(Row::fromValues(['', 'Total '.$label, (float) $section['total']], $moneyTotal));
+                    $this->writeRow($w, ['']);
                 }
-                $this->writeRow($w, [$label], $this->sectionStyle());
-                $this->writeRow($w, ['Kode', 'Nama Akun', 'Saldo'], $this->headerStyle());
-                foreach ($section['lines'] ?? [] as $line) {
-                    $this->writeRow($w, [
-                        $line->code ?? '',
-                        $line->name ?? '',
-                        (float) ($line->balance ?? 0),
-                    ]);
-                }
-                $this->writeRow($w, ['', 'Subtotal '.$label, (float) ($section['total'] ?? 0)], $this->totalStyle());
-                $this->writeRow($w, ['']);
-            }
 
-            if (isset($report['gross_profit'])) {
-                $this->writeRow($w, ['', 'Laba Kotor', (float) $report['gross_profit']], $this->totalStyle());
+                $w->addRow(Row::fromValues(['', 'Laba Kotor', (float) $book['gross_profit']], $moneyTotal));
+                $w->addRow(Row::fromValues(['', 'Laba Bersih', (float) $book['net_income']], $moneyTotal));
             }
-            $this->writeRow($w, ['', 'Laba Bersih', (float) ($report['net_income'] ?? 0)], $this->totalStyle());
         });
     }
 
@@ -146,6 +146,79 @@ class XlsxExporter
             $this->writeRow($w, ['']);
             $this->writeRow($w, ['', '', '', 'Total Periode', (float) $report['total_debit'], (float) $report['total_credit'], ''], $this->totalStyle());
             $this->writeRow($w, ['', '', '', 'Saldo Akhir', '', '', (float) $report['ending']], $this->totalStyle());
+        });
+    }
+
+    /**
+     * Dashboard summary: KPI sheet, monthly trend sheet, and a revenue account × month pivot.
+     *
+     * @param  array<string, mixed>  $summary  FinancialPulseController payload
+     * @param  array{months: list<string>, rows: list<array{code: string, label: string, amounts: list<string>, total: string}>}  $pivot
+     */
+    public function exportDashboardSummary(array $summary, array $pivot, string $entityName): StreamedResponse
+    {
+        $range = $summary['range'];
+        $money = (new Style)->setFormat('#,##0');
+        $moneyTotal = $this->totalStyle()->setFormat('#,##0');
+
+        return $this->stream($this->filename('ringkasan-dashboard', $range['from'].'_'.$range['to']), function (Writer $w) use ($summary, $pivot, $entityName, $range, $money, $moneyTotal) {
+            $subtitle = $range['label'].' ('.$range['from'].' s/d '.$range['to'].')';
+            $previousLabel = $summary['previous_range']['label'] ?? 'Periode sebelumnya';
+
+            $sheet = $w->getCurrentSheet()->setName('Ringkasan');
+            $sheet->setColumnWidth(22, 1);
+            $sheet->setColumnWidth(20, 2, 3);
+            $this->writeTitle($w, 'Ringkasan Dashboard', $entityName, $subtitle);
+            $this->writeRow($w, ['Indikator', $range['label'], $previousLabel], $this->headerStyle());
+            foreach ([
+                'Saldo Kas & Bank' => $summary['cash_balance'],
+                'Pendapatan' => $summary['revenue'],
+                'Beban' => $summary['expenses'],
+                'Laba Bersih' => $summary['net_income'],
+            ] as $label => $values) {
+                $w->addRow(Row::fromValues([$label, (float) $values['current'], (float) $values['previous']], $money));
+            }
+
+            $sheet = $w->addNewSheetAndMakeItCurrent()->setName('Tren Pendapatan & Beban');
+            $sheet->setColumnWidth(12, 1);
+            $sheet->setColumnWidth(18, 2, 3, 4);
+            $this->writeTitle($w, 'Tren Pendapatan & Beban', $entityName, $subtitle);
+            $this->writeRow($w, ['Periode', 'Pendapatan', 'Beban', 'Laba Bersih'], $this->headerStyle());
+            foreach ($summary['trend'] as $point) {
+                $w->addRow(Row::fromValues([
+                    $point['label'],
+                    (float) $point['income'],
+                    (float) $point['expense'],
+                    (float) bcsub($point['income'], $point['expense'], 2),
+                ], $money));
+            }
+
+            $sheet = $w->addNewSheetAndMakeItCurrent()->setName('Komposisi Pendapatan');
+            $sheet->setColumnWidth(10, 1);
+            $sheet->setColumnWidth(44, 2);
+            $sheet->setColumnWidthForRange(16, 3, 3 + count($pivot['months']));
+            $this->writeTitle($w, 'Komposisi Pendapatan', $entityName, $subtitle);
+            $this->writeRow($w, ['Kode', 'Akun Pendapatan', ...$pivot['months'], 'Grand Total'], $this->headerStyle());
+            $columnTotals = array_fill(0, count($pivot['months']), '0.00');
+            $grandTotal = '0.00';
+            foreach ($pivot['rows'] as $row) {
+                $w->addRow(Row::fromValues([
+                    $row['code'],
+                    $row['label'],
+                    ...array_map('floatval', $row['amounts']),
+                    (float) $row['total'],
+                ], $money));
+                foreach ($row['amounts'] as $index => $amount) {
+                    $columnTotals[$index] = bcadd($columnTotals[$index], $amount, 2);
+                }
+                $grandTotal = bcadd($grandTotal, $row['total'], 2);
+            }
+            $w->addRow(Row::fromValues([
+                '',
+                'Grand Total',
+                ...array_map('floatval', $columnTotals),
+                (float) $grandTotal,
+            ], $moneyTotal));
         });
     }
 

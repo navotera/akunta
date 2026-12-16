@@ -339,3 +339,30 @@ it('does not expose fiscal corrections when the entity uses internal only books'
 
     expect(FiscalAdjustment::query()->where('entity_id', $this->entity->id)->exists())->toBeFalse();
 });
+
+it('downloads both books as separate income statement sheets, and keeps Inspector to Fiskal', function () {
+    $headers = ['X-Tenant-Slug' => $this->entity->id];
+    $query = '?period_start=2026-01-01&period_end=2026-12-31&journal_mode=';
+
+    $res = $this->actingAs(User::findOrFail($this->taxUserId))
+        ->withHeaders($headers)
+        ->get('/api/v1/spa/reports/income-statement/export'.$query.'both');
+    $res->assertOk();
+    $sheets = readXlsxResponse($res);
+    expect(array_keys($sheets))->toBe(['Laba Rugi Intern', 'Laba Rugi Fiskal'])
+        ->and(xlsxValueAfter($sheets['Laba Rugi Intern'], 'Total Beban Operasional'))->toEqual(20000000)
+        ->and(xlsxValueAfter($sheets['Laba Rugi Fiskal'], 'Total Beban Operasional'))->toEqual(10000000);
+
+    $inspector = User::findOrFail($this->inspectorUserId);
+    foreach (['both', 'internal'] as $mode) {
+        $this->actingAs($inspector)
+            ->withHeaders($headers + ['Accept' => 'application/json'])
+            ->get('/api/v1/spa/reports/income-statement/export'.$query.$mode)
+            ->assertForbidden();
+    }
+    $fiscal = $this->actingAs($inspector)
+        ->withHeaders($headers)
+        ->get('/api/v1/spa/reports/income-statement/export'.$query.'fiscal');
+    $fiscal->assertOk();
+    expect(array_keys(readXlsxResponse($fiscal)))->toBe(['Laba Rugi Fiskal']);
+});

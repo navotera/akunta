@@ -1,4 +1,4 @@
-import { api } from './client.js';
+import { api, downloadFile } from './client.js';
 
 export interface SourceRef {
   ref_type: string;
@@ -171,6 +171,19 @@ export const reportingApi = {
     api<Envelope<IncomeStatementData>>(
       `/api/v1/spa/reports/income-statement?period_start=${encodeURIComponent(periodStart)}&period_end=${encodeURIComponent(periodEnd)}&journal_mode=${journalMode}`,
       { tenantSlug, cache: 'no-store' },
+    ),
+
+  /** Same range and book as incomeStatement(), downloaded as .xlsx. */
+  downloadIncomeStatement: (
+    periodStart: string,
+    periodEnd: string,
+    journalMode: 'internal' | 'fiscal' | 'both' = 'internal',
+    tenantSlug?: string | null,
+  ) =>
+    downloadFile(
+      `/api/v1/spa/reports/income-statement/export?period_start=${encodeURIComponent(periodStart)}&period_end=${encodeURIComponent(periodEnd)}&journal_mode=${journalMode}`,
+      'laba-rugi.xlsx',
+      tenantSlug,
     ),
 
   generalLedger: (

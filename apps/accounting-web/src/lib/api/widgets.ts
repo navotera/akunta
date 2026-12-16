@@ -1,4 +1,26 @@
-import { api } from './client.js';
+import { api, downloadFile } from './client.js';
+
+export interface PulseRange {
+  from: string;
+  to: string;
+  label: string;
+  year: number | null;
+  month: number | null;
+}
+
+/** Without a year the dashboard covers the active period. */
+export interface PulseFilter {
+  year?: number | null;
+  month?: number | null;
+}
+
+function pulseQuery(periodId?: string | null, filter: PulseFilter = {}): string {
+  const params = new URLSearchParams();
+  if (periodId) params.set('period_id', periodId);
+  if (filter.year) params.set('year', String(filter.year));
+  if (filter.year && filter.month) params.set('month', String(filter.month));
+  return params.size ? `?${params.toString()}` : '';
+}
 
 export interface PulseValues {
   current: string;
@@ -16,6 +38,9 @@ export interface FinancialPulse {
   };
   previous_period: FinancialPulse['period'] | null;
   period_label: string;
+  range: PulseRange;
+  previous_range: PulseRange | null;
+  available_years: number[];
   revenue: PulseValues;
   expenses: PulseValues;
   net_income: PulseValues;
@@ -60,16 +85,19 @@ export interface RecentJournal {
 }
 
 export const widgetsApi = {
-  financialPulse: (periodId?: string | null, tenantSlug?: string | null) => {
-    const params = new URLSearchParams();
-    if (periodId) params.set('period_id', periodId);
-    const query = params.size ? `?${params.toString()}` : '';
+  financialPulse: (periodId?: string | null, tenantSlug?: string | null, filter?: PulseFilter) =>
+    api<{ data: FinancialPulse }>(
+      `/api/v1/spa/widgets/financial-pulse${pulseQuery(periodId, filter)}`,
+      { tenantSlug, cache: 'no-store' },
+    ).then((r) => r.data),
 
-    return api<{ data: FinancialPulse }>(`/api/v1/spa/widgets/financial-pulse${query}`, {
+  /** Downloads the dashboard summary workbook (.xlsx) for the same filter. */
+  downloadSummary: (periodId: string | null, tenantSlug: string | null, filter: PulseFilter) =>
+    downloadFile(
+      `/api/v1/spa/widgets/financial-pulse/export${pulseQuery(periodId, filter)}`,
+      'ringkasan-dashboard.xlsx',
       tenantSlug,
-      cache: 'no-store',
-    }).then((r) => r.data);
-  },
+    ),
 
   recentJournals: (
     limit = 10,
