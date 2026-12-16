@@ -15,6 +15,14 @@
   import { accountApi, type Account } from '$lib/api/account.js';
   import { ApiError } from '$lib/api/client.js';
   import AccountCombobox from '$lib/components/ui/AccountCombobox.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useDataTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import {
     notifyPermissionDenied,
     permissionDeniedMessage,
@@ -241,11 +249,17 @@
   function fieldErr(name: string): string | null {
     return formErrors?.[name]?.[0] ?? null;
   }
-  const listReturn = createListReturn(
+  const table = useDataTable(() => visibleItems);
+  const listReturn = createListReturn<{
+    activeTab: typeof activeTab;
+    searchQuery: string;
+    table?: TableState;
+  }>(
     'templates',
-    () => ({ activeTab, searchQuery }),
+    () => ({ activeTab, searchQuery, table: tableState(table) }),
     (saved) => {
       ({ activeTab, searchQuery } = saved);
+      restoreTableState(table, saved.table);
     },
     () => !loading,
   );
@@ -318,21 +332,25 @@
         <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
           <tr>
             <th class="w-12 px-4 py-3 text-center">#</th>
-            <th class="px-4 py-3 text-left">Nama</th>
-            <th class="w-44 min-w-[10rem] whitespace-nowrap px-4 py-3 text-center">Mode</th>
-            <th class="px-4 py-3 text-left">Deskripsi</th>
-            <th class="px-4 py-3 text-center">Baris</th>
-            <th class="px-4 py-3 text-center">Aktif</th>
+            <SortTh {table} field="name" class="px-4 py-3 text-left">Nama</SortTh>
+            <SortTh
+              {table}
+              field="journal_mode"
+              class="w-44 min-w-[10rem] whitespace-nowrap px-4 py-3 text-center">Mode</SortTh
+            >
+            <SortTh {table} field="description" class="px-4 py-3 text-left">Deskripsi</SortTh>
+            <SortTh {table} field="lines_count" class="px-4 py-3 text-center">Baris</SortTh>
+            <SortTh {table} field="is_active" class="px-4 py-3 text-center">Aktif</SortTh>
           </tr>
         </thead>
         <tbody>
-          {#each visibleItems as t, i (t.id)}
+          {#each table.rows as t, i (t.id)}
             <tr
               class="border-t border-border-soft hover:bg-page-bg cursor-pointer"
               data-return-row={`templates:${t.id}`}
               onclick={() => openEdit(t)}
             >
-              <td class="px-4 py-2 text-center text-text-muted">{i + 1}</td>
+              <td class="px-4 py-2 text-center text-text-muted">{table.rowCount.start + i}</td>
               <td class="px-4 py-2 font-medium">
                 <span class="flex items-center gap-2">
                   <button
@@ -399,6 +417,7 @@
           {/each}
         </tbody>
       </table>
+      <TablePager {table} label="Navigasi halaman template" testid="template-per-page" />
     </div>
   {/if}
 </div>
