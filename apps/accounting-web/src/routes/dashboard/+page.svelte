@@ -5,7 +5,12 @@
   import { can, isFiscalInspector } from '$lib/stores/permissions.svelte.js';
   import { tenant } from '$lib/stores/tenant.svelte.js';
   import { period } from '$lib/stores/period.svelte.js';
-  import { widgetsApi, type FinancialPulse, type RecentJournal } from '$lib/api/widgets.js';
+  import {
+    widgetsApi,
+    type FinancialPulse,
+    type PulseFilter,
+    type RecentJournal,
+  } from '$lib/api/widgets.js';
   import { reportingApi, type FiscalReconciliationData } from '$lib/api/reporting.js';
   import { installationOnboardingApi } from '$lib/api/installation-onboarding.js';
   import { formatRupiah } from '@akunta/ui';
@@ -24,6 +29,27 @@
   let fiscalLoading = $state(false);
   let fiscalError = $state<string | null>(null);
   let taxRate = $state(22);
+  // Default: the whole year of the active period; a month narrows it.
+  let filterYear = $state<number | null>(null);
+  let filterMonth = $state<number | null>(null);
+  let refreshing = $state(false);
+  let downloading = $state(false);
+  let downloadError = $state<string | null>(null);
+  const monthNames = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+  let filter = $derived<PulseFilter>({ year: filterYear, month: filterMonth });
 
   const colors = ['#1B84FF', '#7239EA', '#17C653', '#F6C000', '#F8285A', '#7AA2FF'];
   let hasFiscalBook = $derived(
@@ -93,8 +119,9 @@
       if (!tenant.id) {
         throw new Error('Pilih entitas untuk membuka dashboard.');
       }
+      filterYear = Number(period.active?.start_date.slice(0, 4)) || new Date().getFullYear();
       [pulse, recent] = await Promise.all([
-        widgetsApi.financialPulse(period.activeId, tenant.id),
+        widgetsApi.financialPulse(period.activeId, tenant.id, filter),
         widgetsApi.recentJournals(8, period.activeId, tenant.id, 'internal'),
       ]);
     } catch (exception) {
@@ -104,6 +131,32 @@
     }
   });
 
+  async function applyFilter() {
+    refreshing = true;
+    error = null;
+    try {
+      pulse = await widgetsApi.financialPulse(period.activeId, tenant.id, filter);
+      fiscalReport = null;
+      if (dashboardMode === 'fiscal') await switchDashboardMode('fiscal');
+    } catch (exception) {
+      error = exception instanceof Error ? exception.message : String(exception);
+    } finally {
+      refreshing = false;
+    }
+  }
+
+  async function downloadSummary() {
+    downloading = true;
+    downloadError = null;
+    try {
+      await widgetsApi.downloadSummary(period.activeId, tenant.id, filter);
+    } catch (exception) {
+      downloadError = exception instanceof Error ? exception.message : String(exception);
+    } finally {
+      downloading = false;
+    }
+  }
+
   async function switchDashboardMode(mode: 'internal' | 'fiscal') {
     dashboardMode = mode;
     if (mode !== 'fiscal' || fiscalReport || fiscalLoading || !pulse || !tenant.id) return;
@@ -112,8 +165,8 @@
     fiscalError = null;
     try {
       const response = await reportingApi.fiscalReconciliation(
-        pulse.period.start_date,
-        pulse.period.end_date,
+        pulse.range.from,
+        pulse.range.to,
         tenant.id,
       );
       fiscalReport = response.data;
@@ -189,30 +242,73 @@
       <div>
         <h1 class="text-2xl font-bold">Dashboard</h1>
         <p class="text-sm text-text-muted">
-          {tenant.name} · {pulse.period.name} · {formatDate(pulse.period.start_date)}–{formatDate(
-            pulse.period.end_date,
+          {tenant.name} · {pulse.range.label} · {formatDate(pulse.range.from)}–{formatDate(
+            pulse.range.to,
           )}
         </p>
       </div>
-      {#if hasFiscalBook}
-        <div class="inline-flex rounded-md border border-border-default bg-card-bg p-1">
-          <button
-            type="button"
-            class="rounded px-4 py-1.5 text-sm font-semibold {dashboardMode === 'internal'
-              ? 'bg-primary text-white'
-              : 'text-text-muted hover:text-text-default'}"
-            onclick={() => void switchDashboardMode('internal')}>Intern</button
-          >
-          <button
-            type="button"
-            class="rounded px-4 py-1.5 text-sm font-semibold {dashboardMode === 'fiscal'
-              ? 'bg-warning text-white'
-              : 'text-text-muted hover:text-text-default'}"
-            onclick={() => void switchDashboardMode('fiscal')}>Fiskal</button
-          >
-        </div>
-      {/if}
+      <div class="flex flex-wrap items-center gap-2">
+        <select
+          class="rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-sm"
+          aria-label="Tahun"
+          data-testid="dashboard-year"
+          bind:value={filterYear}
+          onchange={() => void applyFilter()}
+          disabled={refreshing}
+        >
+          {#each pulse.available_years as year (year)}
+            <option value={year}>{year}</option>
+          {/each}
+        </select>
+        <select
+          class="rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-sm"
+          aria-label="Bulan"
+          data-testid="dashboard-month"
+          bind:value={filterMonth}
+          onchange={() => void applyFilter()}
+          disabled={refreshing}
+        >
+          <option value={null}>Satu tahun</option>
+          {#each monthNames as name, index (name)}
+            <option value={index + 1}>{name}</option>
+          {/each}
+        </select>
+        <button
+          type="button"
+          class="rounded-md border border-border-default bg-card-bg px-3 py-1.5 text-sm font-semibold hover:bg-page-bg disabled:opacity-60"
+          onclick={() => void downloadSummary()}
+          disabled={downloading || refreshing}
+        >
+          {downloading ? 'Menyiapkan…' : 'Download Summary'}
+        </button>
+        {#if hasFiscalBook}
+          <div class="inline-flex rounded-md border border-border-default bg-card-bg p-1">
+            <button
+              type="button"
+              class="rounded px-4 py-1.5 text-sm font-semibold {dashboardMode === 'internal'
+                ? 'bg-primary text-white'
+                : 'text-text-muted hover:text-text-default'}"
+              onclick={() => void switchDashboardMode('internal')}>Intern</button
+            >
+            <button
+              type="button"
+              class="rounded px-4 py-1.5 text-sm font-semibold {dashboardMode === 'fiscal'
+                ? 'bg-warning text-white'
+                : 'text-text-muted hover:text-text-default'}"
+              onclick={() => void switchDashboardMode('fiscal')}>Fiskal</button
+            >
+          </div>
+        {/if}
+      </div>
     </header>
+    {#if downloadError}
+      <div
+        class="mb-4 rounded-md border border-danger bg-danger-light p-3 text-sm text-danger"
+        role="alert"
+      >
+        Gagal mengunduh summary: {downloadError}
+      </div>
+    {/if}
 
     {#if dashboardMode === 'fiscal'}
       {#if fiscalLoading}
@@ -272,7 +368,7 @@
           >
             <header class="border-b border-border-soft px-4 py-3">
               <h2 class="text-sm font-bold">Dampak Koreksi Fiskal</h2>
-              <p class="text-xs text-text-muted">{pulse.period.name}</p>
+              <p class="text-xs text-text-muted">{pulse.range.label}</p>
             </header>
             <div class="overflow-x-auto">
               <table class="w-full text-sm">
@@ -320,7 +416,7 @@
       {/if}
     {:else}
       <section class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {#each [{ label: 'Saldo Kas & Bank', current: pulse.cash_balance.current, previous: pulse.cash_balance.previous, hint: `${pulse.cash_balance.account_count} akun` }, { label: 'Pendapatan', current: pulse.revenue.current, previous: pulse.revenue.previous, hint: `vs ${pulse.previous_period?.name ?? 'periode sebelumnya'}` }, { label: 'Beban', current: pulse.expenses.current, previous: pulse.expenses.previous, hint: `vs ${pulse.previous_period?.name ?? 'periode sebelumnya'}` }, { label: 'Laba Bersih', current: pulse.net_income.current, previous: pulse.net_income.previous, hint: pulse.period_label }] as kpi (kpi.label)}
+        {#each [{ label: 'Saldo Kas & Bank', current: pulse.cash_balance.current, previous: pulse.cash_balance.previous, hint: `${pulse.cash_balance.account_count} akun` }, { label: 'Pendapatan', current: pulse.revenue.current, previous: pulse.revenue.previous, hint: `vs ${pulse.previous_range?.label ?? 'periode sebelumnya'}` }, { label: 'Beban', current: pulse.expenses.current, previous: pulse.expenses.previous, hint: `vs ${pulse.previous_range?.label ?? 'periode sebelumnya'}` }, { label: 'Laba Bersih', current: pulse.net_income.current, previous: pulse.net_income.previous, hint: pulse.period_label }] as kpi (kpi.label)}
           {@const delta = pctDelta(kpi.current, kpi.previous)}
           <article class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
             <div class="mb-2 flex items-start justify-between">
@@ -352,7 +448,7 @@
             <div>
               <h2 class="text-sm font-bold">Tren Pendapatan &amp; Beban</h2>
               <p class="text-[0.7rem] text-text-muted">
-                Jurnal Intern posted · {pulse.period.name}
+                Jurnal Intern posted · {pulse.range.label}
               </p>
             </div>
           </div>
@@ -403,7 +499,7 @@
           <header class="border-b border-border-soft px-4 py-3">
             <h2 class="text-sm font-bold">Saldo Aset &amp; Liabilitas Terbesar</h2>
             <p class="text-xs text-text-muted">
-              Saldo buku Intern sampai akhir {pulse.period.name}
+              Saldo buku Intern sampai akhir {pulse.range.label}
             </p>
           </header>
           <table class="w-full text-sm">

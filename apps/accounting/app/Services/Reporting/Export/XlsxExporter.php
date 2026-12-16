@@ -149,6 +149,72 @@ class XlsxExporter
         });
     }
 
+    /**
+     * Dashboard summary: KPI sheet, monthly trend sheet, and a revenue account × month pivot.
+     *
+     * @param  array<string, mixed>  $summary  FinancialPulseController payload
+     * @param  array{months: list<string>, rows: list<array{code: string, label: string, amounts: list<string>, total: string}>}  $pivot
+     */
+    public function exportDashboardSummary(array $summary, array $pivot, string $entityName): StreamedResponse
+    {
+        $range = $summary['range'];
+        $money = (new Style)->setFormat('#,##0');
+        $moneyTotal = $this->totalStyle()->setFormat('#,##0');
+
+        return $this->stream($this->filename('ringkasan-dashboard', $range['from'].'_'.$range['to']), function (Writer $w) use ($summary, $pivot, $entityName, $range, $money, $moneyTotal) {
+            $subtitle = $range['label'].' ('.$range['from'].' s/d '.$range['to'].')';
+            $previousLabel = $summary['previous_range']['label'] ?? 'Periode sebelumnya';
+
+            $w->getCurrentSheet()->setName('Ringkasan');
+            $this->writeTitle($w, 'Ringkasan Dashboard', $entityName, $subtitle);
+            $this->writeRow($w, ['Indikator', $range['label'], $previousLabel], $this->headerStyle());
+            foreach ([
+                'Saldo Kas & Bank' => $summary['cash_balance'],
+                'Pendapatan' => $summary['revenue'],
+                'Beban' => $summary['expenses'],
+                'Laba Bersih' => $summary['net_income'],
+            ] as $label => $values) {
+                $w->addRow(Row::fromValues([$label, (float) $values['current'], (float) $values['previous']], $money));
+            }
+
+            $w->addNewSheetAndMakeItCurrent()->setName('Tren Pendapatan & Beban');
+            $this->writeTitle($w, 'Tren Pendapatan & Beban', $entityName, $subtitle);
+            $this->writeRow($w, ['Periode', 'Pendapatan', 'Beban', 'Laba Bersih'], $this->headerStyle());
+            foreach ($summary['trend'] as $point) {
+                $w->addRow(Row::fromValues([
+                    $point['label'],
+                    (float) $point['income'],
+                    (float) $point['expense'],
+                    (float) bcsub($point['income'], $point['expense'], 2),
+                ], $money));
+            }
+
+            $w->addNewSheetAndMakeItCurrent()->setName('Komposisi Pendapatan');
+            $this->writeTitle($w, 'Komposisi Pendapatan', $entityName, $subtitle);
+            $this->writeRow($w, ['Kode', 'Akun Pendapatan', ...$pivot['months'], 'Grand Total'], $this->headerStyle());
+            $columnTotals = array_fill(0, count($pivot['months']), '0.00');
+            $grandTotal = '0.00';
+            foreach ($pivot['rows'] as $row) {
+                $w->addRow(Row::fromValues([
+                    $row['code'],
+                    $row['label'],
+                    ...array_map('floatval', $row['amounts']),
+                    (float) $row['total'],
+                ], $money));
+                foreach ($row['amounts'] as $index => $amount) {
+                    $columnTotals[$index] = bcadd($columnTotals[$index], $amount, 2);
+                }
+                $grandTotal = bcadd($grandTotal, $row['total'], 2);
+            }
+            $w->addRow(Row::fromValues([
+                '',
+                'Grand Total',
+                ...array_map('floatval', $columnTotals),
+                (float) $grandTotal,
+            ], $moneyTotal));
+        });
+    }
+
     private function normalizeLines(mixed $lines): Collection
     {
         if ($lines instanceof Collection) {

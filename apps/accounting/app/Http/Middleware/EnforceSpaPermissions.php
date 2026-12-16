@@ -29,7 +29,7 @@ class EnforceSpaPermissions
         'TaxProvisionController' => ['show' => 'fiscal.tax_provision.read', 'preview' => 'fiscal.tax_provision.read', 'store' => 'fiscal.tax_provision.manage'],
         'CoaTemplateController' => ['index' => 'settings.coa_template.manage', 'store' => 'settings.coa_template.manage', 'update' => 'settings.coa_template.manage', 'destroy' => 'settings.coa_template.manage'],
         'OnboardingController' => ['coaTemplates' => 'account.read', 'applyCoa' => 'settings.coa_template.manage', 'bookkeepingMode' => 'workspace.manage'],
-        'FinancialPulseController' => ['show' => 'dashboard.read'],
+        'FinancialPulseController' => ['show' => 'dashboard.read', 'export' => 'dashboard.read'],
         'RecentJournalsController' => ['index' => 'journal.read'],
         'SourceRefController' => ['index' => 'journal.read', 'bySourceRef' => 'report.read'],
     ];

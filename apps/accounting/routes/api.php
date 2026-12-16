@@ -214,6 +214,7 @@ Route::middleware(['web', 'auth:sanctum', EstablishTenantContext::class, Enforce
             ->middleware('platform.owner');
 
         Route::get('widgets/financial-pulse', [FinancialPulseController::class, 'show']);
+        Route::get('widgets/financial-pulse/export', [FinancialPulseController::class, 'export']);
         Route::get('widgets/recent-journals', [RecentJournalsController::class, 'index']);
         Route::get('widgets/ecosystem', [EcosystemController::class, 'index']);
 
