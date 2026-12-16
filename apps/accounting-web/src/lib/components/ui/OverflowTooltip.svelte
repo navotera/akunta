@@ -1,13 +1,12 @@
 <script lang="ts">
+  import { Tooltip } from 'bits-ui';
   import { onMount } from 'svelte';
 
   // App-wide: when text is cut off with an ellipsis (truncate/line-clamp, a select, or an input),
   // hovering it shows the full text in a tooltip. Elements with their own `title` keep theirs.
   const MAX_DEPTH = 4;
-  const GAP = 6;
   let canvas: HTMLCanvasElement | undefined;
-  let tip = $state<{ text: string; x: number; y: number; above: boolean } | null>(null);
-  let anchor: HTMLElement | null = null;
+  let tip = $state<{ text: string; anchor: HTMLElement } | null>(null);
 
   function textWidth(text: string, style: CSSStyleDeclaration): number {
     canvas ??= document.createElement('canvas');
@@ -45,31 +44,18 @@
     return null;
   }
 
-  function show(el: HTMLElement, text: string) {
-    const rect = el.getBoundingClientRect();
-    const above = rect.bottom + 48 > window.innerHeight;
-    anchor = el;
-    tip = {
-      text,
-      x: Math.min(Math.max(rect.left, 8), window.innerWidth - 8),
-      y: above ? rect.top - GAP : rect.bottom + GAP,
-      above,
-    };
-  }
-
   function hide() {
-    anchor = null;
     tip = null;
   }
 
   function onPointerOver(event: PointerEvent) {
     const found = truncatedAncestor(event.target);
     if (!found) return hide();
-    if (found[0] !== anchor) show(...found);
+    if (found[0] !== tip?.anchor) tip = { anchor: found[0], text: found[1] };
   }
 
   function onPointerOut(event: PointerEvent) {
-    if (anchor && !anchor.contains(event.relatedTarget as Node | null)) hide();
+    if (tip && !tip.anchor.contains(event.relatedTarget as Node | null)) hide();
   }
 
   onMount(() => {
@@ -87,22 +73,29 @@
   });
 </script>
 
-{#if tip}
-  <div
-    class="ak-overflow-tooltip"
-    class:is-above={tip.above}
-    style:left="{tip.x}px"
-    style:top="{tip.y}px"
-    role="tooltip"
-    data-testid="overflow-tooltip"
-  >
-    {tip.text}
-  </div>
-{/if}
+<Tooltip.Provider disableHoverableContent>
+  <Tooltip.Root open={tip !== null} onOpenChange={(open) => !open && hide()}>
+    {#if tip}
+      <Tooltip.Portal>
+        <Tooltip.Content
+          customAnchor={tip.anchor}
+          side="bottom"
+          align="start"
+          sideOffset={6}
+          collisionPadding={8}
+          class="ak-overflow-tooltip"
+          role="tooltip"
+          data-testid="overflow-tooltip"
+        >
+          {tip.text}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    {/if}
+  </Tooltip.Root>
+</Tooltip.Provider>
 
 <style>
-  .ak-overflow-tooltip {
-    position: fixed;
+  :global(.ak-overflow-tooltip) {
     z-index: 1000;
     max-width: min(28rem, calc(100vw - 16px));
     padding: 6px 10px;
@@ -115,8 +108,5 @@
     overflow-wrap: anywhere;
     box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
     pointer-events: none;
-  }
-  .ak-overflow-tooltip.is-above {
-    transform: translateY(-100%);
   }
 </style>

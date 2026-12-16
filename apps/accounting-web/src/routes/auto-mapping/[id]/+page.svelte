@@ -1,4 +1,10 @@
 <script lang="ts">
+  import { Collapsible } from 'bits-ui';
+  import Select from '$lib/components/ui/Select.svelte';
+  import SegmentedControl, {
+    type SegmentedOption,
+  } from '$lib/components/ui/SegmentedControl.svelte';
+  import Switch from '$lib/components/ui/Switch.svelte';
   import { can } from '$lib/stores/permissions.svelte.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -15,6 +21,19 @@
   import { tenant } from '$lib/stores/tenant.svelte.js';
   import { formatDate, formatDateTime, getTodayIso } from '$lib/utils/date.js';
   import { formatRupiah } from '@akunta/ui';
+
+  const JOURNAL_MODE_OPTIONS: SegmentedOption<'internal' | 'fiscal'>[] = [
+    { value: 'internal', label: 'Intern' },
+    { value: 'fiscal', label: 'Fiskal' },
+  ];
+  const journalModeItemClass = (mode: 'internal' | 'fiscal', active: boolean) =>
+    `rounded-sm px-2 py-1 text-xs font-semibold transition-colors ${
+      active
+        ? mode === 'internal'
+          ? 'bg-primary text-white shadow-sm'
+          : 'bg-[#f6c000] text-white shadow-sm'
+        : 'text-text-muted hover:text-text-default'
+    }`;
 
   let raw = $state<AutoMappingRaw | null>(null);
   let variants = $state<AutoMappingRule[]>([]);
@@ -330,9 +349,9 @@
     dropField((field) => (rule.field = field));
   }
 
-  function toggleConditionalRules() {
-    conditionalRulesOpen = !conditionalRulesOpen;
-    if (conditionalRulesOpen && (mapping.conditional_rules ?? []).length === 0) {
+  function setConditionalRulesOpen(open: boolean) {
+    conditionalRulesOpen = open;
+    if (open && (mapping.conditional_rules ?? []).length === 0) {
       addConditionalRule();
     }
   }
@@ -461,6 +480,16 @@
       error = e instanceof Error ? e.message : 'Reprocess gagal.';
     }
   }
+
+  const CONDITION_OPERATORS = [
+    { value: 'equals', label: 'Sama dengan' },
+    { value: 'not_equals', label: 'Tidak sama dengan' },
+    { value: 'contains', label: 'Mengandung' },
+    { value: 'greater_than', label: 'Lebih besar dari' },
+    { value: 'less_than', label: 'Lebih kecil dari' },
+    { value: 'exists', label: 'Ada' },
+    { value: 'not_exists', label: 'Tidak ada' },
+  ];
 </script>
 
 <div class="min-h-full px-6 py-6">
@@ -790,38 +819,21 @@
                   </p>
                 </div>
                 <div class="flex shrink-0 items-center gap-1.5">
-                  <div
+                  <SegmentedControl
+                    value={mapping.journal_mode ?? ''}
+                    options={JOURNAL_MODE_OPTIONS}
+                    onValueChange={(mode) => (mapping.journal_mode = mode)}
                     class="order-2 inline-flex rounded-md border border-border-default bg-[#f5f6f8] p-0.5"
-                  >
-                    <button
-                      type="button"
-                      class="rounded-sm px-2 py-1 text-xs font-semibold transition-colors {mapping.journal_mode ===
-                      'internal'
-                        ? 'bg-primary text-white shadow-sm'
-                        : 'text-text-muted hover:text-text-default'}"
-                      onclick={() => (mapping.journal_mode = 'internal')}
-                      aria-pressed={mapping.journal_mode === 'internal'}>Intern</button
-                    >
-                    <button
-                      type="button"
-                      class="rounded-sm px-2 py-1 text-xs font-semibold transition-colors {mapping.journal_mode ===
-                      'fiscal'
-                        ? 'bg-[#f6c000] text-white shadow-sm'
-                        : 'text-text-muted hover:text-text-default'}"
-                      onclick={() => (mapping.journal_mode = 'fiscal')}
-                      aria-pressed={mapping.journal_mode === 'fiscal'}>Fiskal</button
-                    >
-                  </div>
-                  <button
-                    type="button"
+                    itemClass={journalModeItemClass}
+                  />
+                  <Switch
                     class="order-1 inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-primary bg-primary-light px-3 text-sm font-semibold text-primary"
-                    onclick={() => {
+                    checked={true}
+                    onCheckedChange={() => {
                       previewOpen = false;
                       message = null;
                     }}
-                    role="switch"
-                    aria-checked="true"
-                    aria-label="Kembali ke form mapping"
+                    ariaLabel="Kembali ke form mapping"
                   >
                     <span>Preview</span>
                     <span class="relative inline-flex h-5 w-9 items-center rounded-full bg-primary">
@@ -829,7 +841,7 @@
                         class="absolute left-0.5 h-4 w-4 translate-x-4 rounded-full bg-white shadow-sm"
                       ></span>
                     </span>
-                  </button>
+                  </Switch>
                 </div>
               </div>
               <div class="grid gap-4 border-b border-border-soft p-5 md:grid-cols-2">
@@ -907,21 +919,15 @@
                         >
                           {rule.field || 'Drop field JSON'}
                         </div>
-                        <select
-                          class="h-9 rounded-md border border-border-default bg-white px-2 text-xs text-text-default"
+                        <Select
                           bind:value={rule.operator}
-                          aria-label="Operator kondisi"
-                        >
-                          <option value="">Conditional Rules</option>
-                          <option value="">Conditional Rules</option>
-                          <option value="equals">Sama dengan</option>
-                          <option value="not_equals">Tidak sama dengan</option>
-                          <option value="contains">Mengandung</option>
-                          <option value="greater_than">Lebih besar dari</option>
-                          <option value="less_than">Lebih kecil dari</option>
-                          <option value="exists">Ada</option>
-                          <option value="not_exists">Tidak ada</option>
-                        </select>
+                          options={[
+                            { value: '', label: 'Conditional Rules' },
+                            ...CONDITION_OPERATORS,
+                          ]}
+                          size="sm"
+                          ariaLabel="Operator kondisi"
+                        />
                         <input
                           class="h-9 rounded-md border border-border-default px-2 text-xs text-text-default disabled:bg-[#f5f6f8]"
                           bind:value={rule.value}
@@ -985,32 +991,17 @@
                   </p>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <div
+                  <SegmentedControl
+                    value={mapping.journal_mode ?? ''}
+                    options={JOURNAL_MODE_OPTIONS}
+                    onValueChange={(mode) => (mapping.journal_mode = mode)}
                     class="order-2 inline-flex rounded-md border border-border-default bg-[#f5f6f8] p-0.5"
-                  >
-                    <button
-                      type="button"
-                      class="rounded-sm px-2 py-1 text-xs font-semibold transition-colors {mapping.journal_mode ===
-                      'internal'
-                        ? 'bg-primary text-white shadow-sm'
-                        : 'text-text-muted hover:text-text-default'}"
-                      onclick={() => (mapping.journal_mode = 'internal')}
-                      aria-pressed={mapping.journal_mode === 'internal'}>Intern</button
-                    >
-                    <button
-                      type="button"
-                      class="rounded-sm px-2 py-1 text-xs font-semibold transition-colors {mapping.journal_mode ===
-                      'fiscal'
-                        ? 'bg-[#f6c000] text-white shadow-sm'
-                        : 'text-text-muted hover:text-text-default'}"
-                      onclick={() => (mapping.journal_mode = 'fiscal')}
-                      aria-pressed={mapping.journal_mode === 'fiscal'}>Fiskal</button
-                    >
-                  </div>
-                  <button
-                    type="button"
+                    itemClass={journalModeItemClass}
+                  />
+                  <Switch
                     class="order-1 inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-white px-3 text-sm font-semibold text-gray-600 hover:border-primary hover:text-primary"
-                    onclick={() => {
+                    checked={previewOpen}
+                    onCheckedChange={() => {
                       previewOpen = !previewOpen;
                       messageType = canSave ? 'success' : 'warning';
                       message = previewOpen
@@ -1019,9 +1010,7 @@
                           : 'Preview jurnal akan tampil setelah mapping lengkap.'
                         : null;
                     }}
-                    role="switch"
-                    aria-checked={previewOpen}
-                    aria-label="Aktifkan preview jurnal"
+                    ariaLabel="Aktifkan preview jurnal"
                   >
                     <span>Preview</span>
                     <span
@@ -1035,7 +1024,7 @@
                           : 'translate-x-0'}"
                       ></span>
                     </span>
-                  </button>
+                  </Switch>
                 </div>
               </div>
               <div
@@ -1086,14 +1075,12 @@
                         ? 'Tanggal hari ini (otomatis)'
                         : mapping.date_field || 'Drop field tanggal di sini'}
                     </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={useTodayDate}
+                    <Switch
+                      checked={useTodayDate}
                       class="inline-flex shrink-0 items-center gap-2 text-xs font-semibold {useTodayDate
                         ? 'text-primary'
                         : 'text-text-muted'}"
-                      onclick={() => toggleTodayDate(!useTodayDate)}
+                      onCheckedChange={() => toggleTodayDate(!useTodayDate)}
                     >
                       <span
                         class="relative h-5 w-9 rounded-full transition-colors {useTodayDate
@@ -1106,7 +1093,7 @@
                         ></span>
                       </span>
                       Hari ini
-                    </button>
+                    </Switch>
                   </div>
                   {#if dateDropError}
                     <div class="mt-1 text-xs font-medium text-[#a16a00]">{dateDropError}</div>
@@ -1118,95 +1105,97 @@
                 </div>
               </div>
               <section class="bg-white">
-                <div
-                  class="flex items-center justify-between border-b border-border-soft px-5 py-4"
+                <Collapsible.Root
+                  open={conditionalRulesOpen}
+                  onOpenChange={setConditionalRulesOpen}
                 >
-                  <div>
-                    <h2 class="text-base font-bold text-text-strong">
-                      Conditional Rules
-                      <span class="font-normal text-gray-400">(optional)</span>
-                    </h2>
-                    <p class="mt-0.5 text-xs text-text-muted">
-                      Automation hanya berjalan jika semua kondisi terpenuhi.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    class="inline-flex h-8 w-8 items-center justify-center text-primary hover:text-primary-active"
-                    onclick={toggleConditionalRules}
-                    aria-label={conditionalRulesOpen
-                      ? 'Tutup conditional rules'
-                      : 'Buka conditional rules'}
-                    aria-expanded={conditionalRulesOpen}
+                  <div
+                    class="flex items-center justify-between border-b border-border-soft px-5 py-4"
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      class="h-4 w-4"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      aria-hidden="true"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d={conditionalRulesOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}
-                      />
-                    </svg>
-                  </button>
-                </div>
-                {#if conditionalRulesOpen}
-                  <div class="space-y-4 px-5 py-4">
-                    {#each mapping.conditional_rules ?? [] as rule, index (index)}
-                      <div class="grid items-center gap-2 md:grid-cols-[1.2fr_1fr_1fr_auto]">
-                        <div
-                          class="truncate rounded-md border px-3 py-2 font-mono text-xs {rule.field
-                            ? 'border-primary/40 bg-primary-light/40 text-primary'
-                            : 'border-border-default bg-page-bg text-gray-400'}"
-                          ondragover={(event) => event.preventDefault()}
-                          ondrop={() => dropConditionalRuleFieldFor(rule)}
-                          role="textbox"
-                          aria-label="Tag parameter conditional rule"
-                        >
-                          {rule.field || 'Drop field JSON'}
-                        </div>
-                        <select
-                          class="h-9 rounded-md border border-border-default bg-white px-2 text-xs text-text-default"
-                          bind:value={rule.operator}
-                          aria-label="Operator kondisi"
-                        >
-                          <option value="equals">Sama dengan</option>
-                          <option value="not_equals">Tidak sama dengan</option>
-                          <option value="contains">Mengandung</option>
-                          <option value="greater_than">Lebih besar dari</option>
-                          <option value="less_than">Lebih kecil dari</option>
-                          <option value="exists">Ada</option>
-                          <option value="not_exists">Tidak ada</option>
-                        </select>
-                        <input
-                          class="h-9 rounded-md border border-border-default px-2 text-xs text-text-default disabled:bg-[#f5f6f8]"
-                          bind:value={rule.value}
-                          disabled={rule.operator === 'exists' || rule.operator === 'not_exists'}
-                          placeholder="Nilai pembanding"
-                          aria-label="Nilai kondisi"
-                        />
-                        <button
-                          type="button"
-                          class="text-[#f8285a] hover:text-[#d61f52]"
-                          onclick={() => removeConditionalRule(index)}
-                          aria-label="Hapus conditional rule">×</button
-                        >
-                      </div>
-                    {/each}
-                    <div class="flex items-center justify-between border-t border-border-soft pt-3">
-                      <button
-                        type="button"
-                        class="text-xs font-semibold text-primary hover:text-primary-active"
-                        onclick={() => addConditionalRule()}>+ Tambah kondisi</button
-                      >
+                    <div>
+                      <h2 class="text-base font-bold text-text-strong">
+                        Conditional Rules
+                        <span class="font-normal text-gray-400">(optional)</span>
+                      </h2>
+                      <p class="mt-0.5 text-xs text-text-muted">
+                        Automation hanya berjalan jika semua kondisi terpenuhi.
+                      </p>
                     </div>
+                    <Collapsible.Trigger
+                      class="inline-flex h-8 w-8 items-center justify-center text-primary hover:text-primary-active"
+                      aria-label={conditionalRulesOpen
+                        ? 'Tutup conditional rules'
+                        : 'Buka conditional rules'}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d={conditionalRulesOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}
+                        />
+                      </svg>
+                    </Collapsible.Trigger>
                   </div>
-                {/if}
+                  <Collapsible.Content>
+                    {#snippet child({ props, open })}
+                      {#if open}
+                        <div {...props} class="space-y-4 px-5 py-4">
+                          {#each mapping.conditional_rules ?? [] as rule, index (index)}
+                            <div class="grid items-center gap-2 md:grid-cols-[1.2fr_1fr_1fr_auto]">
+                              <div
+                                class="truncate rounded-md border px-3 py-2 font-mono text-xs {rule.field
+                                  ? 'border-primary/40 bg-primary-light/40 text-primary'
+                                  : 'border-border-default bg-page-bg text-gray-400'}"
+                                ondragover={(event) => event.preventDefault()}
+                                ondrop={() => dropConditionalRuleFieldFor(rule)}
+                                role="textbox"
+                                aria-label="Tag parameter conditional rule"
+                              >
+                                {rule.field || 'Drop field JSON'}
+                              </div>
+                              <Select
+                                bind:value={rule.operator}
+                                options={CONDITION_OPERATORS}
+                                size="sm"
+                                ariaLabel="Operator kondisi"
+                              />
+                              <input
+                                class="h-9 rounded-md border border-border-default px-2 text-xs text-text-default disabled:bg-[#f5f6f8]"
+                                bind:value={rule.value}
+                                disabled={rule.operator === 'exists' ||
+                                  rule.operator === 'not_exists'}
+                                placeholder="Nilai pembanding"
+                                aria-label="Nilai kondisi"
+                              />
+                              <button
+                                type="button"
+                                class="text-[#f8285a] hover:text-[#d61f52]"
+                                onclick={() => removeConditionalRule(index)}
+                                aria-label="Hapus conditional rule">×</button
+                              >
+                            </div>
+                          {/each}
+                          <div
+                            class="flex items-center justify-between border-t border-border-soft pt-3"
+                          >
+                            <button
+                              type="button"
+                              class="text-xs font-semibold text-primary hover:text-primary-active"
+                              onclick={() => addConditionalRule()}>+ Tambah kondisi</button
+                            >
+                          </div>
+                        </div>
+                      {/if}
+                    {/snippet}
+                  </Collapsible.Content>
+                </Collapsible.Root>
               </section>
               <div class="overflow-x-auto p-5">
                 <table class="w-full min-w-[680px] text-left">
@@ -1223,17 +1212,15 @@
                         ><td class="py-3 text-sm text-text-muted"
                           ><div class="flex h-9 items-center">{index + 1}</div></td
                         ><td class="py-3 pr-2"
-                          ><select
-                            class="h-9 min-h-9 w-full rounded-md border bg-white px-2 text-sm font-semibold outline-none focus:ring-4 focus:ring-primary/10 {line.side ===
-                            'debit'
-                              ? 'border-[#17c653]/40 !text-[#0d9448] focus:border-[#17c653]'
-                              : 'border-[#f8285a]/40 !text-[#f8285a] focus:border-[#f8285a]'}"
-                            style={`color: ${line.side === 'debit' ? '#0d9448' : '#f8285a'}`}
+                          ><Select
                             bind:value={line.side}
-                            ><option value="debit">Debit</option><option value="credit"
-                              >Kredit</option
-                            ></select
-                          ></td
+                            options={[
+                              { value: 'debit', label: 'Debit' },
+                              { value: 'credit', label: 'Kredit' },
+                            ]}
+                            tone={line.side === 'debit' ? 'success' : 'danger'}
+                            ariaLabel="Sisi"
+                          /></td
                         ><td class="min-w-[220px] py-3 pr-2"
                           ><AjaxAccountCombobox
                             value={line.account_value ?? ''}

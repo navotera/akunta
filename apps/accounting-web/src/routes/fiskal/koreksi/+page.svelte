@@ -1,4 +1,8 @@
 <script lang="ts">
+  import Dialog from '$lib/components/ui/Dialog.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
+  import Combobox from '$lib/components/ui/Combobox.svelte';
+  import { Tabs } from 'bits-ui';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -40,8 +44,7 @@
   let accounts = $state<Account[]>([]);
   let internalAccounts = $state<Account[]>([]);
   let journals = $state<JournalSummary[]>([]);
-  let journalSearch = $state('');
-  let journalPickerOpen = $state(false);
+  let journalQuery = $state('');
   let activePeriodId = $state<string | null>(null);
   let report = $state<FiscalReconciliationData | null>(null);
   let taxProvision = $state<TaxProvision | null>(null);
@@ -74,7 +77,7 @@
 
   let filteredJournals = $derived(
     journals.filter((journal) => {
-      const query = journalSearch.trim().toLowerCase();
+      const query = journalQuery.trim().toLowerCase();
       return (
         !query ||
         [journal.number, journal.memo, journal.transaction_code, journal.reference]
@@ -116,8 +119,6 @@
     evidence = [];
     savedEvidence = [];
     formError = null;
-    journalSearch = '';
-    journalPickerOpen = false;
     accountLocked = false;
   }
 
@@ -211,9 +212,6 @@
     evidence = [];
     savedEvidence = [];
     formError = null;
-    const selectedJournal = journals.find((journal) => journal.id === item.journal_id);
-    journalSearch = selectedJournal ? journalLabel(selectedJournal) : '';
-    journalPickerOpen = false;
     formOpen = true;
     evidenceLoading = true;
     try {
@@ -306,17 +304,10 @@
     return `${journal.number} · ${journal.memo ?? ''}`.trim();
   }
 
-  function selectJournal(journal: JournalSummary): void {
-    form.journal_id = journal.id;
-    journalSearch = journalLabel(journal);
-    journalPickerOpen = false;
-  }
-
-  function updateJournalSearch(value: string): void {
-    journalSearch = value;
-    form.journal_id = '';
-    journalPickerOpen = true;
-  }
+  let selectedJournalLabel = $derived.by(() => {
+    const selected = journals.find((journal) => journal.id === form.journal_id);
+    return selected ? journalLabel(selected) : '';
+  });
 
   async function saveAdjustment() {
     if (!form.account_id || !form.amount || !form.reason.trim()) return;
@@ -466,65 +457,61 @@
       {error}
     </div>{/if}
 
-  <div
-    class="mb-5 inline-flex max-w-full flex-wrap rounded-lg border border-border-default bg-card-bg p-1"
-    aria-label="Tampilan Koreksi Fiskal"
-    role="tablist"
+  <Tabs.Root
+    class="mb-5 flex"
+    value={activeTab}
+    onValueChange={(tab) => selectTab(tab as 'accounts' | 'adjustments' | 'provision')}
   >
-    <button
-      type="button"
-      role="tab"
-      aria-selected={activeTab === 'accounts'}
-      class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition {activeTab ===
-      'accounts'
-        ? 'bg-primary-light text-primary'
-        : 'text-text-muted hover:bg-page-bg hover:text-text-default'}"
-      onclick={() => selectTab('accounts')}
+    <Tabs.List
+      class="inline-flex max-w-full flex-wrap rounded-lg border border-border-default bg-card-bg p-1"
+      aria-label="Tampilan Koreksi Fiskal"
     >
-      Daftar Akun (Pendapatan / Biaya)
-      <span
-        class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'accounts'
-          ? 'bg-primary text-white'
-          : 'bg-page-bg text-text-muted'}">{report?.rows.length ?? 0}</span
-      >
-    </button>
-    <button
-      type="button"
-      role="tab"
-      aria-selected={activeTab === 'adjustments'}
-      class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition {activeTab ===
-      'adjustments'
-        ? 'bg-primary-light text-primary'
-        : 'text-text-muted hover:bg-page-bg hover:text-text-default'}"
-      onclick={() => selectTab('adjustments')}
-    >
-      Daftar Koreksi Fiskal
-      <span
-        class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'adjustments'
-          ? 'bg-primary text-white'
-          : 'bg-page-bg text-text-muted'}">{filteredItems.length}</span
-      >
-    </button>
-    {#if canReadTaxProvision}
-      <button
-        type="button"
-        role="tab"
-        aria-selected={activeTab === 'provision'}
+      <Tabs.Trigger
+        value="accounts"
         class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition {activeTab ===
-        'provision'
+        'accounts'
           ? 'bg-primary-light text-primary'
           : 'text-text-muted hover:bg-page-bg hover:text-text-default'}"
-        onclick={() => selectTab('provision')}
       >
-        Perhitungan Pajak dan Jurnal Provisi
+        Daftar Akun (Pendapatan / Biaya)
         <span
-          class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'provision'
+          class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'accounts'
             ? 'bg-primary text-white'
-            : 'bg-page-bg text-text-muted'}">{taxProvision?.journal ? 1 : 0}</span
+            : 'bg-page-bg text-text-muted'}">{report?.rows.length ?? 0}</span
         >
-      </button>
-    {/if}
-  </div>
+      </Tabs.Trigger>
+      <Tabs.Trigger
+        value="adjustments"
+        class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition {activeTab ===
+        'adjustments'
+          ? 'bg-primary-light text-primary'
+          : 'text-text-muted hover:bg-page-bg hover:text-text-default'}"
+      >
+        Daftar Koreksi Fiskal
+        <span
+          class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'adjustments'
+            ? 'bg-primary text-white'
+            : 'bg-page-bg text-text-muted'}">{filteredItems.length}</span
+        >
+      </Tabs.Trigger>
+      {#if canReadTaxProvision}
+        <Tabs.Trigger
+          value="provision"
+          class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition {activeTab ===
+          'provision'
+            ? 'bg-primary-light text-primary'
+            : 'text-text-muted hover:bg-page-bg hover:text-text-default'}"
+        >
+          Perhitungan Pajak dan Jurnal Provisi
+          <span
+            class="rounded-full px-2 py-0.5 text-xs font-bold {activeTab === 'provision'
+              ? 'bg-primary text-white'
+              : 'bg-page-bg text-text-muted'}">{taxProvision?.journal ? 1 : 0}</span
+          >
+        </Tabs.Trigger>
+      {/if}
+    </Tabs.List>
+  </Tabs.Root>
 
   {#if activeTab === 'accounts'}
     {#if report}
@@ -792,244 +779,208 @@
 </div>
 
 {#if formOpen}
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-    role="presentation"
-    onclick={(event) => event.currentTarget === event.target && closeForm()}
+  <Dialog
+    closeOnEscape={false}
+    open
+    title={readOnly
+      ? 'Detail Koreksi Fiskal'
+      : editing
+        ? 'Edit Koreksi Fiskal'
+        : 'Koreksi Fiskal Baru'}
+    description="Koreksi hanya memengaruhi rekonsiliasi pajak; jurnal Fiskal dan Intern tidak diubah."
+    size="lg"
+    dismissible={!saving}
+    onClose={closeForm}
   >
-    <div
-      class="w-full max-w-2xl rounded-lg bg-card-bg p-6 shadow-xl"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="fiscal-form-title"
-      tabindex="-1"
-    >
-      <h2 id="fiscal-form-title" class="text-lg font-bold">
-        {readOnly
-          ? 'Detail Koreksi Fiskal'
-          : editing
-            ? 'Edit Koreksi Fiskal'
-            : 'Koreksi Fiskal Baru'}
-      </h2>
-      <p class="mt-1 text-sm text-text-muted">
-        Koreksi hanya memengaruhi rekonsiliasi pajak; jurnal Fiskal dan Intern tidak diubah.
-      </p>
-      {#if editing}
-        <div
-          class="mt-3 rounded-md border border-border-soft bg-page-bg px-3 py-2 text-xs text-text-muted"
-        >
-          Dibuat oleh <strong class="text-text-default"
-            >{editing.created_by_name ?? 'pengguna'}</strong
-          >{#if editing.created_at}
-            pada {formatDateTime(editing.created_at)}{/if}.
-          {#if editing.status === 'approved'}
-            Disetujui oleh <strong class="text-text-default"
-              >{editing.approved_by_name ?? 'pengguna'}</strong
-            >{#if editing.approved_at}
-              pada {formatDateTime(editing.approved_at)}{/if}.
-          {/if}
-        </div>
-      {/if}
-      {#if editing && editing.status !== 'approved' && !canManage}
-        <PermissionNotice
-          class="mt-3"
-          testId="fiscal-adjustment-read-only-notice"
-          message={readOnlyNotice('mengedit koreksi Fiskal')}
-        />
-      {/if}
-      {#if formError}
-        <div class="mt-4 rounded-md border border-danger bg-danger-light p-3 text-sm text-danger">
-          {formError}
-        </div>
-      {/if}
-      <div class="mt-5 grid gap-4 sm:grid-cols-2">
-        <label class="text-sm"
-          ><span class="mb-1 block font-medium">Tanggal</span><DateInput
-            value={form.date}
-            onChange={(value) => (form.date = value)}
-            disabled={readOnly}
-          /></label
-        >
-        <label class="text-sm"
-          ><span class="mb-1 block font-medium">Arah koreksi</span><select
-            class="w-full rounded-md border border-border-default px-3 py-2 {form.direction ===
-            'positive'
-              ? 'text-paid'
-              : 'text-danger'}"
-            bind:value={form.direction}
-            disabled={readOnly}
-            ><option value="positive">Positif — menambah laba fiskal</option><option
-              value="negative">Negatif — mengurangi laba fiskal</option
-            ></select
-          ></label
-        >
-        {#if editing}
-          <div class="sm:col-span-2">
-            <span class="mb-2 block text-sm font-medium">Bukti tersimpan</span>
-            {#if evidenceLoading}
-              <p class="text-sm text-text-muted">Memuat bukti…</p>
-            {:else if savedEvidence.length === 0}
-              <div
-                class="rounded-md border border-dashed border-warning/50 bg-warning-light p-3 text-sm text-text-muted"
-              >
-                Belum ada bukti. Tambahkan minimal satu file sebelum koreksi disetujui.
-              </div>
-            {:else}
-              <div class="space-y-2">
-                {#each savedEvidence as attachment (attachment.id)}
-                  <div
-                    class="flex items-center justify-between gap-3 rounded-md border border-border-default px-3 py-2 text-sm"
-                  >
-                    <button
-                      type="button"
-                      class="min-w-0 truncate text-left font-medium text-primary hover:underline"
-                      onclick={() => viewEvidence(attachment.id)}>{attachment.filename}</button
-                    >
-                    {#if !readOnly && can('attachment.delete')}
-                      <button
-                        type="button"
-                        class="shrink-0 text-xs font-semibold text-danger"
-                        onclick={() => removeEvidence(attachment.id)}>Hapus</button
-                      >
-                    {/if}
-                  </div>
-                {/each}
-              </div>
-            {/if}
-          </div>
+    {#if editing}
+      <div
+        class="mt-3 rounded-md border border-border-soft bg-page-bg px-3 py-2 text-xs text-text-muted"
+      >
+        Dibuat oleh <strong class="text-text-default"
+          >{editing.created_by_name ?? 'pengguna'}</strong
+        >{#if editing.created_at}
+          pada {formatDateTime(editing.created_at)}{/if}.
+        {#if editing.status === 'approved'}
+          Disetujui oleh <strong class="text-text-default"
+            >{editing.approved_by_name ?? 'pengguna'}</strong
+          >{#if editing.approved_at}
+            pada {formatDateTime(editing.approved_at)}{/if}.
         {/if}
-        <label class="text-sm sm:col-span-2"
-          ><span class="mb-1 block font-medium">Akun Fiskal</span>
-          {#if accountLocked}
-            {@const selectedFiscalAccount = accounts.find(
-              (account) => account.id === form.account_id,
-            )}
+      </div>
+    {/if}
+    {#if editing && editing.status !== 'approved' && !canManage}
+      <PermissionNotice
+        class="mt-3"
+        testId="fiscal-adjustment-read-only-notice"
+        message={readOnlyNotice('mengedit koreksi Fiskal')}
+      />
+    {/if}
+    {#if formError}
+      <div class="mt-4 rounded-md border border-danger bg-danger-light p-3 text-sm text-danger">
+        {formError}
+      </div>
+    {/if}
+    <div class="mt-5 grid gap-4 sm:grid-cols-2">
+      <label class="text-sm"
+        ><span class="mb-1 block font-medium">Tanggal</span><DateInput
+          value={form.date}
+          onChange={(value) => (form.date = value)}
+          disabled={readOnly}
+        /></label
+      >
+      <label class="text-sm"
+        ><span class="mb-1 block font-medium">Arah koreksi</span><Select
+          bind:value={form.direction}
+          options={[
+            { value: 'positive', label: 'Positif — menambah laba fiskal' },
+            { value: 'negative', label: 'Negatif — mengurangi laba fiskal' },
+          ]}
+          tone={form.direction === 'positive' ? 'success' : 'danger'}
+          disabled={readOnly}
+          ariaLabel="Arah koreksi"
+        /></label
+      >
+      {#if editing}
+        <div class="sm:col-span-2">
+          <span class="mb-2 block text-sm font-medium">Bukti tersimpan</span>
+          {#if evidenceLoading}
+            <p class="text-sm text-text-muted">Memuat bukti…</p>
+          {:else if savedEvidence.length === 0}
             <div
-              class="w-full rounded-md border border-border-default bg-page-bg px-3 py-2 text-text-default"
-              aria-readonly="true"
+              class="rounded-md border border-dashed border-warning/50 bg-warning-light p-3 text-sm text-text-muted"
             >
-              {selectedFiscalAccount
-                ? `${selectedFiscalAccount.code} · ${selectedFiscalAccount.name}`
-                : 'Akun tidak ditemukan'}
+              Belum ada bukti. Tambahkan minimal satu file sebelum koreksi disetujui.
             </div>
           {:else}
-            <select
-              class="w-full rounded-md border border-border-default px-3 py-2"
-              bind:value={form.account_id}
-              disabled={readOnly}
-              ><option value="">Pilih akun</option
-              >{#each accounts.filter( (account) => ['revenue', 'cogs', 'expense'].includes(account.type), ) as account (account.id)}<option
-                  value={account.id}>{account.code} · {account.name}</option
-                >{/each}</select
-            >
-          {/if}
-        </label>
-        <div class="relative text-sm sm:col-span-2">
-          <span class="mb-1 block font-medium">Jurnal Fiskal sumber (opsional)</span>
-          <div class="flex gap-2">
-            <input
-              class="w-full rounded-md border border-border-default px-3 py-2"
-              value={journalSearch}
-              oninput={(event) => updateJournalSearch(event.currentTarget.value)}
-              onfocus={() => (journalPickerOpen = true)}
-              placeholder="Cari nomor atau keterangan jurnal"
-              disabled={readOnly}
-              autocomplete="off"
-            />
-            {#if form.journal_id && !readOnly}
-              <button
-                type="button"
-                class="rounded-md border border-border-default px-3 py-2 text-text-muted hover:bg-page-bg"
-                onclick={() => {
-                  form.journal_id = '';
-                  journalSearch = '';
-                  journalPickerOpen = false;
-                }}
-                aria-label="Hapus jurnal Fiskal sumber"
-              >
-                ×
-              </button>
-            {/if}
-          </div>
-          {#if journalPickerOpen && !readOnly}
-            <div
-              class="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-md border border-border-default bg-card-bg shadow-lg"
-            >
-              <button
-                type="button"
-                class="w-full px-3 py-2 text-left text-sm text-text-muted hover:bg-page-bg"
-                onclick={() => {
-                  form.journal_id = '';
-                  journalSearch = '';
-                  journalPickerOpen = false;
-                }}
-              >
-                Tanpa jurnal tertentu
-              </button>
-              {#each filteredJournals as journal (journal.id)}
-                <button
-                  type="button"
-                  class="block w-full border-t border-border-soft px-3 py-2 text-left text-sm hover:bg-page-bg"
-                  onclick={() => selectJournal(journal)}
+            <div class="space-y-2">
+              {#each savedEvidence as attachment (attachment.id)}
+                <div
+                  class="flex items-center justify-between gap-3 rounded-md border border-border-default px-3 py-2 text-sm"
                 >
-                  <span class="block font-medium">{journal.number}</span>
-                  <span class="block truncate text-xs text-text-muted">{journal.memo}</span>
-                </button>
-              {:else}
-                <p class="border-t border-border-soft px-3 py-2 text-xs text-text-muted">
-                  Tidak ada jurnal Fiskal pada periode aktif yang cocok.
-                </p>
+                  <button
+                    type="button"
+                    class="min-w-0 truncate text-left font-medium text-primary hover:underline"
+                    onclick={() => viewEvidence(attachment.id)}>{attachment.filename}</button
+                  >
+                  {#if !readOnly && can('attachment.delete')}
+                    <button
+                      type="button"
+                      class="shrink-0 text-xs font-semibold text-danger"
+                      onclick={() => removeEvidence(attachment.id)}>Hapus</button
+                    >
+                  {/if}
+                </div>
               {/each}
             </div>
           {/if}
-          <span class="mt-1 block text-xs text-text-muted"
-            >Hanya jurnal Fiskal tersimpan pada periode aktif yang tersedia.</span
-          >
         </div>
-        <label class="text-sm"
-          ><span class="mb-1 block font-medium">Nilai</span><input
-            class="w-full rounded-md border border-border-default px-3 py-2 text-right font-mono"
-            type="text"
-            inputmode="decimal"
-            value={formatAmountInput(form.amount)}
-            onkeydown={restrictAmountKeys}
-            oninput={handleAmountInput}
-            placeholder="0"
-            disabled={readOnly}
-          /></label
-        >
-        <label class="text-sm sm:col-span-2"
-          ><span class="mb-1 block font-medium">Dasar hukum atau Catatan</span><textarea
-            class="min-h-24 w-full rounded-md border border-border-default px-3 py-2"
-            bind:value={form.reason}
-            disabled={readOnly}
-          ></textarea></label
-        >
-        {#if !readOnly && can('attachment.upload')}
-          <label class="text-sm sm:col-span-2"
-            ><span class="mb-1 block font-medium">Bukti pendukung</span><input
-              type="file"
-              multiple
-              onchange={(event) => (evidence = Array.from(event.currentTarget.files ?? []))}
-            /><span class="mt-1 block text-xs text-text-muted"
-              >{evidence.length} file dipilih. Maksimal 5 MB per file.</span
-            ></label
+      {/if}
+      <label class="text-sm sm:col-span-2"
+        ><span class="mb-1 block font-medium">Akun Fiskal</span>
+        {#if accountLocked}
+          {@const selectedFiscalAccount = accounts.find(
+            (account) => account.id === form.account_id,
+          )}
+          <div
+            class="w-full rounded-md border border-border-default bg-page-bg px-3 py-2 text-text-default"
+            aria-readonly="true"
           >
+            {selectedFiscalAccount
+              ? `${selectedFiscalAccount.code} · ${selectedFiscalAccount.name}`
+              : 'Akun tidak ditemukan'}
+          </div>
+        {:else}
+          <Select
+            bind:value={form.account_id}
+            options={[
+              { value: '', label: 'Pilih akun' },
+              ...accounts
+                .filter((account) => ['revenue', 'cogs', 'expense'].includes(account.type))
+                .map((account) => ({
+                  value: account.id,
+                  label: `${account.code} · ${account.name}`,
+                })),
+            ]}
+            disabled={readOnly}
+            ariaLabel="Akun Fiskal"
+          />
         {/if}
+      </label>
+      <div class="text-sm sm:col-span-2">
+        <span class="mb-1 block font-medium">Jurnal Fiskal sumber (opsional)</span>
+        <div class="flex gap-2">
+          <Combobox
+            options={filteredJournals.map((journal) => ({
+              id: journal.id,
+              label: journalLabel(journal),
+            }))}
+            value={form.journal_id}
+            selectedLabel={selectedJournalLabel}
+            placeholder="Cari nomor atau keterangan jurnal"
+            emptyText="Tidak ada jurnal Fiskal pada periode aktif yang cocok."
+            noneLabel="Tanpa jurnal tertentu"
+            disabled={readOnly}
+            onSearch={(query) => (journalQuery = query)}
+            onSelect={(id) => (form.journal_id = id)}
+          />
+          {#if form.journal_id && !readOnly}
+            <button
+              type="button"
+              class="rounded-md border border-border-default px-3 py-2 text-text-muted hover:bg-page-bg"
+              onclick={() => (form.journal_id = '')}
+              aria-label="Hapus jurnal Fiskal sumber"
+            >
+              ×
+            </button>
+          {/if}
+        </div>
+        <span class="mt-1 block text-xs text-text-muted"
+          >Hanya jurnal Fiskal tersimpan pada periode aktif yang tersedia.</span
+        >
       </div>
-      <div class="mt-6 flex justify-end gap-3">
-        <button
-          type="button"
-          class="rounded-md border border-border-default px-4 py-2 text-sm"
-          onclick={closeForm}>{readOnly ? 'Tutup' : 'Batal'}</button
-        >{#if !readOnly}<button
-            type="button"
-            class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            onclick={saveAdjustment}
-            disabled={saving || !form.account_id || !form.amount || !form.reason.trim()}
-            >{saving ? 'Menyimpan…' : editing ? 'Simpan Perubahan' : 'Simpan Draft'}</button
-          >{/if}
-      </div>
+      <label class="text-sm"
+        ><span class="mb-1 block font-medium">Nilai</span><input
+          class="w-full rounded-md border border-border-default px-3 py-2 text-right font-mono"
+          type="text"
+          inputmode="decimal"
+          value={formatAmountInput(form.amount)}
+          onkeydown={restrictAmountKeys}
+          oninput={handleAmountInput}
+          placeholder="0"
+          disabled={readOnly}
+        /></label
+      >
+      <label class="text-sm sm:col-span-2"
+        ><span class="mb-1 block font-medium">Dasar hukum atau Catatan</span><textarea
+          class="min-h-24 w-full rounded-md border border-border-default px-3 py-2"
+          bind:value={form.reason}
+          disabled={readOnly}
+        ></textarea></label
+      >
+      {#if !readOnly && can('attachment.upload')}
+        <label class="text-sm sm:col-span-2"
+          ><span class="mb-1 block font-medium">Bukti pendukung</span><input
+            type="file"
+            multiple
+            onchange={(event) => (evidence = Array.from(event.currentTarget.files ?? []))}
+          /><span class="mt-1 block text-xs text-text-muted"
+            >{evidence.length} file dipilih. Maksimal 5 MB per file.</span
+          ></label
+        >
+      {/if}
     </div>
-  </div>
+    {#snippet footer()}
+      <button
+        type="button"
+        class="rounded-md border border-border-default px-4 py-2 text-sm"
+        onclick={closeForm}>{readOnly ? 'Tutup' : 'Batal'}</button
+      >{#if !readOnly}<button
+          type="button"
+          class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          onclick={saveAdjustment}
+          disabled={saving || !form.account_id || !form.amount || !form.reason.trim()}
+          >{saving ? 'Menyimpan…' : editing ? 'Simpan Perubahan' : 'Simpan Draft'}</button
+        >{/if}
+    {/snippet}
+  </Dialog>
 {/if}

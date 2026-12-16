@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import TableSearch from '$lib/components/datatable/TableSearch.svelte';
@@ -282,15 +283,15 @@
         <form class="mt-4 flex flex-wrap items-end gap-3" onsubmit={addEntityLink}>
           <label class="flex min-w-[180px] flex-col gap-1 text-sm font-medium text-gray-600">
             Aplikasi sumber
-            <select
-              class="h-10 rounded-md border border-border-default bg-white px-3"
+            <Select
               bind:value={linkAppCode}
-              required
-            >
-              {#each appOptions as app (app.id)}<option value={app.code}
-                  >{app.name} ({app.code})</option
-                >{/each}
-            </select>
+              options={appOptions.map((app) => ({
+                value: app.code,
+                label: `${app.name} (${app.code})`,
+              }))}
+              class="w-full font-normal"
+              ariaLabel="Aplikasi sumber"
+            />
           </label>
           <label class="flex min-w-[260px] flex-1 flex-col gap-1 text-sm font-medium text-gray-600">
             ID entitas di aplikasi sumber
@@ -361,21 +362,27 @@
             placeholder="Cari berdasarkan source, referensi, atau jurnal..."
           />
         </label>
-        <select
-          class="h-10 min-w-[160px] rounded-md border border-border-default bg-white px-3 text-sm text-gray-600 outline-none focus:border-primary"
+        <Select
           bind:value={sourceFilter}
-        >
-          <option value="">Semua Source</option>
-          {#each sources as source}<option value={source}>{sourceLabel(source)}</option>{/each}
-        </select>
-        <select
-          class="h-10 min-w-[145px] rounded-md border border-border-default bg-white px-3 text-sm text-gray-600 outline-none focus:border-primary"
+          options={[
+            { value: '', label: 'Semua Source' },
+            ...sources.map((source) => ({ value: source, label: sourceLabel(source) })),
+          ]}
+          class="h-10 w-auto min-w-[160px]"
+          ariaLabel="Filter source"
+        />
+        <Select
           bind:value={statusFilter}
-        >
-          <option value="">Semua Status</option><option value="mapped">Auto Mapped</option><option
-            value="unmapped">Belum Mapping</option
-          ><option value="pending">Menunggu</option><option value="failed">Gagal</option>
-        </select>
+          options={[
+            { value: '', label: 'Semua Status' },
+            { value: 'mapped', label: 'Auto Mapped' },
+            { value: 'unmapped', label: 'Belum Mapping' },
+            { value: 'pending', label: 'Menunggu' },
+            { value: 'failed', label: 'Gagal' },
+          ]}
+          class="h-10 w-auto min-w-[145px]"
+          ariaLabel="Filter status"
+        />
         <input
           type="date"
           class="h-10 rounded-md border border-border-default bg-white px-3 text-sm text-gray-600 outline-none focus:border-primary"

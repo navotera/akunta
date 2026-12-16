@@ -23,6 +23,7 @@
   import Spark from '$lib/components/dashboard/Spark.svelte';
   import Donut from '$lib/components/dashboard/Donut.svelte';
   import CashflowChart from '$lib/components/dashboard/CashflowChart.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
 
   let pulse = $state<FinancialPulse | null>(null);
   let recent = $state<RecentJournal[]>([]);
@@ -279,56 +280,32 @@
           class="inline-flex h-10 items-center rounded-md border border-border-default bg-card-bg px-1 text-sm"
         >
           <span class="select-none px-2 text-sm leading-8 text-text-muted">Periode</span>
-          <span class="relative inline-flex">
-            <select
-              class="h-8 cursor-pointer appearance-none rounded bg-transparent py-0 pl-2 pr-8 text-sm font-semibold leading-8 hover:bg-page-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait"
-              aria-label="Tahun"
-              data-testid="dashboard-year"
-              bind:value={filterYear}
-              onchange={() => void applyFilter()}
-              disabled={refreshing}
-            >
-              {#each pulse.available_years as year (year)}
-                <option value={year}>{year}</option>
-              {/each}
-            </select>
-            <svg
-              class="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
-            >
-          </span>
+          <Select
+            bind:value={filterYear}
+            options={pulse.available_years.map((year) => ({ value: year, label: String(year) }))}
+            variant="ghost"
+            size="sm"
+            class="w-auto"
+            ariaLabel="Tahun"
+            testId="dashboard-year"
+            disabled={refreshing}
+            onValueChange={() => void applyFilter()}
+          />
           <span class="mx-1 h-5 w-px bg-border-default" aria-hidden="true"></span>
-          <span class="relative inline-flex">
-            <select
-              class="h-8 cursor-pointer appearance-none rounded bg-transparent py-0 pl-2 pr-8 text-sm font-semibold leading-8 hover:bg-page-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait"
-              aria-label="Bulan"
-              data-testid="dashboard-month"
-              bind:value={filterMonth}
-              onchange={() => void applyFilter()}
-              disabled={refreshing}
-            >
-              <option value={null}>Jan-Des</option>
-              {#each monthNames as name, index (name)}
-                <option value={index + 1}>{name}</option>
-              {/each}
-            </select>
-            <svg
-              class="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
-            >
-          </span>
+          <Select
+            bind:value={filterMonth}
+            options={[
+              { value: null, label: 'Jan-Des' },
+              ...monthNames.map((name, index) => ({ value: index + 1, label: name })),
+            ]}
+            variant="ghost"
+            size="sm"
+            class="w-auto"
+            ariaLabel="Bulan"
+            testId="dashboard-month"
+            disabled={refreshing}
+            onValueChange={() => void applyFilter()}
+          />
         </div>
         {#if refreshing}
           <span

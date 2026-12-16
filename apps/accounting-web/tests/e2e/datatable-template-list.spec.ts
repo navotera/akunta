@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './support/select';
 
 const ENTITY = '01J00000000000000000000981';
 const templates = Array.from({ length: 60 }, (_, index) => ({
@@ -89,7 +90,7 @@ test('Template Jurnal rows per page', async ({ page }) => {
   await mockApi(page);
   await page.goto('/template-jurnal');
   await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(50, { timeout: 20_000 });
-  await page.getByTestId('template-per-page').selectOption('10');
+  await chooseOption(page.getByTestId('template-per-page'), '10');
   await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(10);
   await expect(page.getByText('Halaman 1 dari 6')).toBeVisible();
 });

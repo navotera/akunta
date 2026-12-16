@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Account } from '../../src/lib/api/account.js';
+import { chooseOption } from './support/select';
 
 const ENTITY_ID = '01J00000000000000000001001';
 const JOURNAL_ID = '01J00000000000000000001002';
@@ -141,11 +142,20 @@ async function mockAccounts(page: Page) {
   return { accounts, queries };
 }
 
+const STATUS_LABEL: Record<string, string> = {
+  '': 'Semua status',
+  active: 'Aktif',
+  inactive: 'Tidak aktif',
+};
+
 async function filterStatus(page: Page, value: string, view = 'list') {
   await page.getByTestId('coa-tab-list').click();
   await page.getByTestId('account-filter-button').click();
   const filter = page.getByRole('dialog');
-  await filter.getByRole('combobox', { name: 'Status', exact: true }).selectOption(value);
+  await chooseOption(
+    filter.getByRole('combobox', { name: 'Status', exact: true }),
+    STATUS_LABEL[value],
+  );
   await filter.getByRole('button', { name: 'Terapkan', exact: true }).click();
   if (view !== 'list') await page.getByTestId('coa-tab-' + view).click();
 }

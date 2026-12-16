@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { JournalStatus } from '../../src/lib/api/journal.js';
+import { chooseOption } from './support/select';
 
 const ENTITY = '01J00000000000000000000871';
 const PERIOD = '01J00000000000000000000872';
@@ -492,7 +493,7 @@ test('opens a gallery with multiple images and a PDF from the journal list', asy
   await page.getByTestId(`journal-attachment-indicator-${IDS[1]}`).click();
   await expect(page).toHaveURL(/\/journals(?:\?|$)/);
   await expect(page.getByTestId('attachment-gallery')).toBeVisible();
-  await expect(page.getByTestId('attachment-gallery').getByRole('button')).toHaveCount(3);
+  await expect(page.getByTestId('attachment-gallery').getByRole('radio')).toHaveCount(3);
   await expect(page.getByTestId('saved-attachment-preview-image')).toHaveAttribute(
     'alt',
     'bukti.webp',
@@ -519,12 +520,12 @@ test('saves the icon-only journal attachment preference in Settings', async ({ p
   );
   await page.goto('/settings?section=appearance');
   await expect(page.getByTestId('journal-attachment-view-thumbnail')).toHaveAttribute(
-    'aria-pressed',
+    'aria-checked',
     'true',
   );
   await page.getByTestId('journal-attachment-view-icon').click();
   await expect(page.getByTestId('journal-attachment-view-icon')).toHaveAttribute(
-    'aria-pressed',
+    'aria-checked',
     'true',
   );
   await page.goto('/journals');
@@ -604,8 +605,8 @@ test('changes journal page size from the list footer', async ({ page }) => {
       pageSizes.push(url.searchParams.get('per_page') ?? '');
   });
   await page.goto('/journals');
-  await expect(page.getByTestId('journal-per-page')).toHaveValue('50');
-  await page.getByTestId('journal-per-page').selectOption('25');
+  await expect(page.getByTestId('journal-per-page')).toHaveText('50');
+  await chooseOption(page.getByTestId('journal-per-page'), '25');
   await expect.poll(() => pageSizes.at(-1)).toBe('25');
 });
 

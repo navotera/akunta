@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import { onMount } from 'svelte';
   import { can } from '$lib/stores/permissions.svelte.js';
   import PanelHeader from './PanelHeader.svelte';
@@ -26,6 +27,9 @@
   import DateInput from '$lib/components/ui/DateInput.svelte';
   import SavedAttachments from './SavedAttachments.svelte';
   import AttachmentPreview from './AttachmentPreview.svelte';
+  import Dialog from '$lib/components/ui/Dialog.svelte';
+  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import PermissionNotice from '$lib/components/ui/PermissionNotice.svelte';
   import {
     notifyPermissionDenied,
@@ -533,8 +537,8 @@
     attachments = [...attachments, ...selectedFiles];
   }
 
-  function toggleNoAttachment(event: Event) {
-    noAttachment = (event.currentTarget as HTMLInputElement).checked;
+  function toggleNoAttachment(checked: boolean) {
+    noAttachment = checked;
     attachmentError = null;
     invalidAttachmentSelection = false;
     if (noAttachment) attachments = [];
@@ -578,10 +582,6 @@
     if (attachmentPreviewUrl) URL.revokeObjectURL(attachmentPreviewUrl);
     attachmentPreviewUrl = null;
     attachmentToPreview = null;
-  }
-
-  function handleWindowKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape' && attachmentToPreview) closeAttachmentPreview();
   }
 
   function restoreAuditSnapshot(item: JournalAuditTrailItem) {
@@ -646,8 +646,6 @@
   }
 </script>
 
-<svelte:window on:keydown={handleWindowKeydown} />
-
 <div class="ak-journal-shell">
   <fieldset disabled={formLocked} class="contents">
     <header class="px-6 pt-4 pb-2">
@@ -667,44 +665,30 @@
           </div>
         </div>
         <div class="group relative">
-          <div
-            class="inline-flex items-center gap-1 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
-            role="group"
-            aria-label="Mode input jurnal"
+          <SegmentedControl
+            value={journalMode}
+            options={[
+              { value: 'internal', label: 'Intern' },
+              { value: 'both', label: 'Intern & Fiskal' },
+              { value: 'fiscal', label: 'Fiskal' },
+            ]}
+            onValueChange={requestJournalMode}
+            disabled={!canChangeMode || saving}
+            ariaLabel="Mode input jurnal"
             aria-describedby="journal-mode-tooltip"
-            data-testid="journal-mode-toggle"
-          >
-            <button
-              type="button"
-              class="rounded-full px-3 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-70 {journalMode ===
-              'internal'
-                ? 'bg-[#22c55e] text-white'
-                : 'text-text-muted'}"
-              onclick={() => requestJournalMode('internal')}
-              disabled={!canChangeMode || saving}
-              aria-pressed={journalMode === 'internal'}>Intern</button
-            >
-            <button
-              type="button"
-              class="rounded-full px-3 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-70 {journalMode ===
-              'both'
-                ? 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'
-                : 'text-text-muted'}"
-              onclick={() => requestJournalMode('both')}
-              disabled={!canChangeMode || saving}
-              aria-pressed={journalMode === 'both'}>Intern &amp; Fiskal</button
-            >
-            <button
-              type="button"
-              class="rounded-full px-3 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-70 {journalMode ===
-              'fiscal'
-                ? 'bg-[#facc15] text-[#5a4300]'
-                : 'text-text-muted'}"
-              onclick={() => requestJournalMode('fiscal')}
-              disabled={!canChangeMode || saving}
-              aria-pressed={journalMode === 'fiscal'}>Fiskal</button
-            >
-          </div>
+            testId="journal-mode-toggle"
+            class="inline-flex items-center gap-1 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
+            itemClass={(mode, active) =>
+              `rounded-full px-3 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-70 ${
+                active
+                  ? mode === 'internal'
+                    ? 'bg-[#22c55e] text-white'
+                    : mode === 'both'
+                      ? 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'
+                      : 'bg-[#facc15] text-[#5a4300]'
+                  : 'text-text-muted'
+              }`}
+          />
           <div
             id="journal-mode-tooltip"
             role="tooltip"
@@ -908,11 +892,10 @@
               {/if}
               {#if !templateMode && !initial}
                 <label class="mt-3 flex items-center gap-2 text-sm text-text-muted">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={noAttachment}
-                    onchange={toggleNoAttachment}
-                    data-testid="journal-no-attachment"
+                    onCheckedChange={toggleNoAttachment}
+                    testId="journal-no-attachment"
                   />
                   <span>Lampiran tidak ada</span>
                 </label>
@@ -994,19 +977,20 @@
             {/if}
             <label class="text-sm">
               <span class="block font-medium mb-1">Tipe Jurnal</span>
-              <select
-                class="w-full rounded-md border border-border-default bg-page-bg px-2 py-1.5 focus:outline-none focus:border-primary disabled:opacity-60"
+              <Select
                 bind:value={journalType}
+                options={[
+                  { value: 'general', label: 'Jurnal Umum' },
+                  { value: 'adjustment', label: 'Jurnal Penyesuaian' },
+                  { value: 'reversing', label: 'Jurnal Koreksi' },
+                  { value: 'closing', label: 'Jurnal Penutup' },
+                  { value: 'opening', label: 'Jurnal Pembukaan' },
+                ]}
                 disabled={(!!initial && !['draft', 'rejected'].includes(initial.status ?? '')) ||
                   saving}
-                data-testid="journal-type"
-              >
-                <option value="general">Jurnal Umum</option>
-                <option value="adjustment">Jurnal Penyesuaian</option>
-                <option value="reversing">Jurnal Koreksi</option>
-                <option value="closing">Jurnal Penutup</option>
-                <option value="opening">Jurnal Pembukaan</option>
-              </select>
+                ariaLabel="Tipe Jurnal"
+                testId="journal-type"
+              />
             </label>
             {#if !templateMode}
               <label class="text-sm">
@@ -1102,11 +1086,7 @@
                 class="flex cursor-pointer items-center gap-3 rounded-md border border-border-default bg-page-bg px-3 py-2.5 text-sm hover:border-primary"
                 data-testid="template-bookmark"
               >
-                <input
-                  type="checkbox"
-                  bind:checked={bookmarkTemplate}
-                  class="h-4 w-4 rounded border-border-default text-primary focus:ring-primary"
-                />
+                <Checkbox bind:checked={bookmarkTemplate} />
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -1284,114 +1264,96 @@
   {/if}
 
   {#if attachmentToPreview && attachmentPreviewUrl}
-    <div
-      class="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4"
-      role="presentation"
-      onclick={closeAttachmentPreview}
+    <Dialog
+      open
+      title={attachmentToPreview.name}
+      size="2xl"
+      class="max-h-[90vh]"
+      onClose={closeAttachmentPreview}
     >
-      <div
-        class="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg bg-card-bg shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="attachment-preview-title"
-        tabindex="-1"
-        onclick={(event) => event.stopPropagation()}
-        onkeydown={(event) => event.stopPropagation()}
-      >
-        <header
-          class="flex items-center justify-between gap-3 border-b border-border-default px-4 py-3"
+      {#snippet actions()}
+        <button
+          type="button"
+          class="shrink-0 rounded-md border border-border-default px-3 py-1.5 text-sm font-semibold hover:bg-page-bg"
+          onclick={closeAttachmentPreview}
+          aria-label="Tutup preview lampiran"
         >
-          <h2 id="attachment-preview-title" class="min-w-0 truncate text-sm font-bold">
-            {attachmentToPreview.name}
-          </h2>
-          <button
-            type="button"
-            class="shrink-0 rounded-md border border-border-default px-3 py-1.5 text-sm font-semibold hover:bg-page-bg"
-            onclick={closeAttachmentPreview}
-            aria-label="Tutup preview lampiran"
+          Tutup
+        </button>
+      {/snippet}
+      <div
+        class="flex min-h-[24rem] items-center justify-center overflow-auto rounded-md bg-page-bg p-4"
+      >
+        {#if attachmentToPreview.type.startsWith('image/')}
+          <img
+            src={attachmentPreviewUrl}
+            alt={attachmentToPreview.name}
+            class="max-h-[72vh] max-w-full object-contain"
+          />
+        {:else if attachmentToPreview.type === 'application/pdf'}
+          <iframe
+            src={attachmentPreviewUrl}
+            title={`Preview ${attachmentToPreview.name}`}
+            class="h-[72vh] w-full rounded border border-border-default bg-white"
+          ></iframe>
+        {:else}
+          <a
+            href={attachmentPreviewUrl}
+            target="_blank"
+            rel="noreferrer"
+            class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
           >
-            Tutup
-          </button>
-        </header>
-        <div class="flex min-h-[24rem] items-center justify-center overflow-auto bg-page-bg p-4">
-          {#if attachmentToPreview.type.startsWith('image/')}
-            <img
-              src={attachmentPreviewUrl}
-              alt={attachmentToPreview.name}
-              class="max-h-[72vh] max-w-full object-contain"
-            />
-          {:else if attachmentToPreview.type === 'application/pdf'}
-            <iframe
-              src={attachmentPreviewUrl}
-              title={`Preview ${attachmentToPreview.name}`}
-              class="h-[72vh] w-full rounded border border-border-default bg-white"
-            ></iframe>
-          {:else}
-            <a
-              href={attachmentPreviewUrl}
-              target="_blank"
-              rel="noreferrer"
-              class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
-            >
-              Buka lampiran
-            </a>
-          {/if}
-        </div>
+            Buka lampiran
+          </a>
+        {/if}
       </div>
-    </div>
+    </Dialog>
   {/if}
 
   {#if attachmentToRemove !== null && attachments[attachmentToRemove]}
-    <div class="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4">
-      <div
-        class="w-full max-w-sm rounded-lg border border-border-default bg-card-bg p-5 shadow-lg"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="remove-attachment-title"
-        tabindex="-1"
-      >
-        <h2 id="remove-attachment-title" class="text-base font-bold text-text-default">
-          Hapus lampiran?
-        </h2>
-        <p class="mt-2 text-sm text-text-muted">
-          Lampiran <span class="font-medium text-text-default"
-            >{attachments[attachmentToRemove].name}</span
-          > akan dihapus dari formulir.
-        </p>
-        <div class="mt-5 flex justify-end gap-3">
-          <button
-            type="button"
-            class="rounded-md border border-border-default px-3 py-2 text-sm font-semibold hover:bg-page-bg"
-            onclick={() => (attachmentToRemove = null)}>Batal</button
-          >
-          <button
-            type="button"
-            class="rounded-md bg-danger px-3 py-2 text-sm font-semibold text-white hover:opacity-90"
-            onclick={confirmRemoveAttachment}>Hapus Lampiran</button
-          >
-        </div>
-      </div>
-    </div>
+    <Dialog
+      open
+      title="Hapus lampiran?"
+      size="sm"
+      closeOnEscape={false}
+      closeOnOutsideClick={false}
+      onClose={() => (attachmentToRemove = null)}
+    >
+      <p class="text-sm text-text-muted">
+        Lampiran <span class="font-medium text-text-default"
+          >{attachments[attachmentToRemove].name}</span
+        > akan dihapus dari formulir.
+      </p>
+      {#snippet footer()}
+        <button
+          type="button"
+          class="rounded-md border border-border-default px-3 py-2 text-sm font-semibold hover:bg-page-bg"
+          onclick={() => (attachmentToRemove = null)}>Batal</button
+        >
+        <button
+          type="button"
+          class="rounded-md bg-danger px-3 py-2 text-sm font-semibold text-white hover:opacity-90"
+          onclick={confirmRemoveAttachment}>Hapus Lampiran</button
+        >
+      {/snippet}
+    </Dialog>
   {/if}
 
   {#if pendingJournalMode}
-    <div class="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4">
-      <div
-        class="w-full max-w-md rounded-lg border border-border-default bg-card-bg p-5 shadow-lg"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mode-attachment-warning-title"
-        tabindex="-1"
-        data-testid="journal-mode-attachment-warning"
-      >
-        <h2 id="mode-attachment-warning-title" class="text-base font-bold text-text-default">
-          Sertakan lampiran ke mode {modeLabel(pendingJournalMode)}?
-        </h2>
-        <p class="mt-2 text-sm text-text-muted">
-          {attachments.length} lampiran yang dipilih pada mode {modeLabel(journalMode)} masih ada di formulir.
-          Apakah lampiran ini ingin disertakan ke mode {modeLabel(pendingJournalMode)}?
-        </p>
-        <div class="mt-5 flex flex-wrap justify-end gap-3">
+    <Dialog
+      open
+      title={`Sertakan lampiran ke mode ${modeLabel(pendingJournalMode)}?`}
+      testId="journal-mode-attachment-warning"
+      closeOnEscape={false}
+      closeOnOutsideClick={false}
+      onClose={() => (pendingJournalMode = null)}
+    >
+      <p class="text-sm text-text-muted">
+        {attachments.length} lampiran yang dipilih pada mode {modeLabel(journalMode)} masih ada di formulir.
+        Apakah lampiran ini ingin disertakan ke mode {modeLabel(pendingJournalMode)}?
+      </p>
+      {#snippet footer()}
+        <div class="flex flex-wrap justify-end gap-3">
           <button
             type="button"
             class="rounded-md border border-border-default px-3 py-2 text-sm font-semibold hover:bg-page-bg"
@@ -1408,7 +1370,7 @@
             onclick={() => confirmModeChange(true)}>Sertakan Lampiran</button
           >
         </div>
-      </div>
-    </div>
+      {/snippet}
+    </Dialog>
   {/if}
 </div>

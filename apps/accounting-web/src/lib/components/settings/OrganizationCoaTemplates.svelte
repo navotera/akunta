@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
   import SortTh from '$lib/components/datatable/SortTh.svelte';
   import TablePager from '$lib/components/datatable/TablePager.svelte';
   import TableSearch from '$lib/components/datatable/TableSearch.svelte';
@@ -117,17 +118,15 @@
   >
     <label class="block">
       <span class="mb-1 block text-xs font-semibold">Salin dari</span>
-      <select
-        class="w-full rounded-md border border-border-default px-3 py-2 text-sm"
+      <Select
         bind:value={copyFrom}
-        data-testid="coa-copy-from"
-      >
-        {#each available as template (template.key)}
-          <option value={template.key}>
-            {template.label}{template.key.startsWith('org:') ? ' (organisasi)' : ''}
-          </option>
-        {/each}
-      </select>
+        options={available.map((template) => ({
+          value: template.key,
+          label: `${template.label}${template.key.startsWith('org:') ? ' (organisasi)' : ''}`,
+        }))}
+        ariaLabel="Salin dari"
+        testId="coa-copy-from"
+      />
     </label>
     <label class="block">
       <span class="mb-1 block text-xs font-semibold">Nama template baru</span>
