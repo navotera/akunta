@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseOption } from './support/select';
 
 const ENTITY_ID = '01J00000000000000000000D01';
 const PERIOD = {
@@ -125,10 +126,10 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
   await expect(page.getByText('PT Contoh · Tahun 2026')).toBeVisible();
   expect(pulseQueries[0]).toContain('year=2026');
   expect(pulseQueries[0]).not.toContain('month=');
-  await expect(page.getByTestId('dashboard-year')).toHaveValue('2026');
-  await expect(page.getByTestId('dashboard-month').locator('option:checked')).toHaveText('Jan-Des');
+  await expect(page.getByTestId('dashboard-year')).toHaveText('2026');
+  await expect(page.getByTestId('dashboard-month')).toHaveText('Jan-Des');
 
-  await page.getByTestId('dashboard-month').selectOption({ label: 'Maret' });
+  await chooseOption(page.getByTestId('dashboard-month'), 'Maret');
   await expect(page.getByTestId('dashboard-refreshing')).toBeVisible();
   await expect(page.getByTestId('dashboard-month')).toBeDisabled();
   await expect(page.locator('[aria-busy="true"]')).toBeVisible();
