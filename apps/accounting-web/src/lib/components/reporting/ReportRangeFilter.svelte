@@ -62,7 +62,7 @@
     {disabled}
     onValueChange={(next) => (range.mode = next)}
     ariaLabel="Mode filter tanggal laporan"
-    class="inline-flex items-center gap-1 rounded-full border border-border-default bg-card-bg p-1 shadow-xs"
+    class="inline-flex h-9 items-center gap-1 rounded-full border border-border-default bg-card-bg p-0.5 shadow-xs"
     itemClass={(_, active) =>
       `rounded-full px-3 py-1 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
         active ? 'bg-primary text-white' : 'text-text-muted hover:text-text-default'

@@ -215,21 +215,21 @@ for (const viewport of [
       await page.goto('/akun');
       await expect(labels(page)).toHaveText(['Bagan Akun']);
       await page.goto(`/journals/${JOURNAL_A}`);
-      await expect(labels(page)).toHaveText(['Detail Jurnal', 'Bagan Akun']);
+      await expect(labels(page)).toHaveText(['Bagan Akun', 'Detail Jurnal']);
       await switchEntity(page, ENTITY_B);
       await expect(page).toHaveURL('/dashboard');
       await expect(labels(page)).toHaveText(['Dashboard']);
       await page.goto('/periode');
-      await expect(labels(page)).toHaveText(['Periode', 'Dashboard']);
+      await expect(labels(page)).toHaveText(['Dashboard', 'Periode']);
       await page.goto('/akun');
-      await expect(labels(page)).toHaveText(['Bagan Akun', 'Periode', 'Dashboard']);
+      await expect(labels(page)).toHaveText(['Dashboard', 'Periode', 'Bagan Akun']);
       await page.screenshot({
         path: testInfo.outputPath('entity-b-page-tabs.png'),
         fullPage: false,
       });
       await switchEntity(page, ENTITY_A);
       await expect(page).toHaveURL(`/journals/${JOURNAL_A}`);
-      await expect(labels(page)).toHaveText(['Detail Jurnal', 'Bagan Akun']);
+      await expect(labels(page)).toHaveText(['Bagan Akun', 'Detail Jurnal']);
       await expect(page.getByTestId('journal-number-input')).toHaveValue('JU-ENTITY-A');
       await page.screenshot({
         path: testInfo.outputPath('entity-a-restored-tabs.png'),
@@ -237,12 +237,12 @@ for (const viewport of [
       });
       await switchEntity(page, ENTITY_B);
       await expect(page).toHaveURL('/akun');
-      await expect(labels(page)).toHaveText(['Bagan Akun', 'Periode', 'Dashboard']);
+      await expect(labels(page)).toHaveText(['Dashboard', 'Periode', 'Bagan Akun']);
       await page.getByRole('button', { name: 'Tutup Periode', exact: true }).click();
       await page.reload();
-      await expect(labels(page)).toHaveText(['Bagan Akun', 'Dashboard']);
+      await expect(labels(page)).toHaveText(['Dashboard', 'Bagan Akun']);
       await switchEntity(page, ENTITY_A);
-      await expect(labels(page)).toHaveText(['Detail Jurnal', 'Bagan Akun']);
+      await expect(labels(page)).toHaveText(['Bagan Akun', 'Detail Jurnal']);
       expect(state.violations).toEqual([]);
       expect(errors).toEqual([]);
     });
@@ -323,5 +323,57 @@ test('opens Dashboard for a plain /dashboard URL and resumes the last page only 
   await expect(page).toHaveURL('/periode');
   await page.goto('/dashboard');
   await expect(page).toHaveURL('/dashboard');
-  await expect(labels(page)).toContainText(['Dashboard', 'Periode']);
+  await expect(labels(page)).toContainText(['Periode', 'Dashboard']);
+});
+
+test('tab context menu pins, closes, and reopens tabs like an editor', async ({ page }) => {
+  await mockWorkspaces(page);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/akun');
+  await expect(labels(page)).toHaveText(['Bagan Akun']);
+  await page.goto('/periode');
+  await expect(labels(page)).toHaveText(['Bagan Akun', 'Periode']);
+  await page.goto('/dashboard');
+  await expect(labels(page)).toHaveText(['Bagan Akun', 'Periode', 'Dashboard']);
+
+  const tab = (label: string) =>
+    page.getByTestId('workspace-tab').filter({ has: page.getByText(label, { exact: true }) });
+  const menuItem = (name: string) =>
+    page.getByTestId('workspace-tab-menu').getByRole('menuitem', { name });
+
+  // Activating a tab keeps every tab in place.
+  await tab('Bagan Akun').click();
+  await expect(page).toHaveURL('/akun');
+  await expect(tab('Bagan Akun')).toHaveAttribute('aria-selected', 'true');
+  await expect(labels(page)).toHaveText(['Bagan Akun', 'Periode', 'Dashboard']);
+  await tab('Dashboard').click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(labels(page)).toHaveText(['Bagan Akun', 'Periode', 'Dashboard']);
+
+  await tab('Periode').click({ button: 'right' });
+  await expect(menuItem('Pindah ke kanan')).toBeVisible();
+  await menuItem('Sematkan tab').click();
+  await expect(labels(page)).toHaveText(['Periode', 'Bagan Akun', 'Dashboard']);
+  await expect(page.getByRole('button', { name: 'Lepas sematan Periode' })).toBeVisible();
+
+  await tab('Bagan Akun').click({ button: 'right' });
+  await menuItem('Tutup tab di kanan').click();
+  await expect(page).toHaveURL('/akun');
+  await expect(labels(page)).toHaveText(['Periode', 'Bagan Akun']);
+
+  await tab('Bagan Akun').click({ button: 'right' });
+  await menuItem('Buka lagi tab yang ditutup').click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(labels(page)).toHaveText(['Periode', 'Bagan Akun', 'Dashboard']);
+
+  await tab('Bagan Akun').click({ button: 'right' });
+  await menuItem('Tutup semua').click();
+  await expect(page).toHaveURL('/periode');
+  await expect(labels(page)).toHaveText(['Periode']);
+
+  await page.reload();
+  await expect(labels(page)).toHaveText(['Periode']);
+  await expect(page.getByRole('button', { name: 'Lepas sematan Periode' })).toBeVisible();
+  expect(errors).toEqual([]);
 });

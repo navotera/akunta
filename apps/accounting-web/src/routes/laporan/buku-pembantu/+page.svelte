@@ -230,7 +230,6 @@
           { thousands },
         )
     : null}
-  breadcrumb="Laporan / Buku Pembantu"
   subtitle={meta
     ? `${meta.source_app} · ${meta.ref_type} · ${formatDate(meta.period_start)} → ${formatDate(meta.period_end)}`
     : null}

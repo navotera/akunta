@@ -456,7 +456,7 @@
               </svg>
               <input
                 type="search"
-                class="h-10 w-full rounded-lg border border-border-default bg-card-bg pl-10 pr-4 text-sm shadow-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                class="h-9 w-full rounded-lg border border-border-default bg-card-bg pl-10 pr-4 text-sm shadow-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                 placeholder="Cari isi catatan..."
                 aria-label="Cari isi catatan"
                 bind:value={notesQuery}

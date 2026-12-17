@@ -247,7 +247,6 @@
   {:else if pulse}
     <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p class="text-xs font-medium text-text-muted">Beranda / Dashboard</p>
         <h1 class="text-2xl font-bold">Dashboard</h1>
         <p class="mt-1 text-sm text-text-muted">
           {tenant.name} · {pulse.range.label} · {formatDate(pulse.range.from)}–{formatDate(

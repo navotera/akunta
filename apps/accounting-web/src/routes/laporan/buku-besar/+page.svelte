@@ -269,7 +269,6 @@
   pdf={report && !loading
     ? ({ thousands }) => generalLedgerPdf(report!, journalMode, { thousands })
     : null}
-  breadcrumb="Laporan / Buku Besar"
   subtitle={report ? `${report.account.code} — ${report.account.name}` : null}
 >
   {#snippet actions()}

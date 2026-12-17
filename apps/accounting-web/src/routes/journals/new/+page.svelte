@@ -274,7 +274,6 @@
     {templateMode}
     template={editingTemplate}
     title={templateMode ? 'Template Jurnal Baru' : undefined}
-    breadcrumb={templateMode ? 'Jurnal / Template Baru' : undefined}
     onSaveDraft={saveDraft}
     onPosting={postingJurnal}
     onSaveAsTemplate={saveAsTemplate}

@@ -681,15 +681,13 @@ export interface PdfBuildOptions {
   thousands: boolean;
 }
 
-/** Runs one synchronous spec build with the chosen amount unit and labels the unit under the title. */
+/** Runs one synchronous spec build with the chosen amount unit. */
 function scaled(opts: PdfAmountOptions | undefined, build: () => ReportPdfSpec): ReportPdfSpec {
   const before = scaleThousands;
   scaleThousands = Boolean(opts?.thousands);
   try {
-    const spec = build();
-    return scaleThousands
-      ? { ...spec, details: [...(spec.details ?? []), 'Dalam ribuan Rupiah'] }
-      : spec;
+    // Every scaled amount carries its own "rb" unit, so the PDF needs no separate note.
+    return build();
   } finally {
     scaleThousands = before;
   }

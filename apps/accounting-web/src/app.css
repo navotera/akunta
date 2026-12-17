@@ -755,3 +755,17 @@ table .tabnum.ak-dim,
 select {
   text-overflow: ellipsis;
 }
+
+/* One height for every single-line input, editable or read-only, matching the
+ * Select/Combobox triggers (h-9). :where() keeps specificity at zero, so an
+ * explicit h-* utility still wins where a control deliberately differs.
+ * Transparent editors inside a styled wrapper are left to their wrapper. */
+:where(
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not(
+      [type='file']
+    ):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']):not(
+      [type='image']
+    ):not(.bg-transparent):not(.format-text-input)
+) {
+  height: 2.25rem;
+}

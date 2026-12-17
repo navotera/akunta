@@ -565,7 +565,6 @@
     allowModeChange={!deletionAccountId}
     allowPosting={!deletionAccountId && !reviewMode && detail.status !== 'posted'}
     title={`${reviewMode && !deletionAccountId ? 'Review Jurnal' : 'Jurnal'} ${detail.number}`}
-    breadcrumb={`Transaksi / ${reviewMode && !deletionAccountId ? 'Review Jurnal' : 'Jurnal'} / ${detail.number}`}
     onSaveDraft={saveDraft}
     onPosting={postingJurnal}
     onApprove={!deletionAccountId && reviewMode ? approveReview : undefined}

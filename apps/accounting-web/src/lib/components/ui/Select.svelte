@@ -56,7 +56,7 @@
     onValueChange?.(option.value);
   }
 
-  const sizeClass = $derived(size === 'sm' ? 'h-8 pl-2 pr-7 text-sm' : 'h-9 pl-3 pr-8 text-sm');
+  const sizeClass = $derived(size === 'sm' ? 'h-9 pl-2 pr-7 text-sm' : 'h-9 pl-3 pr-8 text-sm');
   const variantClass = $derived(
     variant === 'ghost'
       ? 'border-transparent bg-transparent font-semibold hover:bg-page-bg'

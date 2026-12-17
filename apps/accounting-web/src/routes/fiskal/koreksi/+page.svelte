@@ -412,7 +412,6 @@
 <div class="px-6 py-6">
   <header class="mb-5 flex flex-wrap items-start justify-between gap-4">
     <div>
-      <p class="text-xs font-medium text-text-muted">Fiskal / Koreksi &amp; Provisi Pajak</p>
       <h1 class="text-2xl font-bold">Koreksi Fiskal, Rekonsiliasi &amp; Provisi Pajak</h1>
       <p class="mt-1 max-w-3xl text-sm text-text-muted">
         Jurnal Fiskal berdiri sendiri dari Intern. Koreksi di halaman ini tidak mengubah jurnal mana

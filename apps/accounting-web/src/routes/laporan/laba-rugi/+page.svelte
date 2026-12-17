@@ -204,7 +204,6 @@
   pdf={report && !loading ? pdfSpec : null}
   pdfCompareAvailable={comparable && journalMode !== 'both'}
   pdfCompareInitial={previousReport !== null}
-  breadcrumb="Laporan / Laba Rugi"
   subtitle={report
     ? `${formatDate(report.period_start)} s/d ${formatDate(report.period_end)}`
     : null}

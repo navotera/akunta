@@ -28,6 +28,7 @@ export interface WorkspaceTab {
   label: string;
   icon: LucideIcon;
   component: PageComponent;
+  pinned?: boolean;
 }
 
 interface RouteDefinition {
@@ -189,7 +190,7 @@ export interface WorkspaceScope {
 }
 
 interface WorkspaceHistory {
-  tabs: Array<{ href: string }>;
+  tabs: Array<{ href: string; pinned?: boolean }>;
   activeHref: string | null;
   emptyAt: string | null;
 }
@@ -204,16 +205,82 @@ export const workspace = $state({
   switching: false,
 });
 
+/** Pinned tabs stay at the start of the bar, in their own order. */
+function pinnedFirst(tabs: WorkspaceTab[]): WorkspaceTab[] {
+  return [...tabs.filter((tab) => tab.pinned), ...tabs.filter((tab) => !tab.pinned)];
+}
+
+/**
+ * Trims the tab list to the limit without reordering it. Pinned tabs and `keep`
+ * are never evicted; the oldest (leftmost) other tabs go first, leaving
+ * `reserve` free slots.
+ */
+function withinLimit(tabs: WorkspaceTab[], keep: WorkspaceTab | undefined, reserve = 0) {
+  const fixed = tabs.filter((tab) => tab.pinned || tab === keep);
+  const room = Math.max(0, workspace.maxTabs - reserve - fixed.length);
+  const evictable = tabs.filter((tab) => !fixed.includes(tab));
+  const kept = new Set([...fixed, ...evictable.slice(Math.max(0, evictable.length - room))]);
+  return tabs.filter((tab) => kept.has(tab));
+}
+
 export function setWorkspaceTabLimit(limit: number): void {
   workspace.maxTabs = Number.isInteger(limit) && limit >= 1 && limit <= 50 ? limit : 8;
   if (workspace.tabs.length <= workspace.maxTabs) return;
   const active = workspace.tabs.find((tab) => tab.href === workspace.activeHref);
-  workspace.tabs = [
-    ...(active ? [active] : []),
-    ...workspace.tabs
-      .filter((tab) => tab !== active)
-      .slice(0, workspace.maxTabs - (active ? 1 : 0)),
-  ];
+  workspace.tabs = pinnedFirst(withinLimit(workspace.tabs, active));
+  persistWorkspace();
+}
+
+/** Closed tabs of this session, newest last, for "Buka lagi tab yang ditutup". */
+const recentlyClosed: string[] = [];
+
+export function closeWorkspaceTabs(hrefs: Iterable<string>): void {
+  const closing = new Set(hrefs);
+  const closed = workspace.tabs.filter((tab) => closing.has(tab.href));
+  if (closed.length === 0) return;
+  for (const tab of closed) {
+    const previous = recentlyClosed.indexOf(tab.href);
+    if (previous >= 0) recentlyClosed.splice(previous, 1);
+    recentlyClosed.push(tab.href);
+  }
+  recentlyClosed.splice(0, Math.max(0, recentlyClosed.length - 20));
+  workspace.tabs = workspace.tabs.filter((tab) => !closing.has(tab.href));
+}
+
+/** The most recently closed tab that is not open any more, removed from the history. */
+export function takeRecentlyClosedTab(): string | null {
+  while (recentlyClosed.length > 0) {
+    const href = recentlyClosed.pop()!;
+    if (!workspace.tabs.some((tab) => tab.href === href) && isWorkspaceHref(href)) return href;
+  }
+  return null;
+}
+
+export function hasRecentlyClosedTab(): boolean {
+  return recentlyClosed.some((href) => !workspace.tabs.some((tab) => tab.href === href));
+}
+
+export function clearRecentlyClosedTabs(): void {
+  recentlyClosed.length = 0;
+}
+
+/** Swaps a tab with its neighbour; a tab never crosses the pinned/unpinned boundary. */
+export function moveWorkspaceTab(href: string, direction: -1 | 1): void {
+  const index = workspace.tabs.findIndex((tab) => tab.href === href);
+  const neighbour = workspace.tabs[index + direction];
+  const tab = workspace.tabs[index];
+  if (!tab || !neighbour || Boolean(tab.pinned) !== Boolean(neighbour.pinned)) return;
+  const tabs = [...workspace.tabs];
+  tabs[index] = neighbour;
+  tabs[index + direction] = tab;
+  workspace.tabs = tabs;
+  persistWorkspace();
+}
+
+export function setWorkspaceTabPinned(href: string, pinned: boolean): void {
+  workspace.tabs = pinnedFirst(
+    workspace.tabs.map((tab) => (tab.href === href ? { ...tab, pinned } : tab)),
+  );
   persistWorkspace();
 }
 
@@ -256,7 +323,14 @@ function readHistory(scope: WorkspaceScope): WorkspaceHistory {
       (tab) => typeof tab?.href === 'string' && isWorkspaceHref(tab.href),
     );
     return {
-      tabs: [...new Map(tabs.map((tab) => [tab.href, { href: tab.href }])).values()],
+      tabs: [
+        ...new Map(
+          tabs.map((tab) => [
+            tab.href,
+            tab.pinned === true ? { href: tab.href, pinned: true } : { href: tab.href },
+          ]),
+        ).values(),
+      ],
       activeHref:
         typeof history.activeHref === 'string' && isWorkspaceHref(history.activeHref)
           ? history.activeHref
@@ -313,13 +387,8 @@ export function ensureWorkspaceTab(href: string): void {
       workspace.maxTabs > 1
         ? workspace.tabs.find((tab) => tab.href === workspace.activeHref)
         : undefined;
-    workspace.tabs = [
-      ...(active ? [active] : []),
-      ...workspace.tabs
-        .filter((tab) => tab !== active)
-        .slice(0, workspace.maxTabs - 1 - (active ? 1 : 0)),
-      resolved,
-    ];
+    // A new page opens as the last tab; existing tabs keep their places.
+    workspace.tabs = pinnedFirst([...withinLimit(workspace.tabs, active, 1), resolved]);
     return;
   }
 
@@ -330,7 +399,9 @@ export function ensureWorkspaceTab(href: string): void {
       existing.label !== resolved.label ||
       existing.icon !== resolved.icon)
   ) {
-    workspace.tabs = workspace.tabs.map((tab, index) => (index === existingIndex ? resolved : tab));
+    workspace.tabs = workspace.tabs.map((tab, index) =>
+      index === existingIndex ? { ...resolved, pinned: existing.pinned } : tab,
+    );
   }
 }
 
@@ -361,10 +432,13 @@ export function initializeWorkspace(
     sessionStorage.removeItem(WORKSPACE_ACTIVE_STORAGE_KEY);
   }
   workspace.scope = { ...scope };
-  workspace.tabs = history.tabs
-    .filter((tab) => canRestore(tab.href))
-    .map((tab) => resolveWorkspaceTab(tab.href))
-    .slice(0, workspace.maxTabs);
+  clearRecentlyClosedTabs();
+  workspace.tabs = pinnedFirst(
+    history.tabs
+      .filter((tab) => canRestore(tab.href))
+      .map((tab) => ({ ...resolveWorkspaceTab(tab.href), pinned: tab.pinned === true }))
+      .slice(0, workspace.maxTabs),
+  );
   workspace.emptyAt = history.emptyAt && canRestore(history.emptyAt) ? history.emptyAt : null;
   workspace.activeHref = href;
   ensureWorkspaceTab(href);
@@ -398,7 +472,7 @@ export function persistWorkspace(activeHref?: string): void {
     localStorage.setItem(
       historyKey(workspace.scope),
       JSON.stringify({
-        tabs: workspace.tabs.map(({ href }) => ({ href })),
+        tabs: workspace.tabs.map(({ href, pinned }) => (pinned ? { href, pinned } : { href })),
         activeHref: workspace.activeHref,
         emptyAt: workspace.emptyAt,
       } satisfies WorkspaceHistory),

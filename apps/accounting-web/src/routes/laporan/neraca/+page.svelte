@@ -122,7 +122,6 @@
   pdf={report && !loading ? pdfSpec : null}
   pdfCompareAvailable={comparable && journalMode !== 'both'}
   pdfCompareInitial={previousReport !== null}
-  breadcrumb="Laporan / Neraca"
   subtitle={report ? `Per ${formatDate(report.as_of)}` : null}
 >
   {#snippet actions()}

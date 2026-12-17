@@ -273,7 +273,6 @@
 <div class="px-6 py-6">
   <header class="mb-5 flex items-center justify-between">
     <div>
-      <p class="text-xs font-medium text-text-muted">Jurnal / Template Jurnal</p>
       <h1 class="text-2xl font-bold">Template Jurnal</h1>
       <p class="mt-1 text-sm text-text-muted">{items.length} template</p>
     </div>
