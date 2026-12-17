@@ -295,7 +295,7 @@ Dua izin baru pada kelompok **Dashboard dan Laporan**, keduanya bergantung pada
 
 | Kode | Fungsi | Supervisor | Operator | Inspector Fiskal |
 |---|---|---|---|---|
-| `report.export_pdf` | Tombol **Unduh PDF** pada Neraca, Laba Rugi, Neraca Saldo, Buku Besar, Buku Pembantu | bawaan | tidak | tidak pernah |
+| `report.export_pdf` | Pilihan **PDF** (popup pratinjau) pada tombol **Download** Neraca, Laba Rugi, Neraca Saldo, Buku Besar, Buku Pembantu | bawaan | tidak | tidak pernah |
 | `report.compare` | Centang **Bandingkan periode sebelumnya** pada tiga laporan (layar dan PDF) | bawaan | tidak | tidak pernah |
 
 Tidak ada kode lain yang berubah dan tidak ada perubahan default role lainnya.
@@ -313,6 +313,15 @@ dan pembatasan buku Fiskal untuk Inspector yang sudah ditegakkan backend. Tidak 
 backend baru, sehingga kedua izin ini mengatur kemampuan di UI (tombol, centang, popup)
 berdasarkan izin efektif workspace aktif, bukan melindungi data tambahan. Pembaca laporan
 tanpa izin ini tetap dapat membaca data yang sama dari laporan di layar.
+
+Pilihan **Excel** pada tombol **Download** tidak memakai izin baru: kelima endpoint
+`.../export` (Laba Rugi, Neraca Saldo, Neraca, Buku Besar, Buku Pembantu) adalah jalur
+`ReportingController`/`SourceRefController` yang dipaksa `report.read` oleh
+`EnforceSpaPermissions`, memakai validasi dan pembatasan buku yang sama dengan laporan JSON
+(Inspector hanya Fiskal; `both` memerlukan akses kedua buku). Karena Excel memuat data yang
+sama dengan laporan di layar, `report.read` adalah wewenang yang setara. Konsekuensinya, PDF
+server Laba Rugi tidak lagi dipanggil dari layar laporan: PDF selalu lewat popup dan
+memerlukan `report.export_pdf`.
 
 Grant dari assignment aplikasi selain Accounting tidak memberikan permission
 Accounting, sekalipun kode permission-nya sama. Tidak ada permission baru atau

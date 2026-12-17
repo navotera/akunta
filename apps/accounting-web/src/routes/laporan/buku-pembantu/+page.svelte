@@ -66,6 +66,9 @@
     if (!pair && knownPairs[0]) pair = knownPairs[0].value;
   }
 
+  // Excel download of exactly what the last load showed (same range, book and filters).
+  let loadedExcel = $state<(() => Promise<void>) | null>(null);
+
   async function load() {
     const p = parsePair();
     if (!p) return;
@@ -106,6 +109,8 @@
         fiscalRows = [];
         fiscalMeta = null;
       }
+      const args = [p.source_app, p.ref_type, range.start, range.end, null, journalMode] as const;
+      loadedExcel = () => sourceRefApi.downloadAggregate(...args);
     } catch (e) {
       error = (e as Error).message;
     } finally {
@@ -214,6 +219,7 @@
 
 <ReportShell
   title="Buku Pembantu"
+  excel={meta && !loading ? loadedExcel : null}
   pdf={meta && !loading
     ? ({ thousands }) =>
         subsidiaryLedgerPdf(

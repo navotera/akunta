@@ -12,6 +12,7 @@
     type ReportPdfOptions,
   } from '$lib/utils/report-pdf.js';
   import ReportPdfDialog from './ReportPdfDialog.svelte';
+  import DownloadFormatModal, { type DownloadFormat } from './DownloadFormatModal.svelte';
   import type { PdfBuildOptions, ReportPdfSpec } from './pdf-spec.js';
 
   interface Props {
@@ -34,10 +35,10 @@
     /** Initial state of that checkbox: the page is currently comparing. */
     pdfCompareInitial?: boolean;
     /**
-     * Replaces "Unduh PDF" with a "Download" button that calls this (a page offering several
-     * formats). The page then opens the PDF dialog itself through `openPdf()`.
+     * Downloads the report on screen as Excel from the server. Omit it when the report has no
+     * Excel export; pass null while there is nothing to download yet.
      */
-    download?: (() => void) | null;
+    excel?: (() => Promise<void>) | null;
   }
 
   let {
@@ -51,10 +52,38 @@
     pdf,
     pdfCompareAvailable = false,
     pdfCompareInitial = false,
-    download,
+    excel,
   }: Props = $props();
 
-  const showPdfButton = $derived(pdf !== undefined && canExportReportPdf());
+  // One Download button: it opens the PDF/Excel picker; PDF then opens the PDF dialog.
+  const hasDownload = $derived(pdf !== undefined || excel !== undefined);
+  const downloadReady = $derived(Boolean(pdf) || Boolean(excel));
+  let pickerOpen = $state(false);
+  const unavailable = $derived({
+    ...(pdf === undefined
+      ? { pdf: 'Belum tersedia untuk laporan ini' }
+      : !canExportReportPdf()
+        ? { pdf: 'Perlu izin Unduh PDF' }
+        : !pdf
+          ? { pdf: 'Laporan belum dimuat' }
+          : {}),
+    ...(excel === undefined
+      ? { xlsx: 'Belum tersedia untuk laporan ini' }
+      : !excel
+        ? { xlsx: 'Laporan belum dimuat' }
+        : {}),
+  });
+
+  async function pickFormat(format: DownloadFormat) {
+    if (format === 'xlsx') {
+      await excel?.();
+      toast.success('Excel diunduh.');
+      return;
+    }
+    // Close the picker first so only the PDF dialog is open.
+    pickerOpen = false;
+    await openPdf();
+  }
 
   const OPTIONS_KEY = 'akunta.report-pdf.options.';
 
@@ -112,7 +141,7 @@
     }
   }
 
-  export async function openPdf() {
+  async function openPdf() {
     if (!pdf || !canExportReportPdf()) return;
     const compareInitial = pdfCompareAvailable && pdfCompareInitial;
     let spec: ReportPdfSpec;
@@ -176,27 +205,16 @@
         <Checkbox bind:checked={reportDisplay.thousands} testId="report-thousands" />
         Dalam ribuan
       </label>
-      {#if download !== undefined}
+      {#if hasDownload}
         <button
           type="button"
           class="inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={!download}
-          onclick={() => download?.()}
+          disabled={!downloadReady}
+          onclick={() => (pickerOpen = true)}
           data-testid="report-download"
         >
           <Download class="h-4 w-4" aria-hidden="true" />
           Download
-        </button>
-      {:else if showPdfButton}
-        <button
-          type="button"
-          class="inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={!pdf}
-          onclick={openPdf}
-          data-testid="report-pdf-open"
-        >
-          <Download class="h-4 w-4" aria-hidden="true" />
-          Unduh PDF
         </button>
       {/if}
     </div>
@@ -210,6 +228,15 @@
     {@render children?.()}
   </section>
 </div>
+
+<DownloadFormatModal
+  open={pickerOpen}
+  title={`Download ${title}`}
+  description="Pilih format file untuk laporan yang sedang tampil."
+  {unavailable}
+  onClose={() => (pickerOpen = false)}
+  onDownload={pickFormat}
+/>
 
 {#if pdfSession}
   <ReportPdfDialog

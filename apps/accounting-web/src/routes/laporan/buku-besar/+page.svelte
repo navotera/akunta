@@ -84,6 +84,9 @@
     return hit?.label ?? hit?.code ?? sourceRefId;
   }
 
+  // Excel download of exactly what the last load showed (same range, book and filters).
+  let loadedExcel = $state<(() => Promise<void>) | null>(null);
+
   async function load() {
     if (!accountId) return;
     if (range.start > range.end) {
@@ -108,6 +111,8 @@
         journalMode,
       );
       report = res.data;
+      const args = [accountId, range.start, range.end, filters, journalMode] as const;
+      loadedExcel = () => reportingApi.downloadGeneralLedger(...args);
     } catch (e) {
       error = (e as Error).message;
     } finally {
@@ -260,6 +265,7 @@
 
 <ReportShell
   title="Buku Besar"
+  excel={report && !loading ? loadedExcel : null}
   pdf={report && !loading
     ? ({ thousands }) => generalLedgerPdf(report!, journalMode, { thousands })
     : null}

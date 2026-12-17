@@ -167,12 +167,16 @@ Route::middleware(['web', 'auth:sanctum', EstablishTenantContext::class, Enforce
         Route::post('auto-mapping/rules/{ruleId}/reprocess', [AutoMappingController::class, 'reprocess']);
 
         Route::get('reports/trial-balance', [ReportingController::class, 'trialBalance']);
+        Route::get('reports/trial-balance/export', [ReportingController::class, 'trialBalanceExport']);
         Route::get('reports/balance-sheet', [ReportingController::class, 'balanceSheet']);
+        Route::get('reports/balance-sheet/export', [ReportingController::class, 'balanceSheetExport']);
         Route::get('reports/income-statement', [ReportingController::class, 'incomeStatement']);
         Route::get('reports/income-statement/export', [ReportingController::class, 'incomeStatementExport']);
         Route::get('reports/general-ledger', [ReportingController::class, 'generalLedger']);
+        Route::get('reports/general-ledger/export', [ReportingController::class, 'generalLedgerExport']);
         Route::get('reports/fiscal-reconciliation', [ReportingController::class, 'fiscalReconciliation']);
         Route::get('reports/by-source-ref', [SourceRefController::class, 'bySourceRef']);
+        Route::get('reports/by-source-ref/export', [SourceRefController::class, 'bySourceRefExport']);
 
         Route::get('source-refs', [SourceRefController::class, 'index']);
 

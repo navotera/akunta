@@ -103,6 +103,9 @@
   const tables: TableHandler<any>[] = [comparisonTable, balanceTable];
   let query = $state('');
 
+  // Excel download of exactly what the last load showed (same range, book and filters).
+  let loadedExcel = $state<(() => Promise<void>) | null>(null);
+
   async function load() {
     loading = true;
     error = null;
@@ -115,6 +118,8 @@
       ]);
       report = res.data;
       previousReport = prevRes?.data ?? null;
+      const args = [range.end, journalMode] as const;
+      loadedExcel = () => reportingApi.downloadTrialBalance(...args);
       loadedPreviousEnd = prevEnd;
       pdfPrevious = null;
     } catch (e) {
@@ -180,6 +185,7 @@
 
 <ReportShell
   title="Neraca Saldo"
+  excel={report && !loading ? loadedExcel : null}
   pdf={report && !loading ? pdfSpec : null}
   pdfCompareAvailable={comparable && journalMode !== 'both'}
   pdfCompareInitial={previousReport !== null}

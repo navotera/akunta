@@ -129,9 +129,10 @@ test('report can be downloaded as PDF with workspace header and chosen options',
 
   await page.goto('/laporan/neraca-saldo');
 
-  const open = page.getByTestId('report-pdf-open');
+  const open = page.getByTestId('report-download');
   await expect(open).toBeEnabled({ timeout: 30_000 });
   await open.click();
+  await page.getByTestId('download-format-pdf').click();
 
   const dialog = page.getByTestId('report-pdf-dialog');
   await expect(dialog).toContainText('PT Contoh Sejahtera');
@@ -180,6 +181,7 @@ test('report can be downloaded as PDF with workspace header and chosen options',
 
   // Options are remembered for the workspace; the footnote is pre-filled next time.
   await open.click();
+  await page.getByTestId('download-format-pdf').click();
   await expect(page.getByTestId('pdf-opt-footnote')).toHaveValue('Catatan kaki uji.');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('report-pdf-dialog')).toHaveCount(0);
@@ -188,8 +190,9 @@ test('report can be downloaded as PDF with workspace header and chosen options',
 test('toggling an option keeps the preview scroll position', async ({ page }) => {
   await mockWorkspace(page, 150);
   await page.goto('/laporan/neraca-saldo');
-  await expect(page.getByTestId('report-pdf-open')).toBeEnabled({ timeout: 30_000 });
-  await page.getByTestId('report-pdf-open').click();
+  await expect(page.getByTestId('report-download')).toBeEnabled({ timeout: 30_000 });
+  await page.getByTestId('report-download').click();
+  await page.getByTestId('download-format-pdf').click();
 
   const dialog = page.getByTestId('report-pdf-dialog');
   const frameLocator = page.frameLocator('[data-testid="report-pdf-preview"]');
@@ -211,4 +214,35 @@ test('toggling an option keeps the preview scroll position', async ({ page }) =>
   await dialog.getByTestId('pdf-opt-page-numbers').check();
   await expect(frameLocator.getByText(/Halaman 1 dari/)).toBeAttached({ timeout: 1500 });
   expect(await frame!.evaluate(() => window.scrollY)).toBe(before);
+});
+
+test('Download offers PDF and Excel; Excel exports the date and book on screen', async ({
+  page,
+}) => {
+  await mockWorkspace(page);
+  const exports: URLSearchParams[] = [];
+  // Registered after mockWorkspace, so it answers the export request first.
+  await page.route('**/api/v1/spa/reports/trial-balance/export**', async (route) => {
+    exports.push(new URL(route.request().url()).searchParams);
+    await route.fulfill({
+      body: 'xlsx',
+      headers: {
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition': 'attachment; filename="neraca-saldo-internal-2026-12-31.xlsx"',
+      },
+    });
+  });
+  await page.goto('/laporan/neraca-saldo');
+
+  await expect(page.getByTestId('report-download')).toBeEnabled({ timeout: 30_000 });
+  await page.getByTestId('report-download').click();
+  const picker = page.getByTestId('download-format-modal');
+  await expect(picker.getByTestId('download-format-pdf')).toBeEnabled();
+  const download = page.waitForEvent('download');
+  await picker.getByTestId('download-format-xlsx').click();
+  expect((await download).suggestedFilename()).toBe('neraca-saldo-internal-2026-12-31.xlsx');
+  expect(exports.at(-1)?.get('journal_mode')).toBe('internal');
+  expect(exports.at(-1)?.get('as_of')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(picker).toHaveCount(0);
+  await expect(page.getByTestId('report-pdf-dialog')).toHaveCount(0);
 });

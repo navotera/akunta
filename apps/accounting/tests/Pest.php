@@ -147,3 +147,15 @@ function xlsxValueAfter(array $rows, string $label): mixed
 
     return null;
 }
+
+/** Value in column $column of the first row that has $label in column $labelColumn. */
+function xlsxCell(array $rows, int $labelColumn, string $label, int $column): mixed
+{
+    foreach ($rows as $row) {
+        if (($row[$labelColumn] ?? null) === $label) {
+            return $row[$column] ?? null;
+        }
+    }
+
+    return null;
+}

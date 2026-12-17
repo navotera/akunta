@@ -25,10 +25,6 @@
     percentChange,
     percentToneClass,
   } from '$lib/components/reporting/report-merge.js';
-  import DownloadFormatModal, {
-    type DownloadFormat,
-  } from '$lib/components/reporting/DownloadFormatModal.svelte';
-  import { canExportReportPdf } from '$lib/stores/permissions.svelte.js';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
   import ReportRunButton from '$lib/components/reporting/ReportRunButton.svelte';
   import ReportRangeFilter from '$lib/components/reporting/ReportRangeFilter.svelte';
@@ -48,27 +44,17 @@
   let error = $state<string | null>(null);
   let journalMode = $state<BookToggleValue>('internal');
   let isInspector = $derived(isFiscalInspector());
-  let downloadOpen = $state(false);
   let query = $state('');
 
-  let shell = $state<ReturnType<typeof ReportShell> | null>(null);
-
-  // Downloads what is on screen: the range and book of the last loaded report. PDF opens the
-  // shared PDF dialog (options, comparison, preview) when the user may export it there;
-  // otherwise it falls back to the server-rendered PDF.
-  async function download(format: DownloadFormat) {
-    if (!report) return;
-    if (format === 'pdf' && canExportReportPdf()) {
-      downloadOpen = false;
-      await shell?.openPdf();
-      return;
-    }
-    await reportingApi.downloadIncomeStatement(
+  // Excel download of what is on screen: the range and book of the last loaded report.
+  function excel() {
+    if (!report) return Promise.resolve();
+    return reportingApi.downloadIncomeStatement(
       report.period_start,
       report.period_end,
       journalMode,
       null,
-      format,
+      'xlsx',
     );
   }
 
@@ -213,9 +199,8 @@
 {/snippet}
 
 <ReportShell
-  bind:this={shell}
   title="Laba Rugi"
-  download={report && !loading ? () => (downloadOpen = true) : null}
+  excel={report && !loading ? excel : null}
   pdf={report && !loading ? pdfSpec : null}
   pdfCompareAvailable={comparable && journalMode !== 'both'}
   pdfCompareInitial={previousReport !== null}
@@ -534,11 +519,3 @@
     </table>
   {/if}
 </ReportShell>
-
-<DownloadFormatModal
-  open={downloadOpen}
-  title="Download Laba Rugi"
-  description="Pilih format file untuk laporan yang sedang tampil."
-  onClose={() => (downloadOpen = false)}
-  onDownload={download}
-/>

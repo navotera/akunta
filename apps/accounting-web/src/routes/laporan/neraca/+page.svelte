@@ -46,6 +46,9 @@
   const equityTable = useStaticTable(() => equityRows);
   const tables = [assetsTable, liabilitiesTable, equityTable];
 
+  // Excel download of exactly what the last load showed (same range, book and filters).
+  let loadedExcel = $state<(() => Promise<void>) | null>(null);
+
   async function load() {
     if (range.start > range.end) {
       error = 'Tanggal mulai tidak boleh setelah tanggal akhir.';
@@ -64,6 +67,8 @@
       ]);
       report = res.data;
       previousReport = prevRes?.data ?? null;
+      const args = [range.end, range.start, journalMode] as const;
+      loadedExcel = () => reportingApi.downloadBalanceSheet(...args);
       loadedPrevious = { start: prev.start, end: prev.end };
       pdfPrevious = null;
     } catch (e) {
@@ -113,6 +118,7 @@
 
 <ReportShell
   title="Neraca"
+  excel={report && !loading ? loadedExcel : null}
   pdf={report && !loading ? pdfSpec : null}
   pdfCompareAvailable={comparable && journalMode !== 'both'}
   pdfCompareInitial={previousReport !== null}
