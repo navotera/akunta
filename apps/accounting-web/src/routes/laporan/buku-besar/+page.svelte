@@ -372,6 +372,8 @@
     {/if}
 
     <ReportRunButton onclick={load} {loading} disabled={!accountId} testId="report-run" />
+  {/snippet}
+  {#snippet search()}
     <TableSearch
       table={tables}
       bind:value={query}

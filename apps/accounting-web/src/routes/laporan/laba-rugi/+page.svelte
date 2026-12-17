@@ -248,6 +248,8 @@
       onCompareChange={load}
     />
     <ReportRunButton onclick={load} {loading} testId="report-run" />
+  {/snippet}
+  {#snippet search()}
     <TableSearch
       table={tables}
       bind:value={query}

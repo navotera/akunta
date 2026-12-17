@@ -127,13 +127,14 @@
         void onCompareChange?.(range.compare);
       }}
     />
-    <span>
-      Bandingkan periode sebelumnya
+    <!-- The previous range sits on a second, smaller line so the filter row stays one line. -->
+    <span class="flex flex-col leading-tight">
+      <span>Bandingkan periode sebelumnya</span>
       {#if range.compare && !compareDisabledReason}
-        <span class="text-text-muted" data-testid="report-compare-range"
-          >({asOfOnly
+        <span class="text-xs text-text-muted" data-testid="report-compare-range"
+          >{asOfOnly
             ? `Per ${formatDate(range.previous.end)}`
-            : `${formatDate(range.previous.start)} s/d ${formatDate(range.previous.end)}`})</span
+            : `${formatDate(range.previous.start)} s/d ${formatDate(range.previous.end)}`}</span
         >
       {/if}
     </span>

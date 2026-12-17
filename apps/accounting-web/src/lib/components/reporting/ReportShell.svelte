@@ -20,6 +20,8 @@
     subtitle?: string | null;
     actions?: import('svelte').Snippet;
     toolbar?: import('svelte').Snippet;
+    /** Table search; sits in the right-hand group with the display unit and export buttons. */
+    search?: import('svelte').Snippet;
     children?: import('svelte').Snippet;
     /**
      * Builds the PDF content from the report currently on screen. With `compare` it also adds the
@@ -44,6 +46,7 @@
     subtitle = null,
     actions,
     toolbar,
+    search,
     children,
     pdf,
     pdfCompareAvailable = false,
@@ -166,7 +169,9 @@
     class="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-border-default bg-card-bg p-3"
   >
     {#if toolbar}{@render toolbar()}{/if}
+    <!-- One right-aligned group: when the row is too narrow it wraps as a whole. -->
     <div class="ml-auto flex items-center gap-3">
+      {#if search}{@render search()}{/if}
       <label class="flex h-9 items-center gap-2 text-sm" title="Hilangkan tiga angka terakhir">
         <Checkbox bind:checked={reportDisplay.thousands} testId="report-thousands" />
         Dalam ribuan

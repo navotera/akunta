@@ -252,6 +252,8 @@
     </label>
     <ReportRangeFilter {range} disabled={loading} />
     <ReportRunButton onclick={load} {loading} disabled={!pair} testId="bp-run" />
+  {/snippet}
+  {#snippet search()}
     <TableSearch
       table={tables}
       bind:value={query}
