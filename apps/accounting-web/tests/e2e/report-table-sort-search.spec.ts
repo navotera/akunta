@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { GeneralLedgerData, GeneralLedgerLine } from '../../src/lib/api/reporting';
+import type { SourceRefAggregateMeta, SourceRefAggregateRow } from '../../src/lib/api/source-ref';
 
 import type { BalanceSheetData, IncomeStatementData } from '../../src/lib/api/reporting.js';
 
@@ -58,6 +60,75 @@ function balanceSheet(fiscal = false): BalanceSheetData {
     balanced: true,
   };
 }
+const ledgerLines: GeneralLedgerLine[] = [
+  { number: 'JU-001', line_memo: 'Setoran bank', debit: '900', credit: '0', balance: '1000' },
+  { number: 'JU-002', line_memo: null, debit: '80', credit: '0', balance: '1080' },
+  { number: 'JU-003', line_memo: 'Biaya operasional', debit: '0', credit: '30', balance: '1050' },
+].map((line, index) => ({
+  ...line,
+  journal_id: `journal-${index + 1}`,
+  line_id: `entry-${index + 1}`,
+  date: index === 2 ? '2026-12-03' : '2026-12-01',
+  journal_memo: index === 1 ? 'Transfer bank' : null,
+  reference: null,
+  source_app: null,
+  source_ref_type: null,
+  source_ref_id: null,
+  metadata: null,
+}));
+
+const ledger: GeneralLedgerData = {
+  account: { ...accounts[0], normal_balance: 'debit' },
+  period_start: '2026-12-01',
+  period_end: '2026-12-31',
+  opening: '100',
+  ending: '1050',
+  total_debit: '980',
+  total_credit: '30',
+  lines: ledgerLines,
+};
+
+const fiscalLedger: GeneralLedgerData = {
+  ...ledger,
+  opening: '0',
+  ending: '400',
+  total_debit: '400',
+  total_credit: '0',
+  lines: [
+    {
+      ...ledgerLines[0],
+      journal_id: 'journal-fiscal',
+      line_id: 'entry-fiscal',
+      number: 'JF-001',
+      line_memo: 'Setoran bank fiskal',
+      debit: '400',
+      balance: '400',
+    },
+  ],
+};
+
+const sourceRows: SourceRefAggregateRow[] = [
+  { ref_id: 'ref-1', code: 'C1', label: 'Toko Alfa', total_debit: '900', entry_count: 2 },
+  { ref_id: 'ref-2', code: 'C2', label: 'Toko Beta', total_debit: '80', entry_count: 1 },
+  { ref_id: 'ref-3', code: 'C3', label: 'Pemasok Gamma', total_debit: '500', entry_count: 3 },
+].map((row) => ({ ...row, total_credit: '0', net: row.total_debit }));
+const fiscalSourceRow: SourceRefAggregateRow = {
+  ref_id: 'ref-4',
+  code: 'C4',
+  label: 'Toko Fiskal',
+  total_debit: '400',
+  total_credit: '0',
+  net: '400',
+  entry_count: 1,
+};
+
+const sourceMeta: SourceRefAggregateMeta = {
+  source_app: 'fixture',
+  ref_type: 'customer',
+  period_start: ledger.period_start,
+  period_end: ledger.period_end,
+  totals: { debit: '1480', credit: '0' },
+};
 
 async function mockApi(page: Page) {
   await page.addInitScript(
@@ -68,6 +139,7 @@ async function mockApi(page: Page) {
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
     let data: unknown = [];
+    let meta: unknown = {};
     if (url.pathname === '/api/v1/me')
       data = {
         id: 'report-reader',
@@ -105,9 +177,29 @@ async function mockApi(page: Page) {
         url.searchParams.get('journal_mode') === 'both'
           ? { ...balanceSheet(), fiscal: balanceSheet(true) }
           : balanceSheet(url.searchParams.get('journal_mode') === 'fiscal');
-    else if (url.pathname === '/api/v1/spa/installation-onboarding/status')
+    else if (url.pathname === '/api/v1/spa/accounts') data = accounts;
+    else if (url.pathname === '/api/v1/spa/source-refs')
+      data = [...sourceRows, fiscalSourceRow].map((row) => ({
+        ...row,
+        source_app: sourceMeta.source_app,
+        ref_type: sourceMeta.ref_type,
+        last_seen_at: null,
+      }));
+    else if (url.pathname === '/api/v1/spa/reports/general-ledger') {
+      const mode = url.searchParams.get('journal_mode');
+      data =
+        mode === 'both'
+          ? { ...ledger, fiscal: fiscalLedger }
+          : mode === 'fiscal'
+            ? fiscalLedger
+            : ledger;
+    } else if (url.pathname === '/api/v1/spa/reports/by-source-ref') {
+      const isFiscal = url.searchParams.get('journal_mode') === 'fiscal';
+      data = isFiscal ? [fiscalSourceRow] : sourceRows;
+      meta = isFiscal ? { ...sourceMeta, totals: { debit: '400', credit: '0' } } : sourceMeta;
+    } else if (url.pathname === '/api/v1/spa/installation-onboarding/status')
       data = { completed: true, has_entity: true, entity_count: 1 };
-    await route.fulfill({ json: { data, meta: {}, apps: [] } });
+    await route.fulfill({ json: { data, meta, apps: [] } });
   });
 }
 
@@ -290,4 +382,117 @@ test('Neraca searches all sections and sorts each section above its original tot
     await expect(page.getByText('Tidak ada akun yang cocok.', { exact: true })).toHaveCount(3);
     expect(await totals.allInnerTexts()).toEqual(totalsBefore);
   }
+});
+
+test('Buku Besar sorts and searches ledger lines while balances stay tied to their entries', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/laporan/buku-besar');
+  const lines = page.locator('tbody tr[data-return-row]');
+  const opening = page.locator('tbody tr').first();
+  const footer = page.locator('table tr').last();
+  const search = page.getByTestId('report-search');
+  const runningNote = page.getByText('Saldo berjalan dihitung menurut urutan tanggal.');
+  await expect(lines).toHaveCount(3);
+  await expect(runningNote).toHaveCount(0);
+  const totalsBefore = await footer.innerText();
+  const openingBefore = await opening.innerText();
+  const bankBalance = await lines.filter({ hasText: 'JU-002' }).locator('td').last().innerText();
+
+  await search.fill('bank');
+  await expect(lines.locator('td:nth-child(2)')).toHaveText(['JU-001', 'JU-002']);
+  await expect(page.getByRole('status')).toContainText(
+    '2 baris cocok. Total dan subtotal tetap dihitung dari semua baris.',
+  );
+  await page.getByRole('button', { name: 'Debit', exact: true }).click();
+  await expect(lines.locator('td:nth-child(2)')).toHaveText(['JU-002', 'JU-001']);
+  await expect(lines.first().locator('td').last()).toHaveText(bankBalance);
+  await expect(runningNote).toBeVisible();
+  await expect(opening).toHaveText(openingBefore, { useInnerText: true });
+  await expect(footer).toHaveText(totalsBefore, { useInnerText: true });
+
+  const dateSort = page.getByRole('columnheader', { name: 'Tanggal' });
+  await dateSort.getByRole('button').click();
+  await expect(lines.locator('td:nth-child(2)')).toHaveText(['JU-001', 'JU-002']);
+  await expect(runningNote).toHaveCount(0);
+  await dateSort.getByRole('button').click();
+  await expect(lines.locator('td:nth-child(2)')).toHaveText(['JU-002', 'JU-001']);
+  await expect(runningNote).toBeVisible();
+
+  await page.getByRole('radio', { name: 'Intern & Fiskal' }).click();
+  await expect(lines).toHaveCount(3);
+  const comparisonTotals = await footer.innerText();
+  const comparisonOpening = await opening.innerText();
+  await search.fill('JU-00');
+  await expect(lines.locator('td:nth-child(2)')).toHaveText(['JU-001', 'JU-002', 'JU-003']);
+  const internDebit = page
+    .locator('thead tr')
+    .nth(1)
+    .getByRole('columnheader', { name: 'Intern' })
+    .first();
+  await internDebit.getByRole('button').click();
+  await expect(lines.locator('td:nth-child(2)')).toHaveText(['JU-003', 'JU-002', 'JU-001']);
+  await expect(footer).toHaveText(comparisonTotals, { useInnerText: true });
+  await expect(opening).toHaveText(comparisonOpening, { useInnerText: true });
+
+  await lines.first().click();
+  await page.waitForURL(/\/journals\/journal-3/);
+  await page.goBack();
+  await expect(search).toHaveValue('JU-00');
+  await expect(internDebit).toHaveAttribute('aria-sort', 'ascending');
+  await expect(lines.locator('td:nth-child(2)')).toHaveText(['JU-003', 'JU-002', 'JU-001']);
+
+  await search.fill('tidak-mungkin-cocok');
+  await expect(page.getByText('Tidak ada baris yang cocok.')).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('0 baris cocok');
+  await expect(opening).toHaveText(comparisonOpening, { useInnerText: true });
+  await expect(footer).toHaveText(comparisonTotals, { useInnerText: true });
+});
+
+test('Buku Pembantu sorts and searches source references while totals stay over all references', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/laporan/buku-pembantu');
+  const rows = page.locator('tbody tr[data-return-row]');
+  const rowCodes = rows.locator('td:first-child');
+  const footer = page.locator('table tr').last();
+  const search = page.getByTestId('report-search');
+  await expect(rows).toHaveCount(3);
+  const totalsBefore = await footer.innerText();
+
+  await search.fill('toko');
+  await expect(rowCodes).toHaveText(['C1', 'C2']);
+  await expect(page.getByRole('status')).toContainText(
+    '2 referensi cocok. Total dan subtotal tetap dihitung dari semua referensi.',
+  );
+  await page.getByRole('button', { name: 'Total Debit', exact: true }).click();
+  await expect(rowCodes).toHaveText(['C2', 'C1']);
+  await expect(footer).toHaveText(totalsBefore, { useInnerText: true });
+
+  await page.getByRole('radio', { name: 'Intern & Fiskal' }).click();
+  await expect(rowCodes).toHaveText(['C1', 'C2', 'C4']);
+  const comparisonTotals = await footer.innerText();
+  const internDebit = page
+    .locator('thead tr')
+    .nth(1)
+    .getByRole('columnheader', { name: 'Intern' })
+    .nth(1);
+  await internDebit.getByRole('button').click();
+  await expect(rowCodes).toHaveText(['C4', 'C2', 'C1']);
+  await expect(footer).toHaveText(comparisonTotals, { useInnerText: true });
+
+  await rows.first().click();
+  await page.waitForURL(/\/laporan\/buku-besar\?.*source_ref_id=ref-4/);
+  await page.goBack();
+  await expect(search).toHaveValue('toko');
+  await expect(internDebit).toHaveAttribute('aria-sort', 'ascending');
+  await expect(rowCodes).toHaveText(['C4', 'C2', 'C1']);
+  await search.fill('C3');
+  await expect(rowCodes).toHaveText(['C3']);
+  await search.fill('tidak-mungkin-cocok');
+  await expect(page.getByText('Tidak ada akun yang cocok.')).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('0 referensi cocok');
+  await expect(footer).toHaveText(comparisonTotals, { useInnerText: true });
 });

@@ -1,6 +1,15 @@
 <script lang="ts">
   import Select from '$lib/components/ui/Select.svelte';
-  import { useStaticTable } from '$lib/components/datatable/table.svelte';
+  import type { TableHandler } from '@vincjo/datatables';
+  import ReportFilterNote from '$lib/components/datatable/ReportFilterNote.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useStaticTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -130,12 +139,30 @@
           fiscal: row,
         });
     }
-    return [...merged.values()];
+    return [...merged.values()].map((row) => ({
+      ...row,
+      label: row.label ?? row.ref_id,
+      internal_entry_count: row.internal?.entry_count ?? 0,
+      fiscal_entry_count: row.fiscal?.entry_count ?? 0,
+      internal_total_debit: Number(row.internal?.total_debit ?? 0),
+      fiscal_total_debit: Number(row.fiscal?.total_debit ?? 0),
+      internal_total_credit: Number(row.internal?.total_credit ?? 0),
+      fiscal_total_credit: Number(row.fiscal?.total_credit ?? 0),
+      internal_net: Number(row.internal?.net ?? 0),
+      fiscal_net: Number(row.fiscal?.net ?? 0),
+    }));
   }
 
   const comparedRows = $derived(mergedRows());
   const comparisonTable = useStaticTable(() => comparedRows);
-  const ledgerTable = useStaticTable(() => rows);
+  const ledgerTable = useStaticTable(() =>
+    rows.map((row) => ({ ...row, label: row.label ?? row.ref_id })),
+  );
+  const tables: TableHandler<any>[] = [comparisonTable, ledgerTable];
+  const activeTable = $derived(
+    journalMode === 'both' && fiscalMeta ? comparisonTable : ledgerTable,
+  );
+  let query = $state('');
 
   onMount(async () => {
     if (!auth.user) {
@@ -150,13 +177,29 @@
     await deriveKnownPairs();
     if (pair) await load();
   });
-  const listReturn = createListReturn(
+  const listReturn = createListReturn<{
+    pair: string;
+    periodStart: string;
+    periodEnd: string;
+    journalMode: BookToggleValue;
+    query?: string;
+    table?: TableState;
+  }>(
     'subsidiary-ledger',
-    () => ({ pair, periodStart, periodEnd, journalMode }),
+    () => ({
+      pair,
+      periodStart,
+      periodEnd,
+      journalMode,
+      query,
+      table: tableState(activeTable),
+    }),
     (saved) => {
       ({ pair, periodStart, periodEnd, journalMode } = saved);
+      query = saved.query ?? '';
+      for (const table of tables) restoreTableState(table, saved.table);
     },
-    () => !loading && rows.length > 0,
+    () => !loading && Boolean(meta),
   );
 </script>
 
@@ -205,6 +248,14 @@
     >
       {loading ? 'Memuat…' : 'Tampilkan'}
     </button>
+    <TableSearch
+      table={tables}
+      bind:value={query}
+      scope={['code', 'label']}
+      placeholder="Cari kode atau nama referensi…"
+      class="ml-auto"
+      testid="report-search"
+    />
   {/snippet}
 
   {#if error}
@@ -216,25 +267,34 @@
         : 'Pilih sumber dan rentang tanggal.'}
     </div>
   {:else if journalMode === 'both' && fiscalMeta}
+    <ReportFilterNote tables={[activeTable]} {query} unit="referensi" />
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
-          <th class="px-4 py-3 text-left" rowspan="2">Kode</th>
-          <th class="px-4 py-3 text-left" rowspan="2">Nama</th>
+          <SortTh table={comparisonTable} field="code" class="px-4 py-3 text-left" rowspan="2"
+            >Kode</SortTh
+          >
+          <SortTh table={comparisonTable} field="label" class="px-4 py-3 text-left" rowspan="2"
+            >Nama</SortTh
+          >
           <th class="px-4 py-2 text-center" colspan="2">Jumlah Entri</th>
           <th class="px-4 py-2 text-center text-[#16a34a]" colspan="2">Total Debit</th>
           <th class="px-4 py-2 text-center text-[#f87171]" colspan="2">Total Kredit</th>
           <th class="px-4 py-2 text-center" colspan="2">Net (D–K)</th>
         </tr>
         <tr>
-          {#each ['Entri', 'Debit', 'Kredit', 'Net'] as group (group)}
-            <th
+          {#each ['entry_count', 'total_debit', 'total_credit', 'net'] as const as field (field)}
+            <SortTh
+              table={comparisonTable}
+              field={`internal_${field}`}
               class="bg-gradient-to-r from-[#f0fdf4] to-[#dcfce7] px-4 py-2 text-center text-[#166534]"
-              >Intern</th
+              >Intern</SortTh
             >
-            <th
+            <SortTh
+              table={comparisonTable}
+              field={`fiscal_${field}`}
               class="bg-gradient-to-r from-[#fffbeb] to-[#fef9c3] px-4 py-2 text-center text-[#854d0e]"
-              >Fiskal</th
+              >Fiskal</SortTh
             >
           {/each}
         </tr>
@@ -252,7 +312,7 @@
             }}
           >
             <td class="px-4 py-2 font-mono">{row.code ?? '—'}</td>
-            <td class="px-4 py-2">{row.label ?? row.ref_id}</td>
+            <td class="px-4 py-2">{row.label}</td>
             <td class="px-4 py-2 text-right tabnum">{row.internal?.entry_count ?? 0}</td>
             <td class="px-4 py-2 text-right tabnum">{row.fiscal?.entry_count ?? 0}</td>
             <td class="px-4 py-2 text-right font-mono tabnum"
@@ -277,7 +337,9 @@
         {:else}
           <tr
             ><td colspan="10" class="px-4 py-10 text-center text-text-muted"
-              >Tidak ada transaksi pada rentang ini.</td
+              >{query.trim()
+                ? 'Tidak ada akun yang cocok.'
+                : 'Tidak ada transaksi pada rentang ini.'}</td
             ></tr
           >
         {/each}
@@ -298,15 +360,33 @@
       </tfoot>
     </table>
   {:else}
+    <ReportFilterNote tables={[activeTable]} {query} unit="referensi" />
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
-          <th class="px-4 py-3 text-left">Kode</th>
-          <th class="px-4 py-3 text-left">Nama</th>
-          <th class="px-4 py-3 text-right">Jumlah Entri</th>
-          <th class="px-4 py-3 text-right text-[#16a34a]">Total Debit</th>
-          <th class="px-4 py-3 text-right text-[#f87171]">Total Kredit</th>
-          <th class="px-4 py-3 text-right">Net (D–K)</th>
+          <SortTh table={ledgerTable} field="code" class="px-4 py-3 text-left">Kode</SortTh>
+          <SortTh table={ledgerTable} field="label" class="px-4 py-3 text-left">Nama</SortTh>
+          <SortTh table={ledgerTable} field="entry_count" class="px-4 py-3 text-right"
+            >Jumlah Entri</SortTh
+          >
+          <SortTh
+            table={ledgerTable}
+            field={(r) => Number(r.total_debit)}
+            name="total_debit"
+            class="px-4 py-3 text-right text-[#16a34a]">Total Debit</SortTh
+          >
+          <SortTh
+            table={ledgerTable}
+            field={(r) => Number(r.total_credit)}
+            name="total_credit"
+            class="px-4 py-3 text-right text-[#f87171]">Total Kredit</SortTh
+          >
+          <SortTh
+            table={ledgerTable}
+            field={(r) => Number(r.net)}
+            name="net"
+            class="px-4 py-3 text-right">Net (D–K)</SortTh
+          >
         </tr>
       </thead>
       <tbody>
@@ -322,7 +402,7 @@
             }}
           >
             <td class="px-4 py-2 font-mono">{r.code ?? '—'}</td>
-            <td class="px-4 py-2">{r.label ?? r.ref_id}</td>
+            <td class="px-4 py-2">{r.label}</td>
             <td class="px-4 py-2 text-right">{r.entry_count}</td>
             <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(r.total_debit)}</td>
             <td class="px-4 py-2 text-right font-mono tabnum">{formatRupiah(r.total_credit)}</td>
@@ -333,7 +413,9 @@
         {:else}
           <tr
             ><td colspan="6" class="px-4 py-10 text-center text-text-muted"
-              >Tidak ada transaksi pada rentang ini.</td
+              >{query.trim()
+                ? 'Tidak ada akun yang cocok.'
+                : 'Tidak ada transaksi pada rentang ini.'}</td
             ></tr
           >
         {/each}
