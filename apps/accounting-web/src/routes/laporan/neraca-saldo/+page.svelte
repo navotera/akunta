@@ -1,6 +1,15 @@
 <script lang="ts">
   import { Check, TriangleAlert } from '@lucide/svelte';
-  import { useStaticTable } from '$lib/components/datatable/table.svelte';
+  import type { TableHandler } from '@vincjo/datatables';
+  import ReportFilterNote from '$lib/components/datatable/ReportFilterNote.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useStaticTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -26,10 +35,26 @@
   );
   const fiscalRows = $derived(new Map(report?.comparison?.fiscal.rows.map((row) => [row.id, row])));
   const comparedRows = $derived(
-    [...new Set([...internalRows.keys(), ...fiscalRows.keys()])].map((id) => ({ id })),
+    [...new Set([...internalRows.keys(), ...fiscalRows.keys()])].map((id) => {
+      const internal = internalRows.get(id);
+      const fiscal = fiscalRows.get(id);
+      return {
+        id,
+        code: (internal ?? fiscal)?.code ?? '',
+        name: (internal ?? fiscal)?.name ?? '',
+        internal_debit: Number(internal?.total_debit ?? 0),
+        fiscal_debit: Number(fiscal?.total_debit ?? 0),
+        internal_credit: Number(internal?.total_credit ?? 0),
+        fiscal_credit: Number(fiscal?.total_credit ?? 0),
+        internal_balance: Number(internal?.balance ?? 0),
+        fiscal_balance: Number(fiscal?.balance ?? 0),
+      };
+    }),
   );
   const comparisonTable = useStaticTable(() => comparedRows);
   const balanceTable = useStaticTable(() => report?.rows ?? []);
+  const tables: TableHandler<any>[] = [comparisonTable, balanceTable];
+  let query = $state('');
 
   async function load() {
     loading = true;
@@ -56,11 +81,23 @@
     if (isInspector) journalMode = 'fiscal';
     await load();
   });
-  const listReturn = createListReturn(
+  const listReturn = createListReturn<{
+    asOf: string;
+    journalMode: BookToggleValue;
+    query?: string;
+    table?: TableState;
+  }>(
     'trial-balance',
-    () => ({ asOf, journalMode }),
+    () => ({
+      asOf,
+      journalMode,
+      query,
+      table: tableState(journalMode === 'both' ? comparisonTable : balanceTable),
+    }),
     (saved) => {
       ({ asOf, journalMode } = saved);
+      query = saved.query ?? '';
+      for (const table of tables) restoreTableState(table, saved.table);
     },
     () => !loading && Boolean(report),
   );
@@ -96,6 +133,14 @@
     >
       {loading ? 'Memuat…' : 'Tampilkan'}
     </button>
+    <TableSearch
+      table={tables}
+      bind:value={query}
+      scope={['code', 'name']}
+      placeholder="Cari kode atau nama akun…"
+      class="ml-auto"
+      testid="report-search"
+    />
   {/snippet}
 
   {#if error}
@@ -103,11 +148,16 @@
   {:else if !report}
     <div class="p-6 text-center text-text-muted">Memuat…</div>
   {:else if journalMode === 'both' && report.comparison}
+    <ReportFilterNote tables={[comparisonTable]} {query} />
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
-          <th class="px-4 py-3 text-left" rowspan="2">Kode</th>
-          <th class="px-4 py-3 text-left" rowspan="2">Nama Akun</th>
+          <SortTh table={comparisonTable} field="code" class="px-4 py-3 text-left" rowspan="2"
+            >Kode</SortTh
+          >
+          <SortTh table={comparisonTable} field="name" class="px-4 py-3 text-left" rowspan="2"
+            >Nama Akun</SortTh
+          >
           <th class="w-[16%] px-4 py-2 text-center align-middle text-[#16a34a]" colspan="2"
             >Debit</th
           >
@@ -117,29 +167,41 @@
           <th class="w-[16%] px-4 py-2 text-center align-middle" colspan="2">Saldo</th>
         </tr>
         <tr>
-          <th
+          <SortTh
+            table={comparisonTable}
+            field="internal_debit"
             class="bg-gradient-to-r from-[#f0fdf4] to-[#dcfce7] px-4 py-2 text-center text-[#166534]"
-            >Intern</th
+            >Intern</SortTh
           >
-          <th
+          <SortTh
+            table={comparisonTable}
+            field="fiscal_debit"
             class="bg-gradient-to-r from-[#fffbeb] to-[#fef9c3] px-4 py-2 text-center text-[#854d0e]"
-            >Fiskal</th
+            >Fiskal</SortTh
           >
-          <th
+          <SortTh
+            table={comparisonTable}
+            field="internal_credit"
             class="bg-gradient-to-r from-[#f0fdf4] to-[#dcfce7] px-4 py-2 text-center text-[#166534]"
-            >Intern</th
+            >Intern</SortTh
           >
-          <th
+          <SortTh
+            table={comparisonTable}
+            field="fiscal_credit"
             class="bg-gradient-to-r from-[#fffbeb] to-[#fef9c3] px-4 py-2 text-center text-[#854d0e]"
-            >Fiskal</th
+            >Fiskal</SortTh
           >
-          <th
+          <SortTh
+            table={comparisonTable}
+            field="internal_balance"
             class="bg-gradient-to-r from-[#f0fdf4] to-[#dcfce7] px-4 py-2 text-center text-[#166534]"
-            >Intern</th
+            >Intern</SortTh
           >
-          <th
+          <SortTh
+            table={comparisonTable}
+            field="fiscal_balance"
             class="bg-gradient-to-r from-[#fffbeb] to-[#fef9c3] px-4 py-2 text-center text-[#854d0e]"
-            >Fiskal</th
+            >Fiskal</SortTh
           >
         </tr>
       </thead>
@@ -177,18 +239,40 @@
               >{formatRupiah(fiscal?.balance ?? '0')}</td
             >
           </tr>
+        {:else}
+          <tr
+            ><td colspan="8" class="px-4 py-10 text-center text-text-muted"
+              >Tidak ada akun yang cocok.</td
+            ></tr
+          >
         {/each}
       </tbody>
     </table>
   {:else}
+    <ReportFilterNote tables={[balanceTable]} {query} />
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
-          <th class="px-4 py-3 text-left">Kode</th>
-          <th class="px-4 py-3 text-left">Nama Akun</th>
-          <th class="px-4 py-3 text-right text-[#16a34a]">Debit</th>
-          <th class="px-4 py-3 text-right text-[#f87171]">Kredit</th>
-          <th class="px-4 py-3 text-right">Saldo</th>
+          <SortTh table={balanceTable} field="code" class="px-4 py-3 text-left">Kode</SortTh>
+          <SortTh table={balanceTable} field="name" class="px-4 py-3 text-left">Nama Akun</SortTh>
+          <SortTh
+            table={balanceTable}
+            field={(r) => Number(r.total_debit)}
+            name="total_debit"
+            class="px-4 py-3 text-right text-[#16a34a]">Debit</SortTh
+          >
+          <SortTh
+            table={balanceTable}
+            field={(r) => Number(r.total_credit)}
+            name="total_credit"
+            class="px-4 py-3 text-right text-[#f87171]">Kredit</SortTh
+          >
+          <SortTh
+            table={balanceTable}
+            field={(r) => Number(r.balance)}
+            name="balance"
+            class="px-4 py-3 text-right">Saldo</SortTh
+          >
         </tr>
       </thead>
       <tbody>
@@ -212,7 +296,9 @@
         {:else}
           <tr
             ><td colspan="5" class="px-4 py-10 text-center text-text-muted"
-              >Tidak ada saldo pada tanggal ini.</td
+              >{query.trim()
+                ? 'Tidak ada akun yang cocok.'
+                : 'Tidak ada saldo pada tanggal ini.'}</td
             ></tr
           >
         {/each}

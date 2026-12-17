@@ -2065,3 +2065,16 @@ organisasi Ecopa). Semua data v1 menjadi milik organisasi default Ecopa.
    `ECOSYSTEM_ICONS`), sehingga satu halaman memakai ikon yang sama di sidebar,
    tab workspace, command palette, dan Panduan Pengguna. Konfigurasi menu
    menyimpan komponen ikon (`LucideIcon`), bukan string glyph.
+
+### Amendment 2026-12-17 — sort dan search pada laporan
+
+Neraca Saldo, Laba Rugi, Neraca, Buku Besar, dan Buku Pembantu kini punya sort
+header dan satu kotak search, tetap **tanpa pagination**. Satu search dan satu
+header mengendalikan semua seksi laporan sekaligus. Hanya baris akun/baris
+jurnal yang bergerak; saldo awal, subtotal, total, dan baris laba berjalan tetap
+di tempatnya. Total dan subtotal selalu berasal dari API (semua akun); saat
+search aktif, catatan di atas tabel menyebut jumlah baris yang cocok. Di Buku
+Besar, saldo berjalan tetap melekat pada barisnya; bila diurutkan selain tanggal,
+catatan menjelaskan bahwa saldo berjalan dihitung menurut urutan tanggal. Search
+dan sort ikut dipulihkan saat kembali dari drill-down. Form baris (Auto Mapping
+detail, form transaksi POSO) tetap statis.

@@ -11,7 +11,8 @@
     children,
     ...rest
   }: {
-    table: TableHandler<T>;
+    /** Several tables sort together, e.g. the sections of one report under a shared header. */
+    table: TableHandler<T> | TableHandler<T>[];
     field: Field<T>;
     /** Stable key for list-return restore; required when field is a callback. */
     name?: string;
@@ -20,7 +21,15 @@
     [key: string]: unknown;
   } = $props();
 
-  const sort = untrack(() => sorterFor(table, name, field));
+  const sorts = untrack(() =>
+    (Array.isArray(table) ? table : [table]).map((t) => sorterFor(t, name, field)),
+  );
+  const sort = sorts[0];
+
+  function toggle() {
+    const direction = sort.isActive && sort.direction === 'asc' ? 'desc' : 'asc';
+    for (const s of sorts) s[direction]();
+  }
 </script>
 
 <th
@@ -31,7 +40,7 @@
   <button
     type="button"
     class="relative inline [text-transform:inherit] tracking-[inherit] hover:text-text-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    onclick={() => sort.set()}
+    onclick={toggle}
   >
     {@render children()}
     <svg
