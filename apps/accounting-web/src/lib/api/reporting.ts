@@ -215,6 +215,57 @@ export const reportingApi = {
     );
   },
 
+  /** Same date and book as trialBalance(), downloaded as .xlsx (one sheet per book). */
+  downloadTrialBalance: (
+    asOf: string,
+    journalMode: 'internal' | 'fiscal' | 'both' = 'internal',
+    tenantSlug?: string | null,
+  ) =>
+    downloadFile(
+      `/api/v1/spa/reports/trial-balance/export?${new URLSearchParams({ as_of: asOf, journal_mode: journalMode })}`,
+      'neraca-saldo.xlsx',
+      tenantSlug,
+    ),
+
+  /** Same date range and book as balanceSheet(), downloaded as .xlsx (one sheet per book). */
+  downloadBalanceSheet: (
+    asOf: string,
+    periodStart: string | null,
+    journalMode: 'internal' | 'fiscal' | 'both' = 'internal',
+    tenantSlug?: string | null,
+  ) => {
+    const params = new URLSearchParams({ as_of: asOf, journal_mode: journalMode });
+    if (periodStart) params.set('period_start', periodStart);
+    return downloadFile(
+      `/api/v1/spa/reports/balance-sheet/export?${params}`,
+      'neraca.xlsx',
+      tenantSlug,
+    );
+  },
+
+  /** Same account, range, filters and book as generalLedger(), downloaded as .xlsx. */
+  downloadGeneralLedger: (
+    accountId: string,
+    periodStart: string,
+    periodEnd: string,
+    filters: Record<string, string | undefined> = {},
+    journalMode: 'internal' | 'fiscal' | 'both' = 'internal',
+    tenantSlug?: string | null,
+  ) => {
+    const params = new URLSearchParams({
+      account_id: accountId,
+      period_start: periodStart,
+      period_end: periodEnd,
+      journal_mode: journalMode,
+    });
+    for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v);
+    return downloadFile(
+      `/api/v1/spa/reports/general-ledger/export?${params}`,
+      'buku-besar.xlsx',
+      tenantSlug,
+    );
+  },
+
   fiscalReconciliation: (periodStart: string, periodEnd: string, tenantSlug?: string | null) =>
     api<Envelope<FiscalReconciliationData>>(
       `/api/v1/spa/reports/fiscal-reconciliation?period_start=${encodeURIComponent(periodStart)}&period_end=${encodeURIComponent(periodEnd)}`,

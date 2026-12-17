@@ -3,6 +3,8 @@
     value: T;
     label: string;
     disabled?: boolean;
+    /** Native tooltip on the option, e.g. extra detail that does not fit the label. */
+    title?: string;
   }
 </script>
 
@@ -103,6 +105,7 @@
             value={String(index)}
             label={option.label}
             disabled={option.disabled}
+            title={option.title}
             class="flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-sm text-text-default outline-none data-[disabled]:cursor-not-allowed data-[highlighted]:bg-page-bg data-[selected]:font-semibold data-[selected]:text-primary data-[disabled]:opacity-50"
           >
             <span class="truncate">{option.label}</span>

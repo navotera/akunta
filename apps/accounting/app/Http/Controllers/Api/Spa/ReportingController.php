@@ -36,6 +36,33 @@ class ReportingController extends Controller
 
     public function trialBalance(Request $request): JsonResponse
     {
+        [$report, $entity] = $this->trialBalanceReport($request);
+
+        return response()->json([
+            'data' => $report,
+            'meta' => [
+                'entity_id' => $entity->id,
+                'entity_name' => $entity->name,
+                'generated_at' => now()->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /** Same date, book and authorization as trialBalance(), as an xlsx download (one sheet per book). */
+    public function trialBalanceExport(Request $request, XlsxExporter $xlsx): Response
+    {
+        $request->validate(['format' => 'nullable|in:xlsx']);
+        [$report, $entity] = $this->trialBalanceReport($request);
+        $books = isset($report['comparison'])
+            ? ['Intern' => $report['comparison']['internal'], 'Fiskal' => $report['comparison']['fiscal']]
+            : [$this->bookLabel($request) => $report];
+
+        return $xlsx->exportTrialBalance($books, $entity->name, $report['as_of']);
+    }
+
+    /** @return array{0: array<string, mixed>, 1: Entity} */
+    private function trialBalanceReport(Request $request): array
+    {
         $entity = $this->resolveEntity($request);
         $data = $request->validate([
             'as_of' => 'required|date_format:Y-m-d',
@@ -49,7 +76,12 @@ class ReportingController extends Controller
             $this->authorizeBookRead($request, $mode);
         }
 
-        $report = $this->trialBalance->compute($entity->id, $data['as_of'], $mode);
+        return [$this->trialBalance->compute($entity->id, $data['as_of'], $mode), $entity];
+    }
+
+    public function balanceSheet(Request $request): JsonResponse
+    {
+        [$report, $entity] = $this->balanceSheetReport($request);
 
         return response()->json([
             'data' => $report,
@@ -61,7 +93,21 @@ class ReportingController extends Controller
         ]);
     }
 
-    public function balanceSheet(Request $request): JsonResponse
+    /** Same date, book and authorization as balanceSheet(), as an xlsx download (one sheet per book). */
+    public function balanceSheetExport(Request $request, XlsxExporter $xlsx): Response
+    {
+        $request->validate(['format' => 'nullable|in:xlsx']);
+        [$report, $entity] = $this->balanceSheetReport($request);
+        $books = [$this->bookLabel($request) => $report];
+        if (isset($report['fiscal'])) {
+            $books = ['Intern' => $report, 'Fiskal' => $report['fiscal']];
+        }
+
+        return $xlsx->exportBalanceSheet($books, $entity->name, $report['as_of']);
+    }
+
+    /** @return array{0: array<string, mixed>, 1: Entity} */
+    private function balanceSheetReport(Request $request): array
     {
         $entity = $this->resolveEntity($request);
         $data = $request->validate([
@@ -96,14 +142,7 @@ class ReportingController extends Controller
             );
         }
 
-        return response()->json([
-            'data' => $report,
-            'meta' => [
-                'entity_id' => $entity->id,
-                'entity_name' => $entity->name,
-                'generated_at' => now()->toIso8601String(),
-            ],
-        ]);
+        return [$report, $entity];
     }
 
     public function incomeStatement(Request $request): JsonResponse
@@ -172,6 +211,34 @@ class ReportingController extends Controller
 
     public function generalLedger(Request $request): JsonResponse
     {
+        [$report, $entity] = $this->generalLedgerReport($request);
+
+        return response()->json([
+            'data' => $report,
+            'meta' => [
+                'entity_id' => $entity->id,
+                'entity_name' => $entity->name,
+                'generated_at' => now()->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /** Same account, range, filters, book and authorization as generalLedger(), as an xlsx download. */
+    public function generalLedgerExport(Request $request, XlsxExporter $xlsx): Response
+    {
+        $request->validate(['format' => 'nullable|in:xlsx']);
+        [$report, $entity] = $this->generalLedgerReport($request);
+        $books = [$this->bookLabel($request) => $report];
+        if (isset($report['fiscal'])) {
+            $books = ['Intern' => $report, 'Fiskal' => $report['fiscal']];
+        }
+
+        return $xlsx->exportGeneralLedger($books, $entity->name);
+    }
+
+    /** @return array{0: array<string, mixed>, 1: Entity} */
+    private function generalLedgerReport(Request $request): array
+    {
         $entity = $this->resolveEntity($request);
         $data = $request->validate([
             'account_id' => 'required|string|size:26',
@@ -223,14 +290,13 @@ class ReportingController extends Controller
             );
         }
 
-        return response()->json([
-            'data' => $report,
-            'meta' => [
-                'entity_id' => $entity->id,
-                'entity_name' => $entity->name,
-                'generated_at' => now()->toIso8601String(),
-            ],
-        ]);
+        return [$report, $entity];
+    }
+
+    /** Sheet label of a single-book request (validation already limited journal_mode). */
+    private function bookLabel(Request $request): string
+    {
+        return $request->query('journal_mode') === Journal::MODE_FISCAL ? 'Fiskal' : 'Intern';
     }
 
     public function fiscalReconciliation(Request $request): JsonResponse

@@ -33,29 +33,34 @@ class XlsxExporter
         ]);
     }
 
-    public function exportTrialBalance(array $report, string $entityName): StreamedResponse
+    /**
+     * One sheet per book, keyed by its label ("Intern" / "Fiskal"); the books are never added up.
+     *
+     * @param  array<string, array<string, mixed>>  $books
+     */
+    public function exportTrialBalance(array $books, string $entityName, string $asOf): StreamedResponse
     {
-        return $this->stream($this->filename('neraca-saldo', $report['as_of']), function (Writer $w) use ($report, $entityName) {
-            $this->writeTitle($w, 'Neraca Saldo (Trial Balance)', $entityName, 'Per '.$report['as_of']);
-            $this->writeRow($w, ['Kode', 'Nama Akun', 'Tipe', 'Debit', 'Kredit', 'Saldo'], $this->headerStyle());
-
-            foreach ($report['rows'] as $row) {
-                $this->writeRow($w, [
-                    $row->code,
-                    $row->name,
-                    $row->type,
-                    (float) $row->total_debit,
-                    (float) $row->total_credit,
-                    (float) $row->balance,
-                ]);
-            }
-
-            $this->writeRow($w, [
-                '', '', 'Total',
-                (float) $report['total_debit'],
-                (float) $report['total_credit'],
-                '',
-            ], $this->totalStyle());
+        return $this->stream($this->filename('neraca-saldo-'.$this->booksSuffix($books), $asOf), function (Writer $w) use ($books, $entityName, $asOf) {
+            [$money, $moneyTotal] = $this->moneyStyles();
+            $this->eachBook($w, $books, 'Neraca Saldo', [10, 44, 18, 18, 18], function (string $label, array $report) use ($w, $entityName, $asOf, $money, $moneyTotal) {
+                $this->writeTitle($w, 'Neraca Saldo — Buku '.$label, $entityName, 'Per '.$asOf);
+                $this->writeRow($w, ['Kode', 'Nama Akun', 'Debit', 'Kredit', 'Saldo'], $this->headerStyle());
+                foreach ($report['rows'] as $row) {
+                    $w->addRow(Row::fromValues([
+                        $row->code,
+                        $row->name,
+                        (float) $row->total_debit,
+                        (float) $row->total_credit,
+                        (float) $row->balance,
+                    ], $money));
+                }
+                $w->addRow(Row::fromValues([
+                    '', 'Total',
+                    (float) $report['total_debit'],
+                    (float) $report['total_credit'],
+                    '',
+                ], $moneyTotal));
+            });
         });
     }
 
@@ -94,58 +99,123 @@ class XlsxExporter
         });
     }
 
-    public function exportBalanceSheet(array $report, string $entityName): StreamedResponse
+    /**
+     * One sheet per book, keyed by its label ("Intern" / "Fiskal").
+     *
+     * @param  array<string, array<string, mixed>>  $books
+     */
+    public function exportBalanceSheet(array $books, string $entityName, string $asOf): StreamedResponse
     {
-        return $this->stream($this->filename('neraca', $report['as_of']), function (Writer $w) use ($report, $entityName) {
-            $this->writeTitle($w, 'Neraca (Balance Sheet)', $entityName, 'Per '.$report['as_of']);
+        return $this->stream($this->filename('neraca-'.$this->booksSuffix($books), $asOf), function (Writer $w) use ($books, $entityName, $asOf) {
+            [$money, $moneyTotal] = $this->moneyStyles();
+            $this->eachBook($w, $books, 'Neraca', [10, 48, 20], function (string $label, array $report) use ($w, $entityName, $asOf, $money, $moneyTotal) {
+                $this->writeTitle($w, 'Neraca — Buku '.$label, $entityName, 'Per '.$asOf);
 
-            $sections = [
-                'Aset' => $report['assets'] ?? ['lines' => [], 'total' => '0'],
-                'Liabilitas' => $report['liabilities'] ?? ['lines' => [], 'total' => '0'],
-                'Ekuitas' => $report['equity'] ?? ['lines' => [], 'total' => '0'],
-            ];
-
-            foreach ($sections as $label => $section) {
-                $this->writeRow($w, [$label], $this->sectionStyle());
-                $this->writeRow($w, ['Kode', 'Nama Akun', 'Saldo'], $this->headerStyle());
-                foreach ($this->normalizeLines($section['lines']) as $line) {
-                    $this->writeRow($w, [
-                        $line->code ?? '',
-                        $line->name ?? '',
-                        (float) ($line->balance ?? 0),
-                    ]);
+                foreach (['Aset' => 'assets', 'Liabilitas' => 'liabilities', 'Ekuitas' => 'equity'] as $title => $key) {
+                    $section = $report[$key] ?? ['lines' => [], 'total' => '0'];
+                    $this->writeRow($w, [$title], $this->sectionStyle());
+                    $this->writeRow($w, ['Kode', 'Nama Akun', 'Saldo'], $this->headerStyle());
+                    foreach ($this->normalizeLines($section['lines']) as $line) {
+                        $w->addRow(Row::fromValues([
+                            $line->code ?? '',
+                            $line->name ?? '',
+                            (float) ($line->balance ?? 0),
+                        ], $money));
+                    }
+                    if ($key === 'equity') {
+                        $w->addRow(Row::fromValues(['-', 'Laba Bersih YTD', (float) ($section['net_income_ytd'] ?? 0)], $money));
+                    }
+                    $w->addRow(Row::fromValues(['', 'Total '.$title, (float) $section['total']], $moneyTotal));
+                    $this->writeRow($w, ['']);
                 }
-                $this->writeRow($w, ['', 'Subtotal '.$label, (float) $section['total']], $this->totalStyle());
-                $this->writeRow($w, ['']);
-            }
+
+                $w->addRow(Row::fromValues([
+                    '',
+                    'Total Liabilitas + Ekuitas',
+                    (float) bcadd((string) $report['liabilities']['total'], (string) $report['equity']['total'], 2),
+                ], $moneyTotal));
+            });
         });
     }
 
-    public function exportGeneralLedger(array $report, string $entityName): StreamedResponse
+    /**
+     * One sheet per book, keyed by its label ("Intern" / "Fiskal").
+     *
+     * @param  array<string, array<string, mixed>>  $books
+     */
+    public function exportGeneralLedger(array $books, string $entityName): StreamedResponse
     {
-        return $this->stream($this->filename('buku-besar-'.$report['account']->code, $report['period_start'].'_'.$report['period_end']), function (Writer $w) use ($report, $entityName) {
-            $a = $report['account'];
-            $this->writeTitle($w, 'Buku Besar — '.$a->code.' '.$a->name, $entityName, $report['period_start'].' s/d '.$report['period_end']);
+        $first = reset($books);
+        $account = $first['account'];
+        $range = $first['period_start'].'_'.$first['period_end'];
 
-            $this->writeRow($w, ['Saldo Awal', (float) $report['opening']], $this->totalStyle());
-            $this->writeRow($w, ['']);
+        return $this->stream($this->filename('buku-besar-'.$account->code.'-'.$this->booksSuffix($books), $range), function (Writer $w) use ($books, $entityName, $account) {
+            [$money, $moneyTotal] = $this->moneyStyles();
+            $this->eachBook($w, $books, 'Buku Besar', [12, 20, 18, 44, 18, 18, 18], function (string $label, array $report) use ($w, $entityName, $account, $money, $moneyTotal) {
+                $this->writeTitle(
+                    $w,
+                    'Buku Besar — '.$account->code.' '.$account->name.' — Buku '.$label,
+                    $entityName,
+                    $report['period_start'].' s/d '.$report['period_end'],
+                );
+                $w->addRow(Row::fromValues(['', '', '', 'Saldo Awal', '', '', (float) $report['opening']], $moneyTotal));
+                $this->writeRow($w, ['Tanggal', 'No. Jurnal', 'Referensi', 'Keterangan', 'Debit', 'Kredit', 'Saldo'], $this->headerStyle());
+                foreach ($report['lines'] as $l) {
+                    $w->addRow(Row::fromValues([
+                        (string) $l->date,
+                        (string) ($l->number ?? ''),
+                        (string) ($l->reference ?? ''),
+                        trim((string) ($l->line_memo ?: $l->journal_memo)),
+                        (float) $l->debit,
+                        (float) $l->credit,
+                        (float) $l->balance,
+                    ], $money));
+                }
+                $w->addRow(Row::fromValues(['', '', '', 'Total Periode', (float) $report['total_debit'], (float) $report['total_credit'], ''], $moneyTotal));
+                $w->addRow(Row::fromValues(['', '', '', 'Saldo Akhir', '', '', (float) $report['ending']], $moneyTotal));
+            });
+        });
+    }
 
-            $this->writeRow($w, ['Tanggal', 'No. Jurnal', 'Referensi', 'Keterangan', 'Debit', 'Kredit', 'Saldo'], $this->headerStyle());
-            foreach ($report['lines'] as $l) {
-                $this->writeRow($w, [
-                    (string) $l->date,
-                    (string) ($l->number ?? ''),
-                    (string) ($l->reference ?? ''),
-                    trim((string) ($l->line_memo ?: $l->journal_memo)),
-                    (float) $l->debit,
-                    (float) $l->credit,
-                    (float) $l->balance,
-                ]);
-            }
+    /**
+     * Buku Pembantu: totals per source reference, one sheet per book.
+     *
+     * @param  array<string, array{rows: list<array<string, mixed>>, totals: array{debit: string, credit: string}}>  $books
+     * @param  array<string, mixed>  $filters  validated source_app, ref_type, period_start, period_end
+     */
+    public function exportSourceRefAggregate(array $books, string $entityName, array $filters): StreamedResponse
+    {
+        $base = 'buku-pembantu-'.$filters['source_app'].'-'.$filters['ref_type'].'-'.$this->booksSuffix($books);
 
-            $this->writeRow($w, ['']);
-            $this->writeRow($w, ['', '', '', 'Total Periode', (float) $report['total_debit'], (float) $report['total_credit'], ''], $this->totalStyle());
-            $this->writeRow($w, ['', '', '', 'Saldo Akhir', '', '', (float) $report['ending']], $this->totalStyle());
+        return $this->stream($this->filename($base, $filters['period_start'].'_'.$filters['period_end']), function (Writer $w) use ($books, $entityName, $filters) {
+            [$money, $moneyTotal] = $this->moneyStyles();
+            $this->eachBook($w, $books, 'Buku Pembantu', [16, 44, 18, 18, 18, 10], function (string $label, array $book) use ($w, $entityName, $filters, $money, $moneyTotal) {
+                $this->writeTitle(
+                    $w,
+                    'Buku Pembantu '.$filters['source_app'].' / '.$filters['ref_type'].' — Buku '.$label,
+                    $entityName,
+                    $filters['period_start'].' s/d '.$filters['period_end'],
+                );
+                $this->writeRow($w, ['Kode', 'Nama', 'Debit', 'Kredit', 'Saldo', 'Entri'], $this->headerStyle());
+                foreach ($book['rows'] as $row) {
+                    $w->addRow(Row::fromValues([
+                        (string) ($row['code'] ?? $row['ref_id']),
+                        (string) ($row['label'] ?? ''),
+                        (float) $row['total_debit'],
+                        (float) $row['total_credit'],
+                        (float) $row['net'],
+                        $row['entry_count'],
+                    ], $money));
+                }
+                $w->addRow(Row::fromValues([
+                    '',
+                    'Total',
+                    (float) $book['totals']['debit'],
+                    (float) $book['totals']['credit'],
+                    (float) bcsub($book['totals']['debit'], $book['totals']['credit'], 2),
+                    '',
+                ], $moneyTotal));
+            });
         });
     }
 
@@ -220,6 +290,41 @@ class XlsxExporter
                 (float) $grandTotal,
             ], $moneyTotal));
         });
+    }
+
+    /**
+     * Writes one sheet per book ("<title> Intern", "<title> Fiskal").
+     *
+     * @param  array<string, array<string, mixed>>  $books
+     * @param  list<int>  $widths  column widths, first column first
+     */
+    private function eachBook(Writer $w, array $books, string $title, array $widths, callable $writeBook): void
+    {
+        $index = 0;
+        foreach ($books as $label => $book) {
+            $sheet = $index++ === 0 ? $w->getCurrentSheet() : $w->addNewSheetAndMakeItCurrent();
+            $sheet->setName($title.' '.$label);
+            foreach ($widths as $column => $width) {
+                $sheet->setColumnWidth($width, $column + 1);
+            }
+            $writeBook((string) $label, $book);
+        }
+    }
+
+    /** @param array<string, mixed> $books */
+    private function booksSuffix(array $books): string
+    {
+        if (count($books) > 1) {
+            return 'intern-fiskal';
+        }
+
+        return array_key_first($books) === 'Fiskal' ? 'fiscal' : 'internal';
+    }
+
+    /** @return array{0: Style, 1: Style} plain and total money styles */
+    private function moneyStyles(): array
+    {
+        return [(new Style)->setFormat('#,##0'), $this->totalStyle()->setFormat('#,##0')];
     }
 
     private function normalizeLines(mixed $lines): Collection

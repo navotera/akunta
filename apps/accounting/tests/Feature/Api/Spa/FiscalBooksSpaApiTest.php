@@ -366,3 +366,38 @@ it('downloads both books as separate income statement sheets, and keeps Inspecto
     $fiscal->assertOk();
     expect(array_keys(readXlsxResponse($fiscal)))->toBe(['Laba Rugi Fiskal']);
 });
+
+it('downloads both books as separate sheets for the other reports, and keeps Inspector to Fiskal', function () {
+    $headers = ['X-Tenant-Slug' => $this->entity->id];
+    $exports = [
+        'trial-balance' => ['?as_of=2026-12-31&journal_mode=', 'Neraca Saldo'],
+        'balance-sheet' => ['?as_of=2026-12-31&period_start=2026-01-01&journal_mode=', 'Neraca'],
+        'general-ledger' => ['?account_id='.$this->expense->id.'&period_start=2026-01-01&period_end=2026-12-31&journal_mode=', 'Buku Besar'],
+    ];
+    $inspector = User::findOrFail($this->inspectorUserId);
+
+    foreach ($exports as $report => [$query, $title]) {
+        $url = '/api/v1/spa/reports/'.$report.'/export'.$query;
+        $both = $this->actingAs(User::findOrFail($this->taxUserId))->withHeaders($headers)->get($url.'both');
+        $both->assertOk();
+        expect(array_keys(readXlsxResponse($both)))->toBe([$title.' Intern', $title.' Fiskal']);
+
+        foreach (['both', 'internal'] as $mode) {
+            $this->actingAs($inspector)
+                ->withHeaders($headers + ['Accept' => 'application/json'])
+                ->get($url.$mode)
+                ->assertForbidden();
+        }
+        $fiscal = $this->actingAs($inspector)->withHeaders($headers)->get($url.'fiscal');
+        $fiscal->assertOk();
+        expect(array_keys(readXlsxResponse($fiscal)))->toBe([$title.' Fiskal']);
+    }
+
+    // Each book keeps its own figures: Intern 20.000.000, Fiskal 10.000.000 on the expense account.
+    $sheets = readXlsxResponse(
+        $this->actingAs(User::findOrFail($this->taxUserId))->withHeaders($headers)
+            ->get('/api/v1/spa/reports/general-ledger/export'.$exports['general-ledger'][0].'both')
+    );
+    expect(xlsxCell($sheets['Buku Besar Intern'], 3, 'Saldo Akhir', 6))->toEqual(20000000)
+        ->and(xlsxCell($sheets['Buku Besar Fiskal'], 3, 'Saldo Akhir', 6))->toEqual(10000000);
+});

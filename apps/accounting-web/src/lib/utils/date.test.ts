@@ -63,3 +63,20 @@ describe('local date helpers', () => {
     expect(toLocalIso(new Date(2026, 0, 5))).toBe('2026-01-05');
   });
 });
+
+describe('calendar day helpers', () => {
+  it('adds days across month and year boundaries', async () => {
+    const { addDaysIso } = await import('./date.js');
+    expect(addDaysIso('2026-03-01', -1)).toBe('2026-02-28');
+    expect(addDaysIso('2026-01-01', -1)).toBe('2025-12-31');
+    expect(addDaysIso('2024-03-01', -1)).toBe('2024-02-29');
+    expect(addDaysIso('2026-12-31', 1)).toBe('2027-01-01');
+  });
+
+  it('counts whole days between dates (DST safe)', async () => {
+    const { daysBetweenIso } = await import('./date.js');
+    expect(daysBetweenIso('2026-01-01', '2026-01-01')).toBe(0);
+    expect(daysBetweenIso('2026-01-01', '2026-12-31')).toBe(364);
+    expect(daysBetweenIso('2026-03-01', '2026-03-31')).toBe(30);
+  });
+});

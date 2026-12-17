@@ -9,12 +9,15 @@
     open,
     title = 'Download',
     description = '',
+    unavailable = {},
     onClose,
     onDownload,
   }: {
     open: boolean;
     title?: string;
     description?: string;
+    /** Formats that cannot be picked, with the reason shown in place of the detail line. */
+    unavailable?: Partial<Record<DownloadFormat, string>>;
     onClose: () => void;
     onDownload: (format: DownloadFormat) => Promise<void>;
   } = $props();
@@ -60,8 +63,9 @@
     {#each options as option (option.format)}
       <button
         type="button"
-        class="flex flex-col items-center gap-1 rounded-lg border border-border-default p-4 text-center hover:border-primary hover:bg-page-bg disabled:cursor-wait disabled:opacity-60"
-        disabled={busy !== null}
+        class="flex flex-col items-center gap-1 rounded-lg border border-border-default p-4 text-center hover:border-primary hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={busy !== null || Boolean(unavailable[option.format])}
+        title={unavailable[option.format]}
         onclick={() => void pick(option.format)}
         data-testid={`download-format-${option.format}`}
       >
@@ -81,7 +85,7 @@
         <span class="text-sm font-semibold"
           >{busy === option.format ? 'Menyiapkan…' : option.label}</span
         >
-        <span class="text-xs text-text-muted">{option.detail}</span>
+        <span class="text-xs text-text-muted">{unavailable[option.format] ?? option.detail}</span>
       </button>
     {/each}
   </div>

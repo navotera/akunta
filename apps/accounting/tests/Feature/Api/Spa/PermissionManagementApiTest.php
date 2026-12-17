@@ -297,6 +297,22 @@ it('keeps grants scoped to the entity and exposes effective permissions in auth 
         ->and($tenants[$this->entity->id]['can_manage_permissions'])->toBeFalse();
 });
 
+it('exposes the company address from the entity profile to every workspace member for report letterheads', function () {
+    $this->entity->update(['address' => ['text' => "Jl. Contoh No. 1
+Jakarta"]]);
+
+    foreach (['operator', 'supervisor'] as $role) {
+        $tenants = collect($this->actingAs($this->{$role})->getJson('/api/v1/me')->assertOk()->json('data.tenants'))->keyBy('id');
+        expect($tenants[$this->entity->id]['address'])->toBe("Jl. Contoh No. 1
+Jakarta");
+    }
+
+    // A workspace without a profile address reports an empty string, never null.
+    $this->operator->assignments()->create(['app_id' => $this->permissionApp->id, 'entity_id' => $this->otherEntity->id, 'role_id' => $this->operator->assignments()->first()->role_id]);
+    $tenants = collect($this->actingAs($this->operator)->getJson('/api/v1/me')->assertOk()->json('data.tenants'))->keyBy('id');
+    expect($tenants[$this->otherEntity->id]['address'])->toBe('');
+});
+
 it('requires an explicit grant to reactivate a period for supervisor or operator', function () {
     $period = Period::create([
         'entity_id' => $this->entity->id, 'name' => 'Closed period', 'status' => 'closed',

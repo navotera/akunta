@@ -196,6 +196,43 @@ it('aggregates posted entries by source ref over a period', function () {
     expect($res->json('meta.totals.debit'))->toBe('350000.00');
 });
 
+it('downloads the source-ref aggregate as xlsx, one sheet per book', function () {
+    $tpl = makeTemplate($this->entity->id, $this->ar->id, $this->revenue->id);
+    $action = app(InstantiateJournalTemplateAction::class);
+    foreach ([['C1', '100000'], ['C1', '200000'], ['C2', '50000']] as [$ref, $amt]) {
+        $j = $action->execute(
+            template: $tpl, date: '2026-05-15',
+            overrides: [1 => ['amount' => $amt], 2 => ['amount' => $amt]],
+            sourceApp: 'poso',
+            sourceRefs: [1 => ['ref_type' => 'customer', 'ref_id' => $ref, 'ref_label' => 'Cust '.$ref]],
+        );
+        $j->update(['status' => Journal::STATUS_POSTED, 'posted_at' => now()]);
+    }
+    $query = http_build_query([
+        'source_app' => 'poso', 'ref_type' => 'customer',
+        'period_start' => '2026-05-01', 'period_end' => '2026-05-31',
+    ]);
+
+    $res = $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->get('/api/v1/spa/reports/by-source-ref/export?'.$query);
+    $res->assertOk();
+    expect($res->headers->get('Content-Disposition'))
+        ->toContain('buku-pembantu-poso-customer-internal-2026-05-01_2026-05-31.xlsx');
+    $rows = readXlsxResponse($res)['Buku Pembantu Intern'];
+    expect(xlsxValueAfter($rows, 'Cust C1'))->toEqual(300000)
+        ->and(xlsxValueAfter($rows, 'Total'))->toEqual(350000);
+
+    // Combined view: two sheets, never one summed ledger.
+    $both = $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->get('/api/v1/spa/reports/by-source-ref/export?'.$query.'&journal_mode=both');
+    $both->assertOk();
+    $sheets = readXlsxResponse($both);
+    expect(array_keys($sheets))->toBe(['Buku Pembantu Intern', 'Buku Pembantu Fiskal'])
+        ->and(xlsxValueAfter($sheets['Buku Pembantu Fiskal'], 'Total'))->toEqual(0);
+});
+
 it('rejects unauthenticated source-ref endpoints', function () {
     $this->getJson('/api/v1/spa/source-refs')->assertStatus(401);
     $this->getJson('/api/v1/spa/reports/by-source-ref?'.http_build_query([

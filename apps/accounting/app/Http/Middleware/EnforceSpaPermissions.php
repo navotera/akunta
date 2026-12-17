@@ -31,7 +31,7 @@ class EnforceSpaPermissions
         'OnboardingController' => ['coaTemplates' => 'account.read', 'applyCoa' => 'settings.coa_template.manage', 'bookkeepingMode' => 'workspace.manage'],
         'FinancialPulseController' => ['show' => 'dashboard.read', 'export' => 'dashboard.read'],
         'RecentJournalsController' => ['index' => 'journal.read'],
-        'SourceRefController' => ['index' => 'journal.read', 'bySourceRef' => 'report.read'],
+        'SourceRefController' => ['index' => 'journal.read', 'bySourceRef' => 'report.read', 'bySourceRefExport' => 'report.read'],
     ];
 
     public function handle(Request $request, Closure $next): Response

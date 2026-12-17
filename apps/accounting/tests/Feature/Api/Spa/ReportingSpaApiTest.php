@@ -202,3 +202,63 @@ it('validates the range and permission for the income statement download', funct
         ->getJson('/api/v1/spa/reports/income-statement/export?period_start=2026-04-01&period_end=2026-04-30')
         ->assertForbidden();
 });
+
+it('downloads the trial balance, balance sheet and general ledger on screen as xlsx', function () {
+    $as = fn (string $url) => $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->get($url);
+
+    $tb = $as('/api/v1/spa/reports/trial-balance/export?as_of=2026-04-30');
+    $tb->assertOk();
+    expect($tb->headers->get('Content-Disposition'))->toContain('neraca-saldo-internal-2026-04-30.xlsx');
+    $rows = readXlsxResponse($tb)['Neraca Saldo Intern'];
+    expect(xlsxCell($rows, 1, 'Total', 2))->toEqual(1700000)
+        ->and(xlsxCell($rows, 1, 'Total', 3))->toEqual(1700000);
+
+    $bs = $as('/api/v1/spa/reports/balance-sheet/export?as_of=2026-04-30&period_start=2026-01-01');
+    $bs->assertOk();
+    expect($bs->headers->get('Content-Disposition'))->toContain('neraca-internal-2026-04-30.xlsx');
+    $rows = readXlsxResponse($bs)['Neraca Intern'];
+    expect(xlsxValueAfter($rows, 'Total Aset'))->toEqual(1300000)
+        ->and(xlsxValueAfter($rows, 'Laba Bersih YTD'))->toEqual(300000)
+        ->and(xlsxValueAfter($rows, 'Total Liabilitas + Ekuitas'))->toEqual(1300000);
+
+    $gl = $as('/api/v1/spa/reports/general-ledger/export?account_id='.$this->cashId.'&period_start=2026-04-01&period_end=2026-04-30');
+    $gl->assertOk();
+    expect($gl->headers->get('Content-Disposition'))->toContain('buku-besar-1101-internal-2026-04-01_2026-04-30.xlsx');
+    $rows = readXlsxResponse($gl)['Buku Besar Intern'];
+    expect(xlsxCell($rows, 3, 'Total Periode', 4))->toEqual(1500000)
+        ->and(xlsxCell($rows, 3, 'Total Periode', 5))->toEqual(200000)
+        ->and(xlsxCell($rows, 3, 'Saldo Akhir', 6))->toEqual(1300000);
+});
+
+it('validates and authorizes the trial balance, balance sheet and general ledger downloads', function () {
+    $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->getJson('/api/v1/spa/reports/trial-balance/export')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('as_of');
+    $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->getJson('/api/v1/spa/reports/balance-sheet/export?as_of=2026-04-30&format=pdf')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('format');
+
+    $other = User::create(['name' => 'No report', 'email' => 'norpt-'.uniqid().'@example.test', 'password_hash' => bcrypt('x')]);
+    $app = RbacApp::query()->where('code', 'accounting')->firstOrFail();
+    $role = Role::create(['code' => 'rpt-none-'.uniqid(), 'name' => 'None', 'is_preset' => false]);
+    grantSpaPermissionsForTest($role, $app, ['journal.read']);
+    $other->assignments()->create(['entity_id' => $this->entity->id, 'app_id' => $app->id, 'role_id' => $role->id]);
+
+    foreach ([
+        '/api/v1/spa/reports/trial-balance/export?as_of=2026-04-30',
+        '/api/v1/spa/reports/balance-sheet/export?as_of=2026-04-30',
+        '/api/v1/spa/reports/general-ledger/export?account_id='.$this->cashId.'&period_start=2026-04-01&period_end=2026-04-30',
+        '/api/v1/spa/reports/by-source-ref/export?source_app=poso&ref_type=customer&period_start=2026-04-01&period_end=2026-04-30',
+    ] as $url) {
+        $this->actingAs($other)
+            ->withHeader('X-Tenant-Slug', $this->entity->id)
+            ->getJson($url)
+            ->assertForbidden();
+    }
+});

@@ -9,10 +9,12 @@ use App\Http\Controllers\Api\Spa\Concerns\ResolvesTenant;
 use App\Http\Controllers\Controller;
 use App\Models\Journal;
 use App\Models\SourceRefRegistry;
+use App\Services\Reporting\Export\XlsxExporter;
 use App\Support\Tenancy\TenantOwnership;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 class SourceRefController extends Controller
 {
@@ -68,20 +70,76 @@ class SourceRefController extends Controller
     public function bySourceRef(Request $request): JsonResponse
     {
         $entity = $this->resolveEntity($request);
-        $data = $request->validate([
+        $data = $this->validateAggregate($request, ['internal', 'fiscal']);
+        $mode = $data['journal_mode'] ?? Journal::MODE_INTERNAL;
+        $this->authorizeBookRead($request, $mode);
+
+        $aggregated = $this->aggregate($entity->id, $data, $mode);
+
+        return response()->json([
+            'data' => $aggregated,
+            'meta' => [
+                'source_app' => $data['source_app'],
+                'ref_type' => $data['ref_type'],
+                'period_start' => $data['period_start'],
+                'period_end' => $data['period_end'],
+                'totals' => $this->totals($aggregated),
+            ],
+        ]);
+    }
+
+    /**
+     * Same filters and authorization as bySourceRef(), as an xlsx download. `both` exports the
+     * Intern and Fiskal books on separate sheets; they are never added together.
+     */
+    public function bySourceRefExport(Request $request, XlsxExporter $xlsx): Response
+    {
+        $entity = $this->resolveEntity($request);
+        $data = $this->validateAggregate($request, ['internal', 'fiscal', 'both']);
+        $request->validate(['format' => 'nullable|in:xlsx']);
+        $mode = $data['journal_mode'] ?? Journal::MODE_INTERNAL;
+        $modes = $mode === 'both' ? [Journal::MODE_INTERNAL, Journal::MODE_FISCAL] : [$mode];
+        foreach ($modes as $book) {
+            $this->authorizeBookRead($request, $book);
+        }
+
+        $books = [];
+        foreach ($modes as $book) {
+            $rows = $this->aggregate($entity->id, $data, $book);
+            $books[$book === Journal::MODE_FISCAL ? 'Fiskal' : 'Intern'] = [
+                'rows' => $rows,
+                'totals' => $this->totals($rows),
+            ];
+        }
+
+        return $xlsx->exportSourceRefAggregate($books, $entity->name, $data);
+    }
+
+    /**
+     * @param  list<string>  $modes
+     * @return array<string, mixed>
+     */
+    private function validateAggregate(Request $request, array $modes): array
+    {
+        return $request->validate([
             'source_app' => 'required|string|max:40',
             'ref_type' => 'required|string|max:40',
             'period_start' => 'required|date_format:Y-m-d',
             'period_end' => 'required|date_format:Y-m-d|after_or_equal:period_start',
             'account_id' => 'nullable|string|size:26',
-            'journal_mode' => 'nullable|in:internal,fiscal',
+            'journal_mode' => 'nullable|in:'.implode(',', $modes),
         ]);
-        $mode = $data['journal_mode'] ?? Journal::MODE_INTERNAL;
-        $this->authorizeBookRead($request, $mode);
+    }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array<string, mixed>>
+     */
+    private function aggregate(string $entityId, array $data, string $mode): array
+    {
         $q = TenantOwnership::restrict(DB::table('journal_entries as je'), 'je')
             ->join('journals as j', 'j.id', '=', 'je.journal_id')
-            ->where('j.entity_id', $entity->id)
+            ->where('j.entity_id', $entityId)
             ->where('j.status', Journal::STATUS_POSTED)
             ->where('j.journal_mode', $mode)
             ->whereBetween('j.date', [$data['period_start'], $data['period_end']])
@@ -106,14 +164,14 @@ class SourceRefController extends Controller
         // Backfill labels from registry — one batched query.
         $refIds = $rows->pluck('source_ref_id')->all();
         $registry = SourceRefRegistry::query()
-            ->where('entity_id', $entity->id)
+            ->where('entity_id', $entityId)
             ->where('source_app', $data['source_app'])
             ->where('ref_type', $data['ref_type'])
             ->whereIn('ref_id', $refIds)
             ->get(['ref_id', 'last_code', 'last_label'])
             ->keyBy('ref_id');
 
-        $aggregated = $rows->map(function ($r) use ($registry) {
+        return $rows->map(function ($r) use ($registry) {
             $reg = $registry[$r->source_ref_id] ?? null;
             $debit = bcadd((string) $r->total_debit, '0', 2);
             $credit = bcadd((string) $r->total_credit, '0', 2);
@@ -127,20 +185,18 @@ class SourceRefController extends Controller
                 'net' => bcsub($debit, $credit, 2),
                 'entry_count' => (int) $r->entry_count,
             ];
-        });
+        })->values()->all();
+    }
 
-        return response()->json([
-            'data' => $aggregated->all(),
-            'meta' => [
-                'source_app' => $data['source_app'],
-                'ref_type' => $data['ref_type'],
-                'period_start' => $data['period_start'],
-                'period_end' => $data['period_end'],
-                'totals' => [
-                    'debit' => $aggregated->reduce(fn ($c, $r) => bcadd($c, $r['total_debit'], 2), '0.00'),
-                    'credit' => $aggregated->reduce(fn ($c, $r) => bcadd($c, $r['total_credit'], 2), '0.00'),
-                ],
-            ],
-        ]);
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return array{debit: string, credit: string}
+     */
+    private function totals(array $rows): array
+    {
+        return [
+            'debit' => array_reduce($rows, fn ($c, $r) => bcadd($c, $r['total_debit'], 2), '0.00'),
+            'credit' => array_reduce($rows, fn ($c, $r) => bcadd($c, $r['total_credit'], 2), '0.00'),
+        ];
     }
 }

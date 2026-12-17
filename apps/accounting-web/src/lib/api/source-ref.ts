@@ -1,4 +1,4 @@
-import { api } from './client.js';
+import { api, downloadFile } from './client.js';
 
 /**
  * Source-ref registry — generic cross-app meta ingest. Drives the
@@ -70,6 +70,31 @@ export const sourceRefApi = {
     return api<{ data: SourceRefAggregateRow[]; meta: SourceRefAggregateMeta }>(
       `/api/v1/spa/reports/by-source-ref?${params.toString()}`,
       { tenantSlug },
+    );
+  },
+
+  /** Same filters as aggregate(), downloaded as .xlsx; `both` puts each book on its own sheet. */
+  downloadAggregate: (
+    sourceApp: string,
+    refType: string,
+    periodStart: string,
+    periodEnd: string,
+    accountId?: string | null,
+    journalMode: 'internal' | 'fiscal' | 'both' = 'internal',
+    tenantSlug?: string | null,
+  ) => {
+    const params = new URLSearchParams({
+      source_app: sourceApp,
+      ref_type: refType,
+      period_start: periodStart,
+      period_end: periodEnd,
+      journal_mode: journalMode,
+    });
+    if (accountId) params.set('account_id', accountId);
+    return downloadFile(
+      `/api/v1/spa/reports/by-source-ref/export?${params}`,
+      'buku-pembantu.xlsx',
+      tenantSlug,
     );
   },
 };

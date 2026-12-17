@@ -138,7 +138,7 @@ class AuthController extends Controller
             ->whereIn('id', $accessibleIds)
             ->whereNull('archived_at')
             ->orderBy('name')
-            ->get(['id', 'tenant_id', 'name', 'is_active', 'is_fake_data', 'workspace_settings', 'theme_color', 'logo_path', 'updated_at']);
+            ->get(['id', 'tenant_id', 'name', 'is_active', 'is_fake_data', 'workspace_settings', 'theme_color', 'logo_path', 'address', 'updated_at']);
         $lastActivities = $this->workspaceActivity->latestByEntity($entities);
         $permissions = app(AccountingPermissions::class);
         // Installation-level menus (scheduler, Ecopa integration, native Fake
@@ -159,6 +159,8 @@ class AuthController extends Controller
             'slug' => null,
             'theme_color' => $e->theme_color,
             'logo_url' => $e->logo_path ? Storage::disk('public')->url($e->logo_path) : null,
+            // Company address (Entity Profile) for report letterheads such as PDF exports.
+            'address' => is_array($e->address) ? (string) ($e->address['text'] ?? '') : (string) ($e->address ?? ''),
             'is_active' => (bool) $e->is_active,
             'archived_at' => null,
             'scheduled_deletion_at' => null,
