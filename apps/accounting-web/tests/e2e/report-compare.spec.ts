@@ -286,7 +286,7 @@ test('"Dalam ribuan" drops the last three digits on screen and in the PDF', asyn
   await expect(filterRow.getByTestId('report-thousands')).toBeVisible();
 
   await page.getByTestId('report-thousands').check();
-  await expect(row).toContainText('Rp 800');
+  await expect(row).toContainText('Rp 800 rb');
   await expect(row).not.toContainText('800.000');
   await expect(page.getByText('dalam ribuan Rupiah')).toBeVisible();
 
@@ -295,11 +295,10 @@ test('"Dalam ribuan" drops the last three digits on screen and in the PDF', asyn
   const dialog = page.getByTestId('report-pdf-dialog');
   const frame = page.frameLocator('[data-testid="report-pdf-preview"]');
   await expect(dialog.getByTestId('pdf-opt-thousands')).toBeChecked();
-  await expect(frame.getByText('Dalam ribuan Rupiah')).toBeVisible();
-  await expect(frame.getByText('Rp 800', { exact: true }).first()).toBeVisible();
+  await expect(frame.getByText('Dalam ribuan Rupiah')).toHaveCount(0);
+  await expect(frame.getByText('Rp 800 rb', { exact: true }).first()).toBeVisible();
 
   await dialog.getByTestId('pdf-opt-thousands').uncheck();
-  await expect(frame.getByText('Dalam ribuan Rupiah')).toHaveCount(0);
   await expect(frame.getByText('Rp 800.000', { exact: true }).first()).toBeVisible();
   await page.keyboard.press('Escape');
 

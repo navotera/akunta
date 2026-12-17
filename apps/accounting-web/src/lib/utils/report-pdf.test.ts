@@ -424,7 +424,7 @@ describe('comparison styling', () => {
 });
 
 describe('amounts in thousands', () => {
-  it('drops the last three digits in the PDF table and labels the unit', () => {
+  it('drops the last three digits in the PDF table and marks each amount with "rb"', () => {
     const report = balanceSheet(1500); // Kas 1.500.000
     const full = balanceSheetPdf(report, 'internal');
     const thousands = balanceSheetPdf(report, 'internal', undefined, undefined, {
@@ -432,9 +432,10 @@ describe('amounts in thousands', () => {
     });
 
     expect(full.rows.find((r) => r.cells[1] === 'Kas')?.cells[2]).toBe('Rp 1.500.000');
-    expect(thousands.rows.find((r) => r.cells[1] === 'Kas')?.cells[2]).toBe('Rp 1.500');
+    expect(thousands.rows.find((r) => r.cells[1] === 'Kas')?.cells[2]).toBe('Rp 1.500 rb');
+    // The unit is on every amount; no separate "Dalam ribuan Rupiah" line in the PDF.
     expect(full.details ?? []).not.toContain('Dalam ribuan Rupiah');
-    expect(thousands.details).toContain('Dalam ribuan Rupiah');
+    expect(thousands.details ?? []).not.toContain('Dalam ribuan Rupiah');
   });
 
   it('does not leak into the next build', () => {
@@ -454,9 +455,9 @@ describe('amounts in thousands', () => {
     );
     // 1.500.000 now, 1.000.000 before: +500.000 -> 500 in thousands, still +50,0%.
     expect(spec.rows.find((r) => r.cells[1] === 'Kas')?.cells.slice(2)).toEqual([
-      'Rp 1.000',
-      'Rp 1.500',
-      'Rp 500 (+50,0%)',
+      'Rp 1.000 rb',
+      'Rp 1.500 rb',
+      'Rp 500 rb (+50,0%)',
     ]);
   });
 });
