@@ -207,11 +207,12 @@ describe('workspace tab limit', () => {
     ensureWorkspaceTab('/periode');
     persistWorkspace('/periode');
     setWorkspaceTabLimit(2);
-    expect(workspace.tabs.map((tab) => tab.href)).toEqual(['/periode', '/dashboard']);
+    // The oldest tab goes; the others keep their order.
+    expect(workspace.tabs.map((tab) => tab.href)).toEqual(['/journals', '/periode']);
     resetWorkspace();
     setWorkspaceTabLimit(2);
     initializeWorkspace('/periode', scope);
-    expect(workspace.tabs.map((tab) => tab.href)).toEqual(['/periode', '/dashboard']);
+    expect(workspace.tabs.map((tab) => tab.href)).toEqual(['/journals', '/periode']);
   });
 
   it('keeps the previous workspace history when switching to a smaller limit', () => {

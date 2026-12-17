@@ -211,13 +211,15 @@ function pinnedFirst(tabs: WorkspaceTab[]): WorkspaceTab[] {
 }
 
 /**
- * Trims the tab list to the limit. Pinned tabs and `keep` are never evicted;
- * the other tabs are dropped from the end, leaving `reserve` free slots.
+ * Trims the tab list to the limit without reordering it. Pinned tabs and `keep`
+ * are never evicted; the oldest (leftmost) other tabs go first, leaving
+ * `reserve` free slots.
  */
 function withinLimit(tabs: WorkspaceTab[], keep: WorkspaceTab | undefined, reserve = 0) {
   const fixed = tabs.filter((tab) => tab.pinned || tab === keep);
   const room = Math.max(0, workspace.maxTabs - reserve - fixed.length);
-  const kept = new Set([...fixed, ...tabs.filter((tab) => !fixed.includes(tab)).slice(0, room)]);
+  const evictable = tabs.filter((tab) => !fixed.includes(tab));
+  const kept = new Set([...fixed, ...evictable.slice(Math.max(0, evictable.length - room))]);
   return tabs.filter((tab) => kept.has(tab));
 }
 
@@ -225,8 +227,7 @@ export function setWorkspaceTabLimit(limit: number): void {
   workspace.maxTabs = Number.isInteger(limit) && limit >= 1 && limit <= 50 ? limit : 8;
   if (workspace.tabs.length <= workspace.maxTabs) return;
   const active = workspace.tabs.find((tab) => tab.href === workspace.activeHref);
-  const others = workspace.tabs.filter((tab) => tab !== active);
-  workspace.tabs = pinnedFirst(withinLimit(active ? [active, ...others] : others, active));
+  workspace.tabs = pinnedFirst(withinLimit(workspace.tabs, active));
   persistWorkspace();
 }
 
@@ -386,11 +387,8 @@ export function ensureWorkspaceTab(href: string): void {
       workspace.maxTabs > 1
         ? workspace.tabs.find((tab) => tab.href === workspace.activeHref)
         : undefined;
-    const others = workspace.tabs.filter((tab) => tab !== active);
-    workspace.tabs = pinnedFirst([
-      ...withinLimit(active ? [active, ...others] : others, active, 1),
-      resolved,
-    ]);
+    // A new page opens as the last tab; existing tabs keep their places.
+    workspace.tabs = pinnedFirst([...withinLimit(workspace.tabs, active, 1), resolved]);
     return;
   }
 

@@ -36,19 +36,6 @@
 
   let tabsScroll: HTMLDivElement;
 
-  /** The active tab moves to the front of the unpinned tabs; pinned tabs keep their place. */
-  function keepActiveTabFirst() {
-    const activeIndex = workspace.tabs.findIndex((tab) => tab.href === currentHref());
-    const activeTab = workspace.tabs[activeIndex];
-    if (!activeTab || activeTab.pinned) return;
-    const firstUnpinned = workspace.tabs.findIndex((tab) => !tab.pinned);
-    if (activeIndex <= firstUnpinned) return;
-
-    const others = workspace.tabs.filter((tab) => tab !== activeTab);
-    workspace.tabs = [...others.slice(0, firstUnpinned), activeTab, ...others.slice(firstUnpinned)];
-    persistWorkspace();
-  }
-
   $effect(() => {
     $page.url.pathname;
     $page.url.search;
@@ -58,7 +45,6 @@
       workspace.activeHref === currentHref() &&
       isWorkspaceHref(currentHref())
     ) {
-      keepActiveTabFirst();
       void tick().then(() =>
         tabsScroll
           ?.querySelector('[aria-selected="true"]')
