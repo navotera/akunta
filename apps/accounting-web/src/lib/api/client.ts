@@ -167,11 +167,14 @@ export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Pro
   }
 
   if (!res.ok) {
-    let parsed: unknown = null;
+    // Read the body once: a failed res.json() consumes the stream, so a
+    // res.text() fallback would throw "body stream already read".
+    const raw = await res.text().catch(() => '');
+    let parsed: unknown = raw;
     try {
-      parsed = await res.json();
+      parsed = JSON.parse(raw);
     } catch {
-      parsed = await res.text();
+      // non-JSON error body (e.g. proxy 502/504 text) — keep raw text
     }
     // Auth failure: return to the SPA login entry point unless caller opted
     // out (e.g. auth bootstrap that needs to surface the unauthenticated
