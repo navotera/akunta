@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ReportFilterNote from '$lib/components/datatable/ReportFilterNote.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
   import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -27,6 +30,7 @@
   let journalMode = $state<BookToggleValue>('internal');
   let isInspector = $derived(isFiscalInspector());
   let downloadOpen = $state(false);
+  let query = $state('');
 
   // Downloads what is on screen: the range and book of the last loaded report.
   async function download(format: DownloadFormat) {
@@ -107,7 +111,20 @@
   const revenueComparisonTable = useStaticTable(() => comparedRevenue);
   const cogsComparisonTable = useStaticTable(() => comparedCogs);
   const expensesComparisonTable = useStaticTable(() => comparedExpenses);
+  const singleBookTables = [revenueTable, cogsTable, expensesTable];
+  const comparisonTables = [revenueComparisonTable, cogsComparisonTable, expensesComparisonTable];
+  const tables = [...singleBookTables, ...comparisonTables];
 </script>
+
+{#snippet noMatches(columns: number)}
+  {#if query.trim()}
+    <tr>
+      <td colspan={columns} class="px-4 py-3 text-center text-text-muted">
+        Tidak ada akun yang cocok.
+      </td>
+    </tr>
+  {/if}
+{/snippet}
 
 <ReportShell
   title="Laba Rugi"
@@ -160,9 +177,17 @@
           {loading ? 'Memuat…' : 'Tampilkan'}
         </button>
       </div>
+      <TableSearch
+        table={tables}
+        bind:value={query}
+        scope={['code', 'name']}
+        placeholder="Cari kode atau nama akun…"
+        class="ml-auto"
+        testid="report-search"
+      />
       <button
         type="button"
-        class="ml-auto inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-50"
+        class="inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-50"
         onclick={() => (downloadOpen = true)}
         disabled={!report || loading}
         data-testid="report-download"
@@ -228,22 +253,39 @@
       {/each}
     </div>
 
+    <ReportFilterNote tables={comparisonTables} {query} />
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
-          <th class="w-24 px-4 py-2 text-left" rowspan="2">Kode</th>
-          <th class="px-4 py-2 text-left" rowspan="2">Akun</th>
+          <SortTh table={comparisonTables} field="code" class="w-24 px-4 py-2 text-left" rowspan="2"
+            >Kode</SortTh
+          >
+          <SortTh table={comparisonTables} field="name" class="px-4 py-2 text-left" rowspan="2"
+            >Akun</SortTh
+          >
           <th class="px-4 py-2 text-center" colspan="2">Nilai</th>
-          <th class="w-32 px-4 py-2 text-right" rowspan="2">Sumber</th>
+          <SortTh
+            table={comparisonTables}
+            field={(r) => sourceFromName(r.name)}
+            name="source"
+            class="w-32 px-4 py-2 text-right"
+            rowspan="2">Sumber</SortTh
+          >
         </tr>
         <tr>
-          <th
+          <SortTh
+            table={comparisonTables}
+            field={(r) => Number(r.internal)}
+            name="internal"
             class="bg-gradient-to-r from-[#f0fdf4] to-[#dcfce7] px-4 py-2 text-center text-[#166534]"
-            >Intern</th
+            >Intern</SortTh
           >
-          <th
+          <SortTh
+            table={comparisonTables}
+            field={(r) => Number(r.fiscal)}
+            name="fiscal"
             class="bg-gradient-to-r from-[#fffbeb] to-[#fef9c3] px-4 py-2 text-center text-[#854d0e]"
-            >Fiskal</th
+            >Fiskal</SortTh
           >
         </tr>
       </thead>
@@ -266,6 +308,8 @@
                 ><span class="ak-source-pill">{sourceFromName(row.name)}</span></td
               >
             </tr>
+          {:else}
+            {@render noMatches(5)}
           {/each}
           <tr class="border-t border-border-default font-semibold">
             <td></td>
@@ -331,13 +375,26 @@
       </div>
     </div>
 
+    <ReportFilterNote tables={singleBookTables} {query} />
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
-          <th class="px-4 py-2 text-left w-24">Kode</th>
-          <th class="px-4 py-2 text-left">Akun</th>
-          <th class="px-4 py-2 text-right w-40">Nilai</th>
-          <th class="px-4 py-2 text-right w-32">Sumber</th>
+          <SortTh table={singleBookTables} field="code" class="px-4 py-2 text-left w-24"
+            >Kode</SortTh
+          >
+          <SortTh table={singleBookTables} field="name" class="px-4 py-2 text-left">Akun</SortTh>
+          <SortTh
+            table={singleBookTables}
+            field={(r) => Number(r.balance)}
+            name="balance"
+            class="px-4 py-2 text-right w-40">Nilai</SortTh
+          >
+          <SortTh
+            table={singleBookTables}
+            field={(r) => sourceFromName(r.name)}
+            name="source"
+            class="px-4 py-2 text-right w-32">Sumber</SortTh
+          >
         </tr>
       </thead>
       <tbody>
@@ -358,6 +415,8 @@
                 <span class="ak-source-pill">{sourceFromName(r.name)}</span>
               </td>
             </tr>
+          {:else}
+            {@render noMatches(4)}
           {/each}
           <tr class="border-t border-border-default">
             <td class="px-4 py-2"></td>

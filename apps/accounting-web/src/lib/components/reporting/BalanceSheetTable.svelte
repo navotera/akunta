@@ -1,5 +1,16 @@
+<script module lang="ts">
+  export interface MergedRow {
+    id: string;
+    code: string;
+    name: string;
+    internalBalance: string;
+    fiscalBalance: string;
+  }
+</script>
+
 <script lang="ts">
-  import { useStaticTable } from '$lib/components/datatable/table.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import type { TableHandler } from '@vincjo/datatables';
   import type { BalanceSheetData, BalanceSheetSection } from '$lib/api/reporting.js';
   import { formatRupiah } from '@akunta/ui';
   import { sourceFromName } from './sourceFromName.js';
@@ -8,63 +19,41 @@
     report: BalanceSheetData;
     fiscal?: BalanceSheetData;
     primaryBook?: 'internal' | 'fiscal';
+    assetsTable: TableHandler<MergedRow>;
+    liabilitiesTable: TableHandler<MergedRow>;
+    equityTable: TableHandler<MergedRow>;
+    query: string;
   }
 
-  interface MergedRow {
-    id: string;
-    code: string;
-    name: string;
-    internalBalance: string;
-    fiscalBalance: string;
-  }
+  let {
+    report,
+    fiscal,
+    primaryBook = 'internal',
+    assetsTable,
+    liabilitiesTable,
+    equityTable,
+    query,
+  }: Props = $props();
 
-  let { report, fiscal, primaryBook = 'internal' }: Props = $props();
+  const liabilitiesAndEquityTables = $derived([liabilitiesTable, equityTable]);
 
   const internHeader = 'bg-gradient-to-r from-[#f0fdf4] to-[#dcfce7] text-[#166534]';
   const fiscalHeader = 'bg-gradient-to-r from-[#fffbeb] to-[#fef9c3] text-[#854d0e]';
-
-  function mergedRows(internal: BalanceSheetSection, fiscalSection?: BalanceSheetSection) {
-    const rows = new Map<string, MergedRow>();
-
-    for (const row of internal.lines) {
-      rows.set(row.id, {
-        id: row.id,
-        code: row.code,
-        name: row.name,
-        internalBalance: row.balance,
-        fiscalBalance: '0.00',
-      });
-    }
-
-    for (const row of fiscalSection?.lines ?? []) {
-      const existing = rows.get(row.id);
-      if (existing) {
-        existing.fiscalBalance = row.balance;
-      } else {
-        rows.set(row.id, {
-          id: row.id,
-          code: row.code,
-          name: row.name,
-          internalBalance: '0.00',
-          fiscalBalance: row.balance,
-        });
-      }
-    }
-
-    return [...rows.values()].sort((a, b) => a.code.localeCompare(b.code));
-  }
-
-  const assetRows = $derived(mergedRows(report.assets, fiscal?.assets));
-  const liabilityRows = $derived(mergedRows(report.liabilities, fiscal?.liabilities));
-  const equityRows = $derived(mergedRows(report.equity, fiscal?.equity));
-  const assetsTable = useStaticTable(() => assetRows);
-  const liabilitiesTable = useStaticTable(() => liabilityRows);
-  const equityTable = useStaticTable(() => equityRows);
 
   function total(section: BalanceSheetSection | undefined) {
     return section?.total ?? '0.00';
   }
 </script>
+
+{#snippet noMatches(columns: number)}
+  {#if query.trim()}
+    <tr>
+      <td colspan={columns} class="px-4 py-3 text-center text-text-muted">
+        Tidak ada akun yang cocok.
+      </td>
+    </tr>
+  {/if}
+{/snippet}
 
 <section class="min-w-0 rounded-md border border-border-soft bg-card-bg">
   <header
@@ -83,14 +72,27 @@
         <table class="w-full min-w-[38rem] text-sm">
           <thead class="border-t border-border-soft bg-page-bg/60 text-xs text-text-muted">
             <tr>
-              <th class="w-20 px-3 py-2 text-left font-semibold">Kode</th>
-              <th class="px-3 py-2 text-left font-semibold">Nama Akun</th>
-              <th
+              <SortTh
+                table={assetsTable}
+                field="code"
+                class="w-20 px-3 py-2 text-left font-semibold">Kode</SortTh
+              >
+              <SortTh table={assetsTable} field="name" class="px-3 py-2 text-left font-semibold"
+                >Nama Akun</SortTh
+              >
+              <SortTh
+                table={assetsTable}
+                field={(r) => Number(r.internalBalance)}
+                name="internalBalance"
                 class="px-3 py-2 text-center font-semibold {primaryBook === 'fiscal'
                   ? fiscalHeader
-                  : internHeader}">{primaryBook === 'fiscal' ? 'Fiskal' : 'Intern'}</th
+                  : internHeader}">{primaryBook === 'fiscal' ? 'Fiskal' : 'Intern'}</SortTh
               >
-              {#if fiscal}<th class="px-3 py-2 text-center font-semibold {fiscalHeader}">Fiskal</th
+              {#if fiscal}<SortTh
+                  table={assetsTable}
+                  field={(r) => Number(r.fiscalBalance)}
+                  name="fiscalBalance"
+                  class="px-3 py-2 text-center font-semibold {fiscalHeader}">Fiskal</SortTh
                 >{/if}
             </tr>
           </thead>
@@ -111,6 +113,8 @@
                   >
                 {/if}
               </tr>
+            {:else}
+              {@render noMatches(fiscal ? 4 : 3)}
             {/each}
             <tr class="border-t-2 border-border-default bg-page-bg">
               <td class="px-3 py-2 font-semibold" colspan="2">Total Aset</td>
@@ -138,14 +142,29 @@
         <table class="w-full min-w-[38rem] text-sm">
           <thead class="border-t border-border-soft bg-page-bg/60 text-xs text-text-muted">
             <tr>
-              <th class="w-20 px-3 py-2 text-left font-semibold">Kode</th>
-              <th class="px-3 py-2 text-left font-semibold">Nama Akun</th>
-              <th
+              <SortTh
+                table={liabilitiesAndEquityTables}
+                field="code"
+                class="w-20 px-3 py-2 text-left font-semibold">Kode</SortTh
+              >
+              <SortTh
+                table={liabilitiesAndEquityTables}
+                field="name"
+                class="px-3 py-2 text-left font-semibold">Nama Akun</SortTh
+              >
+              <SortTh
+                table={liabilitiesAndEquityTables}
+                field={(r) => Number(r.internalBalance)}
+                name="internalBalance"
                 class="px-3 py-2 text-center font-semibold {primaryBook === 'fiscal'
                   ? fiscalHeader
-                  : internHeader}">{primaryBook === 'fiscal' ? 'Fiskal' : 'Intern'}</th
+                  : internHeader}">{primaryBook === 'fiscal' ? 'Fiskal' : 'Intern'}</SortTh
               >
-              {#if fiscal}<th class="px-3 py-2 text-center font-semibold {fiscalHeader}">Fiskal</th
+              {#if fiscal}<SortTh
+                  table={liabilitiesAndEquityTables}
+                  field={(r) => Number(r.fiscalBalance)}
+                  name="fiscalBalance"
+                  class="px-3 py-2 text-center font-semibold {fiscalHeader}">Fiskal</SortTh
                 >{/if}
             </tr>
           </thead>
@@ -171,6 +190,8 @@
                   >
                 {/if}
               </tr>
+            {:else}
+              {@render noMatches(fiscal ? 4 : 3)}
             {/each}
             <tr class="border-t border-border-default">
               <td class="px-3 py-1.5 font-semibold" colspan="2">Total Liabilitas</td>
@@ -205,6 +226,8 @@
                   >
                 {/if}
               </tr>
+            {:else}
+              {@render noMatches(fiscal ? 4 : 3)}
             {/each}
             <tr class="border-t border-border-soft italic text-text-muted">
               <td class="w-20 px-3 py-2 font-mono">-</td>

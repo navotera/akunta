@@ -1,12 +1,21 @@
 <script lang="ts">
+  import ReportFilterNote from '$lib/components/datatable/ReportFilterNote.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
   import { isFiscalInspector } from '$lib/stores/permissions.svelte.js';
-  import { reportingApi, type BalanceSheetData } from '$lib/api/reporting.js';
+  import {
+    reportingApi,
+    type BalanceSheetData,
+    type BalanceSheetSection,
+  } from '$lib/api/reporting.js';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
   import DateInput from '$lib/components/ui/DateInput.svelte';
-  import BalanceSheetTable from '$lib/components/reporting/BalanceSheetTable.svelte';
+  import BalanceSheetTable, {
+    type MergedRow,
+  } from '$lib/components/reporting/BalanceSheetTable.svelte';
   import { formatDate, getTodayIso } from '$lib/utils/date.js';
   import BookToggle, { type BookToggleValue } from '$lib/components/reporting/BookToggle.svelte';
 
@@ -16,6 +25,51 @@
   let isInspector = $derived(isFiscalInspector());
   let loading = $state(false);
   let error = $state<string | null>(null);
+  let query = $state('');
+
+  const fiscal = $derived(journalMode === 'both' ? report?.fiscal : undefined);
+
+  function mergedRows(
+    internal: BalanceSheetSection | undefined,
+    fiscalSection?: BalanceSheetSection,
+  ) {
+    const rows = new Map<string, MergedRow>();
+
+    for (const row of internal?.lines ?? []) {
+      rows.set(row.id, {
+        id: row.id,
+        code: row.code,
+        name: row.name,
+        internalBalance: row.balance,
+        fiscalBalance: '0.00',
+      });
+    }
+
+    for (const row of fiscalSection?.lines ?? []) {
+      const existing = rows.get(row.id);
+      if (existing) {
+        existing.fiscalBalance = row.balance;
+      } else {
+        rows.set(row.id, {
+          id: row.id,
+          code: row.code,
+          name: row.name,
+          internalBalance: '0.00',
+          fiscalBalance: row.balance,
+        });
+      }
+    }
+
+    return [...rows.values()].sort((a, b) => a.code.localeCompare(b.code));
+  }
+
+  const assetRows = $derived(mergedRows(report?.assets, fiscal?.assets));
+  const liabilityRows = $derived(mergedRows(report?.liabilities, fiscal?.liabilities));
+  const equityRows = $derived(mergedRows(report?.equity, fiscal?.equity));
+  const assetsTable = useStaticTable(() => assetRows);
+  const liabilitiesTable = useStaticTable(() => liabilityRows);
+  const equityTable = useStaticTable(() => equityRows);
+  const tables = [assetsTable, liabilitiesTable, equityTable];
 
   async function load() {
     loading = true;
@@ -73,6 +127,14 @@
     >
       {loading ? 'Memuat…' : 'Tampilkan'}
     </button>
+    <TableSearch
+      table={tables}
+      bind:value={query}
+      scope={['code', 'name']}
+      placeholder="Cari kode atau nama akun…"
+      class="ml-auto"
+      testid="report-search"
+    />
   {/snippet}
 
   {#if error}
@@ -80,10 +142,15 @@
   {:else if !report}
     <div class="p-6 text-center text-text-muted">Memuat…</div>
   {:else}
+    <ReportFilterNote {tables} {query} />
     <div class="p-5">
       <BalanceSheetTable
         {report}
-        fiscal={journalMode === 'both' ? report.fiscal : undefined}
+        {fiscal}
+        {assetsTable}
+        {liabilitiesTable}
+        {equityTable}
+        {query}
         primaryBook={journalMode === 'fiscal' ? 'fiscal' : 'internal'}
       />
     </div>
