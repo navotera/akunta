@@ -25,8 +25,7 @@
       <ArrowLeft class="h-4 w-4" aria-hidden="true" />
       Kembali ke Panduan Pengguna
     </a>
-    <p class="mt-5 text-sm font-semibold text-primary">Panduan Teknis</p>
-    <h1 class="mt-2 text-2xl font-bold">Auto Mapping</h1>
+    <h1 class="mt-5 text-2xl font-bold">Auto Mapping</h1>
     <p class="mt-2 max-w-3xl text-sm leading-6 text-text-muted">
       Auto Mapping menerima transaksi JSON dari sistem eksternal, mengenali pola yang sudah
       disimpan, lalu membuat jurnal balance secara otomatis.

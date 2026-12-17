@@ -711,7 +711,6 @@
   <Collapsible.Root bind:open={filtersOpen} class="contents">
     <header class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <p class="text-xs font-medium text-text-muted">Jurnal / Daftar Jurnal</p>
         <h1 class="text-2xl font-bold">Jurnal</h1>
         <p class="mt-1 text-sm text-text-muted">{total} jurnal terdaftar</p>
       </div>

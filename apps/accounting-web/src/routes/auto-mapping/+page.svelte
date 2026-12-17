@@ -209,7 +209,6 @@
   <div class="mx-auto max-w-[1500px]">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-xs font-medium text-text-muted">Jurnal / Auto Mapping</p>
         <h1 class="text-2xl font-bold">Auto Mapping</h1>
         <p class="mt-1 text-sm text-text-muted">
           Kelola data masuk dari sumber eksternal dan proses pemetaan otomatis ke jurnal.

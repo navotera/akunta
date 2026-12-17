@@ -503,7 +503,6 @@
     >
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-xs font-medium text-text-muted">Auto Mapping / Mapping Data Masuk</p>
         <h1 class="text-2xl font-bold">Mapping Data Masuk</h1>
         <p class="mt-1 text-sm text-text-muted">
           Susun field data eksternal menjadi struktur jurnal dengan drag and drop.

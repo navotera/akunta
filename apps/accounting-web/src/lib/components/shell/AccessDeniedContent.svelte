@@ -38,8 +38,7 @@
       </svg>
     </div>
 
-    <p class="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-danger">Akses dibatasi</p>
-    <h1 id="access-denied-title" class="mt-2 text-2xl font-bold text-text-default">
+    <h1 id="access-denied-title" class="mt-5 text-2xl font-bold text-text-default">
       Anda tidak memiliki izin untuk aksi ini
     </h1>
     <p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-text-muted">{message}</p>

@@ -56,7 +56,6 @@
     accounts: AccountOption[];
     templates: JournalTemplateSummary[];
     title?: string;
-    breadcrumb?: string;
     saving?: boolean;
     serverErrors?: Record<string, string[]> | null;
     serverMessage?: string | null;
@@ -107,7 +106,6 @@
     accounts,
     templates,
     title = 'Jurnal Umum Baru',
-    breadcrumb = 'Transaksi / Jurnal Umum / Baru',
     saving = false,
     serverErrors = null,
     serverMessage = null,
@@ -649,8 +647,7 @@
 <div class="ak-journal-shell">
   <fieldset disabled={formLocked} class="contents">
     <header class="px-6 pt-4 pb-2">
-      <p class="text-xs font-medium text-text-muted">{breadcrumb}</p>
-      <div class="flex flex-wrap items-center justify-between gap-3 mt-1">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <p class="text-sm font-medium text-text-muted">{title}</p>

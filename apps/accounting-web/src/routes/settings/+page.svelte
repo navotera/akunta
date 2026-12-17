@@ -1042,7 +1042,6 @@
 
 <div class="ak-settings-page px-6 py-6">
   <header class="mb-5">
-    <p class="text-xs font-medium text-text-muted">Master / Setting</p>
     <h1 class="text-2xl font-bold">Setting</h1>
     <p class="mt-1 text-sm text-text-muted">Pengaturan aplikasi dan preferensi Akunta.</p>
     {#if schedulerHealth && schedulerHealth.tasks.some( (task) => ['failed', 'overdue', 'never'].includes(task.status), )}

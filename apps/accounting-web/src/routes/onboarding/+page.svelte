@@ -189,7 +189,6 @@
 
 <div class="mx-auto max-w-3xl px-6 py-10">
   <header class="mb-6">
-    <p class="text-xs font-medium text-text-muted">Setup</p>
     <h1 class="text-2xl font-bold">Onboarding</h1>
   </header>
 
