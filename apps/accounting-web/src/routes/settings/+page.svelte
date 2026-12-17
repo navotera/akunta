@@ -1,4 +1,28 @@
 <script lang="ts">
+  import { Popover, Tabs } from 'bits-ui';
+  import {
+    Bell,
+    Brush,
+    Building2,
+    Clock,
+    DatabaseBackup,
+    Hash,
+    IdCard,
+    LayoutTemplate,
+    ShieldCheck,
+    SunMoon,
+    Users,
+  } from '@lucide/svelte';
+  import { PAGE_ICONS, type LucideIcon } from '$lib/config/page-icons.js';
+  import Dialog from '$lib/components/ui/Dialog.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
+  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+  import Switch from '$lib/components/ui/Switch.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import { useDataTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
@@ -72,57 +96,71 @@
     | 'branding'
     | 'coa-templates';
 
-  const sections: Array<{ id: SettingSection; label: string; description: string; icon: string }> =
-    [
-      { id: 'general', label: 'General', description: 'Preferensi dasar aplikasi', icon: '⚙' },
-      {
-        id: 'appearance',
-        label: 'Tampilan',
-        description: 'Preferensi tampilan pribadi',
-        icon: '◐',
-      },
-      { id: 'notification', label: 'Notification', description: 'Atur pemberitahuan', icon: '♢' },
-      { id: 'cron', label: 'Cron & Scheduler', description: 'Status job otomatis', icon: '⚡' },
-      { id: 'users', label: 'User & Roles', description: 'Pengguna dan hak akses', icon: '♙' },
-      {
-        id: 'permissions',
-        label: 'Role Management',
-        description: 'Role, izin, dan anggota',
-        icon: '✓',
-      },
-      { id: 'integration', label: 'Integration', description: 'Koneksi dengan Ecopa', icon: '↔' },
-      { id: 'branding', label: 'Branding', description: 'Nama dan logo aplikasi', icon: 'B' },
-      {
-        id: 'coa-templates',
-        label: 'Template Bagan Akun',
-        description: 'Template COA organisasi',
-        icon: 'T',
-      },
-      {
-        id: 'fake-data',
-        label: 'Fake Data & Pemulihan',
-        description: 'Pulihkan data latihan bawaan',
-        icon: 'F',
-      },
-    ];
+  const sections: Array<{
+    id: SettingSection;
+    label: string;
+    description: string;
+    icon: LucideIcon;
+  }> = [
+    {
+      id: 'general',
+      label: 'General',
+      description: 'Preferensi dasar aplikasi',
+      icon: PAGE_ICONS.settings,
+    },
+    {
+      id: 'appearance',
+      label: 'Tampilan',
+      description: 'Preferensi tampilan pribadi',
+      icon: SunMoon,
+    },
+    { id: 'notification', label: 'Notification', description: 'Atur pemberitahuan', icon: Bell },
+    { id: 'cron', label: 'Cron & Scheduler', description: 'Status job otomatis', icon: Clock },
+    { id: 'users', label: 'User & Roles', description: 'Pengguna dan hak akses', icon: Users },
+    {
+      id: 'permissions',
+      label: 'Role Management',
+      description: 'Role, izin, dan anggota',
+      icon: ShieldCheck,
+    },
+    {
+      id: 'integration',
+      label: 'Integration',
+      description: 'Koneksi dengan Ecopa',
+      icon: PAGE_ICONS.integrations,
+    },
+    { id: 'branding', label: 'Branding', description: 'Nama dan logo aplikasi', icon: Brush },
+    {
+      id: 'coa-templates',
+      label: 'Template Bagan Akun',
+      description: 'Template COA organisasi',
+      icon: LayoutTemplate,
+    },
+    {
+      id: 'fake-data',
+      label: 'Fake Data & Pemulihan',
+      description: 'Pulihkan data latihan bawaan',
+      icon: DatabaseBackup,
+    },
+  ];
 
   sections.splice(1, 0, {
     id: 'workspace',
     label: 'Workspace',
     description: 'Entitas dan ruang kerja',
-    icon: 'W',
+    icon: Building2,
   });
   sections.splice(2, 0, {
     id: 'entity-profile',
     label: 'Entity Profile',
     description: 'Profil legal dan kontak entitas',
-    icon: 'E',
+    icon: IdCard,
   });
   sections.splice(2, 0, {
     id: 'number-formats',
     label: 'Format Kode',
     description: 'Nomor jurnal dan transaksi',
-    icon: '#',
+    icon: Hash,
   });
 
   const DEFAULT_JOURNAL_NUMBER_FORMATS: Record<string, string> = {
@@ -227,6 +265,11 @@
   let fakeDataFailed = $state(false);
   let schedulerHealth = $state<SchedulerHealth | null>(null);
   let schedulerLoading = $state(false);
+  const schedulerRunsTable = useDataTable(() => schedulerHealth?.recent_runs.slice(0, 10) ?? []);
+  const assignedUsersTable = useDataTable(() => roleManagement?.users ?? []);
+  const availableUsersTable = useDataTable(() => roleManagement?.unassigned_users ?? []);
+  const webhookLogsTable = useDataTable(() => ecopaWebhookLogs);
+
   let schedulerError = $state<string | null>(null);
   let schedulerCommandCopied = $state(false);
   let schedulerPoll: number | null = null;
@@ -948,10 +991,6 @@
     }
   }
 
-  function updateDateFormat(event: Event) {
-    dateFormat = (event.currentTarget as HTMLSelectElement).value;
-  }
-
   function formatDatePreview(format: string): string {
     const date = new Date();
     const day = String(date.getDate()).padStart(2, '0');
@@ -1031,7 +1070,9 @@
           aria-current={activeSection === section.id ? 'page' : undefined}
           data-testid={`settings-nav-${section.id}`}
         >
-          <span class="w-5 text-center text-base" aria-hidden="true">{section.icon}</span>
+          <span class="flex w-5 justify-center" aria-hidden="true"
+            ><section.icon class="h-4 w-4" /></span
+          >
           <span class="min-w-0">
             <strong class="block text-sm font-semibold">{section.label}</strong>
             <span class="block truncate text-xs opacity-75">{section.description}</span>
@@ -1074,14 +1115,16 @@
               </p>
             </div>
             <div class="flex items-center gap-2">
-              <select
-                class="rounded-md border border-border-default bg-page-bg px-3 py-2 text-sm"
+              <Select
                 bind:value={bookkeepingMode}
+                options={[
+                  { value: 'independent_books', label: 'Intern dan Fiskal Independen' },
+                  { value: 'internal_only', label: 'Intern Saja' },
+                ]}
                 disabled={!isAdmin || generalSaving}
-              >
-                <option value="independent_books">Intern dan Fiskal Independen</option>
-                <option value="internal_only">Intern Saja</option>
-              </select>
+                class="w-auto min-w-56"
+                ariaLabel="Mode pembukuan"
+              />
             </div>
           </div>
           <div class="flex items-center justify-between gap-4 py-4">
@@ -1101,19 +1144,15 @@
               </p>
             </div>
             <div class="flex items-center gap-3">
-              <select
-                class="rounded-md border border-border-default bg-page-bg px-3 py-2 text-sm"
-                value={dateFormat}
-                onchange={updateDateFormat}
+              <Select
+                bind:value={dateFormat}
+                options={['DD MMM YYYY', 'DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'd F Y'].map(
+                  (format) => ({ value: format, label: formatDatePreview(format) }),
+                )}
                 disabled={!isAdmin || generalSaving}
-                aria-label="Format tanggal"
-              >
-                <option value="DD MMM YYYY">{formatDatePreview('DD MMM YYYY')}</option>
-                <option value="DD/MM/YYYY">{formatDatePreview('DD/MM/YYYY')}</option>
-                <option value="MM/DD/YYYY">{formatDatePreview('MM/DD/YYYY')}</option>
-                <option value="YYYY-MM-DD">{formatDatePreview('YYYY-MM-DD')}</option>
-                <option value="d F Y">{formatDatePreview('d F Y')}</option>
-              </select>
+                class="w-auto min-w-44"
+                ariaLabel="Format tanggal"
+              />
             </div>
           </div>
           <div class="flex items-center justify-between gap-4 py-4">
@@ -1196,30 +1235,26 @@
               Pilih gambar kecil atau ikon lampiran. Klik keduanya untuk membuka preview dan galeri.
             </p>
           </div>
-          <div
+          <SegmentedControl
+            value={journalAttachmentView.value}
+            options={[
+              {
+                value: 'thumbnail',
+                label: 'Thumbnail',
+                testId: 'journal-attachment-view-thumbnail',
+              },
+              { value: 'icon', label: 'Ikon saja', testId: 'journal-attachment-view-icon' },
+            ]}
+            onValueChange={(view) => journalAttachmentView.set(view)}
+            ariaLabel="Tampilan lampiran daftar jurnal"
             class="inline-flex rounded-md border border-border-default p-1"
-            role="group"
-            aria-label="Tampilan lampiran daftar jurnal"
-          >
-            <button
-              type="button"
-              class="rounded px-3 py-1.5 text-sm {journalAttachmentView.value === 'thumbnail'
-                ? 'bg-primary-light font-semibold text-primary'
-                : 'text-text-muted hover:text-text-default'}"
-              aria-pressed={journalAttachmentView.value === 'thumbnail'}
-              onclick={() => journalAttachmentView.set('thumbnail')}
-              data-testid="journal-attachment-view-thumbnail">Thumbnail</button
-            >
-            <button
-              type="button"
-              class="rounded px-3 py-1.5 text-sm {journalAttachmentView.value === 'icon'
-                ? 'bg-primary-light font-semibold text-primary'
-                : 'text-text-muted hover:text-text-default'}"
-              aria-pressed={journalAttachmentView.value === 'icon'}
-              onclick={() => journalAttachmentView.set('icon')}
-              data-testid="journal-attachment-view-icon">Ikon saja</button
-            >
-          </div>
+            itemClass={(_, active) =>
+              `rounded px-3 py-1.5 text-sm ${
+                active
+                  ? 'bg-primary-light font-semibold text-primary'
+                  : 'text-text-muted hover:text-text-default'
+              }`}
+          />
         </div>
       {:else if activeSection === 'workspace'}
         <div class="flex items-start justify-between gap-4">
@@ -1362,55 +1397,65 @@
                     (theme) => theme.value === workspaceItem.theme_color,
                   )}
                   <div class="relative flex shrink-0 flex-col items-center gap-1">
-                    <button
-                      type="button"
-                      class="flex items-center gap-1.5 rounded-md border border-border-default bg-page-bg px-2 py-1 text-xs text-text-muted shadow-sm"
-                      aria-label={`Pilih warna theme ${workspaceItem.name}`}
-                      aria-expanded={themePickerWorkspaceId === workspaceItem.id}
-                      onclick={() =>
-                        (themePickerWorkspaceId =
-                          themePickerWorkspaceId === workspaceItem.id ? null : workspaceItem.id)}
+                    <Popover.Root
+                      open={themePickerWorkspaceId === workspaceItem.id}
+                      onOpenChange={(open) => {
+                        if (open) themePickerWorkspaceId = workspaceItem.id;
+                        else if (themePickerWorkspaceId === workspaceItem.id)
+                          themePickerWorkspaceId = null;
+                      }}
                     >
-                      <span
-                        class="h-[18px] w-[18px] shrink-0 rounded-full border border-border-default"
-                        style={`background: ${currentTheme?.color ?? workspaceItem.theme_color}`}
-                      ></span>
-                      {currentTheme?.label ?? workspaceItem.theme_color}
-                    </button>
-                    {#if themePickerWorkspaceId === workspaceItem.id}
-                      <div
-                        class="absolute left-1/2 top-10 z-20 w-56 -translate-x-1/2 rounded-lg border border-border-default bg-card-bg p-3 shadow-lg"
+                      <Popover.Trigger
+                        class="flex items-center gap-1.5 rounded-md border border-border-default bg-page-bg px-2 py-1 text-xs text-text-muted shadow-sm"
+                        aria-label={`Pilih warna theme ${workspaceItem.name}`}
                       >
-                        <p class="mb-2 text-xs font-semibold text-text-muted">
-                          Pilih warna workspace
-                        </p>
-                        <div class="flex flex-wrap gap-2">
-                          {#each workspaceThemes() as theme (theme.value)}
-                            <button
-                              type="button"
-                              class="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs {workspaceItem.theme_color ===
-                              theme.value
-                                ? 'border-primary bg-primary-light text-primary-active ring-2 ring-primary/20'
-                                : 'border-border-default bg-page-bg text-text-muted hover:border-primary'}"
-                              title={theme.label}
-                              aria-label={theme.label}
-                              onclick={() => {
-                                const record = workspaceRecords.find(
-                                  (item) => item.id === workspaceItem.id,
-                                );
-                                if (record) void chooseWorkspaceTheme(record, theme.value);
-                              }}
-                            >
-                              <span
-                                class="h-4 w-4 shrink-0 rounded-full border border-border-default"
-                                style={`background: ${theme.color}`}
-                              ></span>
-                              {theme.label}
-                            </button>
-                          {/each}
-                        </div>
-                      </div>
-                    {/if}
+                        <span
+                          class="h-[18px] w-[18px] shrink-0 rounded-full border border-border-default"
+                          style={`background: ${currentTheme?.color ?? workspaceItem.theme_color}`}
+                        ></span>
+                        {currentTheme?.label ?? workspaceItem.theme_color}
+                      </Popover.Trigger>
+                      <Popover.Portal>
+                        <Popover.Content
+                          interactOutsideBehavior="ignore"
+                          escapeKeydownBehavior="ignore"
+                          side="bottom"
+                          align="center"
+                          sideOffset={8}
+                          collisionPadding={16}
+                          class="z-50 w-56 rounded-lg border border-border-default bg-card-bg p-3 shadow-lg"
+                        >
+                          <p class="mb-2 text-xs font-semibold text-text-muted">
+                            Pilih warna workspace
+                          </p>
+                          <div class="flex flex-wrap gap-2">
+                            {#each workspaceThemes() as theme (theme.value)}
+                              <button
+                                type="button"
+                                class="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs {workspaceItem.theme_color ===
+                                theme.value
+                                  ? 'border-primary bg-primary-light text-primary-active ring-2 ring-primary/20'
+                                  : 'border-border-default bg-page-bg text-text-muted hover:border-primary'}"
+                                title={theme.label}
+                                aria-label={theme.label}
+                                onclick={() => {
+                                  const record = workspaceRecords.find(
+                                    (item) => item.id === workspaceItem.id,
+                                  );
+                                  if (record) void chooseWorkspaceTheme(record, theme.value);
+                                }}
+                              >
+                                <span
+                                  class="h-4 w-4 shrink-0 rounded-full border border-border-default"
+                                  style={`background: ${theme.color}`}
+                                ></span>
+                                {theme.label}
+                              </button>
+                            {/each}
+                          </div>
+                        </Popover.Content>
+                      </Popover.Portal>
+                    </Popover.Root>
                   </div>
                 {/if}
                 {#if workspaceItem.archived_at !== null}
@@ -1474,15 +1519,13 @@
                     {/if}
                   </div>
                 {:else if isAdmin}
-                  <button
-                    type="button"
+                  <Switch
                     class="relative h-6 w-11 shrink-0 overflow-hidden rounded-full transition-colors {workspaceItem.is_active
                       ? 'bg-paid'
                       : 'bg-border-default'} disabled:cursor-wait disabled:opacity-60"
-                    role="switch"
-                    aria-checked={workspaceItem.is_active}
-                    aria-label={`${workspaceItem.is_active ? 'Nonaktifkan' : 'Aktifkan'} workspace ${workspaceItem.name}`}
-                    onclick={() => {
+                    checked={workspaceItem.is_active}
+                    ariaLabel={`${workspaceItem.is_active ? 'Nonaktifkan' : 'Aktifkan'} workspace ${workspaceItem.name}`}
+                    onCheckedChange={() => {
                       const record = workspaceRecords.find((item) => item.id === workspaceItem.id);
                       if (record) void toggleWorkspaceActive(record);
                     }}
@@ -1494,7 +1537,7 @@
                         ? 'translate-x-5'
                         : 'translate-x-0'}"
                     ></span>
-                  </button>
+                  </Switch>
                 {/if}
               </div>
             {/each}
@@ -1517,30 +1560,27 @@
         {/if}
 
         {#if workspaceFormOpen}
-          <div
-            class="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
-            role="presentation"
-            onclick={(event) => event.currentTarget === event.target && (workspaceFormOpen = false)}
+          <Dialog
+            open
+            title={editingWorkspace ? 'Edit Workspace' : 'Workspace Baru'}
+            onClose={() => (workspaceFormOpen = false)}
           >
+            {#snippet actions()}
+              <button
+                type="button"
+                class="text-xl text-text-muted"
+                onclick={() => (workspaceFormOpen = false)}
+                aria-label="Tutup">×</button
+              >
+            {/snippet}
             <form
-              class="w-full max-w-md rounded-lg bg-card-bg p-6 shadow-xl"
+              class="contents"
               onsubmit={(event) => {
                 event.preventDefault();
                 void saveWorkspace();
               }}
             >
-              <div class="flex items-center justify-between gap-4">
-                <h3 class="text-lg font-bold">
-                  {editingWorkspace ? 'Edit Workspace' : 'Workspace Baru'}
-                </h3>
-                <button
-                  type="button"
-                  class="text-xl text-text-muted"
-                  onclick={() => (workspaceFormOpen = false)}
-                  aria-label="Tutup">×</button
-                >
-              </div>
-              <label class="mt-5 block">
+              <label class="block">
                 <span class="mb-1 block text-sm font-semibold">Nama workspace</span>
                 <input
                   class="w-full rounded-md border border-border-default px-3 py-2 text-sm"
@@ -1559,31 +1599,28 @@
               {#if !editingWorkspace && coaTemplateOptions.length > 0}
                 <label class="mt-4 block">
                   <span class="mb-1 block text-sm font-semibold">Template Bagan Akun</span>
-                  <select
-                    class="w-full rounded-md border border-border-default px-3 py-2 text-sm"
+                  <Select
                     bind:value={coaTemplateKey}
-                    data-testid="workspace-coa-template"
-                  >
-                    <option value="">Tanpa template (akun dasar saja)</option>
-                    {#each coaTemplateOptions as option (option.key)}
-                      <option value={option.key}>
-                        {option.label}{option.key.startsWith('org:') ? ' (organisasi)' : ''}
-                      </option>
-                    {/each}
-                  </select>
+                    options={[
+                      { value: '', label: 'Tanpa template (akun dasar saja)' },
+                      ...coaTemplateOptions.map((option) => ({
+                        value: option.key,
+                        label: `${option.label}${option.key.startsWith('org:') ? ' (organisasi)' : ''}`,
+                      })),
+                    ]}
+                    ariaLabel="Template Bagan Akun"
+                    testId="workspace-coa-template"
+                  />
                 </label>
               {/if}
               <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label class="block">
                   <span class="mb-1 block text-sm font-semibold">Theme color</span>
-                  <select
-                    class="w-full rounded-md border border-border-default px-3 py-2 text-sm"
+                  <Select
                     bind:value={workspaceTheme}
-                  >
-                    {#each workspaceThemes() as theme (theme.value)}
-                      <option value={theme.value}>{theme.label}</option>
-                    {/each}
-                  </select>
+                    options={workspaceThemes()}
+                    ariaLabel="Theme color"
+                  />
                 </label>
                 <label class="block">
                   <span class="mb-1 block text-sm font-semibold">Custom color</span>
@@ -1668,7 +1705,7 @@
                 ></textarea>
               </label>
               <label class="mt-4 flex items-center gap-2 text-sm">
-                <input type="checkbox" bind:checked={workspaceActive} />
+                <Checkbox bind:checked={workspaceActive} />
                 Workspace aktif
               </label>
               {#if workspaceError}<p class="mt-3 text-xs text-danger">{workspaceError}</p>{/if}
@@ -1687,17 +1724,18 @@
                 </button>
               </div>
             </form>
-          </div>
+          </Dialog>
         {/if}
 
         {#if deletingWorkspace}
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-            role="presentation"
-            onclick={(event) => event.currentTarget === event.target && closeWorkspaceDelete()}
+          <Dialog
+            open
+            title="Arsipkan workspace?"
+            dismissible={!workspaceDeleting}
+            onClose={closeWorkspaceDelete}
           >
             <form
-              class="w-full max-w-md rounded-lg bg-card-bg p-6 shadow-xl"
+              class="contents"
               onsubmit={(event) => {
                 event.preventDefault();
                 void deleteWorkspace();
@@ -1722,8 +1760,7 @@
                   </svg>
                 </span>
                 <div>
-                  <h3 class="text-lg font-bold">Arsipkan workspace?</h3>
-                  <p class="mt-1 text-sm leading-6 text-text-muted">
+                  <p class="text-sm leading-6 text-text-muted">
                     Workspace dan seluruh datanya akan dipindahkan ke Archive. Data baru dihapus
                     permanen oleh background queue setelah satu tahun jika tidak di-restore.
                   </p>
@@ -1762,17 +1799,18 @@
                 </button>
               </div>
             </form>
-          </div>
+          </Dialog>
         {/if}
 
         {#if purgingWorkspace}
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-            role="presentation"
-            onclick={(event) => event.currentTarget === event.target && closeWorkspacePurge()}
+          <Dialog
+            open
+            title="Hapus workspace permanen?"
+            dismissible={!workspacePurging}
+            onClose={closeWorkspacePurge}
           >
             <form
-              class="w-full max-w-md rounded-lg bg-card-bg p-6 shadow-xl"
+              class="contents"
               onsubmit={(event) => {
                 event.preventDefault();
                 void purgeWorkspace();
@@ -1797,8 +1835,7 @@
                   </svg>
                 </span>
                 <div>
-                  <h3 class="text-lg font-bold">Hapus workspace permanen?</h3>
-                  <p class="mt-1 text-sm leading-6 text-text-muted">
+                  <p class="text-sm leading-6 text-text-muted">
                     Seluruh data workspace akan dihapus oleh background queue dan tidak dapat
                     di-restore kembali.
                   </p>
@@ -1837,7 +1874,7 @@
                 </button>
               </div>
             </form>
-          </div>
+          </Dialog>
         {/if}
       {:else if activeSection === 'number-formats'}
         <h2 class="text-lg font-bold">Format Kode Jurnal & Transaksi</h2>
@@ -1907,22 +1944,24 @@
             </div>
 
             <div class="mt-6 border-b border-border-default">
-              <div class="flex flex-wrap gap-1" role="tablist" aria-label="Tipe jurnal">
-                {#each journalTypeOptions as journalTypeOption (journalTypeOption.value)}
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeJournalFormatType === journalTypeOption.value}
-                    class="rounded-t-md px-3 py-2 text-sm font-semibold {activeJournalFormatType ===
-                    journalTypeOption.value
-                      ? 'border border-b-0 border-border-default bg-card-bg text-primary-active'
-                      : 'text-text-muted hover:bg-card-bg hover:text-primary-active'}"
-                    onclick={() => (activeJournalFormatType = journalTypeOption.value)}
-                  >
-                    {journalTypeOption.label}
-                  </button>
-                {/each}
-              </div>
+              <Tabs.Root
+                value={activeJournalFormatType}
+                onValueChange={(type) => (activeJournalFormatType = type)}
+              >
+                <Tabs.List class="flex flex-wrap gap-1" aria-label="Tipe jurnal">
+                  {#each journalTypeOptions as journalTypeOption (journalTypeOption.value)}
+                    <Tabs.Trigger
+                      value={journalTypeOption.value}
+                      class="rounded-t-md px-3 py-2 text-sm font-semibold {activeJournalFormatType ===
+                      journalTypeOption.value
+                        ? 'border border-b-0 border-border-default bg-card-bg text-primary-active'
+                        : 'text-text-muted hover:bg-card-bg hover:text-primary-active'}"
+                    >
+                      {journalTypeOption.label}
+                    </Tabs.Trigger>
+                  {/each}
+                </Tabs.List>
+              </Tabs.Root>
             </div>
 
             <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -2157,7 +2196,7 @@
               ></textarea>
             </label>
             <label class="flex items-center gap-2 text-sm">
-              <input type="checkbox" bind:checked={workspaceActive} />
+              <Checkbox bind:checked={workspaceActive} />
               Workspace aktif
             </label>
             {#if workspaceError}<p class="text-xs text-danger" role="alert">
@@ -2175,32 +2214,23 @@
           </form>
         {/if}
         {#if logoPreviewOpen && (logoPreviewUrl || editingWorkspace?.logo_url)}
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6"
-            role="presentation"
-            onclick={(event) => event.currentTarget === event.target && (logoPreviewOpen = false)}
-          >
-            <div
-              class="relative max-h-[85vh] max-w-[85vw] rounded-xl bg-card-bg p-5 shadow-2xl"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Preview logo"
-            >
+          <Dialog open title="Preview logo" size="xl" onClose={() => (logoPreviewOpen = false)}>
+            {#snippet actions()}
               <button
                 type="button"
-                class="absolute right-2 top-2 rounded-full bg-card-bg px-2 py-1 text-lg text-text-muted shadow hover:text-text-default"
+                class="rounded-full bg-card-bg px-2 py-1 text-lg text-text-muted shadow hover:text-text-default"
                 onclick={() => (logoPreviewOpen = false)}
                 aria-label="Tutup preview logo"
               >
                 ×
               </button>
-              <img
-                src={logoPreviewUrl ?? editingWorkspace?.logo_url ?? ''}
-                alt="Preview logo entitas"
-                class="max-h-[75vh] max-w-[80vw] object-contain"
-              />
-            </div>
-          </div>
+            {/snippet}
+            <img
+              src={logoPreviewUrl ?? editingWorkspace?.logo_url ?? ''}
+              alt="Preview logo entitas"
+              class="mx-auto max-h-[70vh] max-w-full object-contain"
+            />
+          </Dialog>
         {/if}
       {:else if activeSection === 'notification'}
         <h2 class="text-lg font-bold">Notification</h2>
@@ -2341,7 +2371,12 @@
           </div>
 
           <div class="mt-6">
-            <h3 class="text-sm font-semibold">Aktivitas scheduler terbaru</h3>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="text-sm font-semibold">Aktivitas scheduler terbaru</h3>
+              {#if schedulerHealth.recent_runs.length > 0}
+                <TableSearch table={schedulerRunsTable} />
+              {/if}
+            </div>
             {#if schedulerHealth.recent_runs.length === 0}
               <p class="mt-2 text-sm text-text-muted">
                 Belum ada eksekusi scheduler yang tercatat.
@@ -2351,14 +2386,27 @@
                 <table class="ak-table min-w-[680px] text-xs">
                   <thead>
                     <tr>
-                      <th>Waktu</th>
-                      <th>Command</th>
-                      <th>Status</th>
-                      <th>Pesan</th>
+                      <SortTh
+                        table={schedulerRunsTable}
+                        field={(run) => run.finished_at ?? run.started_at}
+                        name="time">Waktu</SortTh
+                      >
+                      <SortTh table={schedulerRunsTable} field="command">Command</SortTh>
+                      <SortTh
+                        table={schedulerRunsTable}
+                        field={(run) =>
+                          run.failed ? 'Gagal' : run.finished_at ? 'Berhasil' : 'Berjalan'}
+                        name="status">Status</SortTh
+                      >
+                      <SortTh
+                        table={schedulerRunsTable}
+                        field={(run) => run.exception ?? run.output}
+                        name="message">Pesan</SortTh
+                      >
                     </tr>
                   </thead>
                   <tbody>
-                    {#each schedulerHealth.recent_runs.slice(0, 10) as run (run.id)}
+                    {#each schedulerRunsTable.rows as run (run.id)}
                       <tr>
                         <td>{schedulerTime(run.finished_at ?? run.started_at)}</td>
                         <td class="font-mono">{run.command}</td>
@@ -2378,6 +2426,7 @@
                     {/each}
                   </tbody>
                 </table>
+                <TablePager table={schedulerRunsTable} label="Navigasi aktivitas scheduler" />
               </div>
             {/if}
           </div>
@@ -2445,143 +2494,128 @@
           </div>
         </div>
         {#if resetPreview}
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-            role="presentation"
-            onclick={(event) =>
-              event.currentTarget === event.target && !resetBusy && (resetPreview = null)}
+          <Dialog
+            open
+            title="Konfirmasi Pemulihan Data Demo"
+            description={`Data demo bawaan PT. Fake Data akan dibangun ulang ke ${resetPreview.dataset_label} versi ${resetPreview.target_version}. Perubahan pada data demo akan diganti. Data tambahan yang dibuat manual tetap disimpan. Pemulihan dicatat di audit trail.`}
+            size="lg"
+            dismissible={!resetBusy}
+            testId="demo-reset-dialog"
+            onClose={() => (resetPreview = null)}
           >
-            <div
-              class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-card-bg p-6 shadow-2xl"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="reset-demo-title"
-              data-testid="demo-reset-dialog"
-            >
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                  <h3 id="reset-demo-title" class="mt-1 text-xl font-bold">
-                    Konfirmasi Pemulihan Data Demo
-                  </h3>
-                  <p class="mt-2 text-sm leading-6 text-text-muted">
-                    Data demo bawaan PT. Fake Data akan dibangun ulang ke {resetPreview.dataset_label}
-                    versi {resetPreview.target_version}. Perubahan pada data demo akan diganti. Data
-                    tambahan yang dibuat manual tetap disimpan. Pemulihan dicatat di audit trail.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  class="rounded-md px-2 py-1 text-xl text-text-muted hover:bg-page-bg"
-                  onclick={() => (resetPreview = null)}
-                  disabled={resetBusy}
-                  aria-label="Tutup ringkasan pemulihan">×</button
-                >
+            {#snippet actions()}
+              <button
+                type="button"
+                class="rounded-md px-2 py-1 text-xl text-text-muted hover:bg-page-bg"
+                onclick={() => (resetPreview = null)}
+                disabled={resetBusy}
+                aria-label="Tutup ringkasan pemulihan">×</button
+              >
+            {/snippet}
+
+            <div class="mt-5 grid gap-3 sm:grid-cols-3">
+              <div class="rounded-md bg-page-bg p-3">
+                <p class="text-xs text-text-muted">Versi saat ini</p>
+                <p class="mt-1 font-bold">v{resetPreview.current_version}</p>
               </div>
-
-              <div class="mt-5 grid gap-3 sm:grid-cols-3">
-                <div class="rounded-md bg-page-bg p-3">
-                  <p class="text-xs text-text-muted">Versi saat ini</p>
-                  <p class="mt-1 font-bold">v{resetPreview.current_version}</p>
-                </div>
-                <div class="rounded-md bg-page-bg p-3">
-                  <p class="text-xs text-text-muted">Versi tujuan</p>
-                  <p class="mt-1 font-bold">v{resetPreview.target_version}</p>
-                </div>
-                <div class="rounded-md bg-page-bg p-3">
-                  <p class="text-xs text-text-muted">Data demo yang ditinjau</p>
-                  <p class="mt-1 font-bold">{resetPreview.managed_records.total}</p>
-                </div>
+              <div class="rounded-md bg-page-bg p-3">
+                <p class="text-xs text-text-muted">Versi tujuan</p>
+                <p class="mt-1 font-bold">v{resetPreview.target_version}</p>
               </div>
-
-              <div class="mt-5 grid gap-5 md:grid-cols-2">
-                <div>
-                  <h4 class="text-sm font-semibold">Data demo yang dibangun ulang</h4>
-                  <div class="mt-2 space-y-1.5">
-                    {#each Object.entries(resetPreview.managed_records.groups) as [key, count]}
-                      <div class="flex justify-between rounded-md bg-page-bg px-3 py-2 text-sm">
-                        <span>{fakeGroupLabel(key)}</span><strong>{count}</strong>
-                      </div>
-                    {/each}
-                  </div>
-                </div>
-                <div>
-                  <h4 class="text-sm font-semibold">Data tambahan yang tetap disimpan</h4>
-                  <div class="mt-2 space-y-1.5">
-                    {#each Object.entries(resetPreview.preserved_manual_records) as [key, count]}
-                      <div class="flex justify-between rounded-md bg-page-bg px-3 py-2 text-sm">
-                        <span>{fakeGroupLabel(key)}</span><strong>{count}</strong>
-                      </div>
-                    {/each}
-                  </div>
-                </div>
-              </div>
-
-              {#if resetPreview.managed_records.stale_markers > 0}
-                <p
-                  class="mt-4 rounded-md border border-border-default bg-page-bg p-3 text-sm text-text-default"
-                >
-                  {resetPreview.managed_records.stale_markers} catatan data demo sudah terhapus. Data
-                  contoh yang hilang akan dibuat kembali dari data bawaan.
-                </p>
-              {/if}
-              {#if resetPreview.managed_records.trashed_journals}
-                <p class="mt-3 text-sm text-text-muted">
-                  Termasuk {resetPreview.managed_records.trashed_journals} jurnal demo di Trashed. Jurnal
-                  tersebut akan diganti dengan jurnal contoh bawaan.
-                </p>
-              {/if}
-              {#if fakeDataFailed && fakeDataMessage}
-                <div
-                  class="mt-4 rounded-md border border-danger/30 bg-danger-light p-3 text-sm text-danger"
-                  role="alert"
-                  data-testid="demo-restore-error"
-                >
-                  <p>{fakeDataMessage}</p>
-                  {#if resetPreviewExpired}<button
-                      type="button"
-                      class="mt-2 font-semibold underline"
-                      disabled={resetPreviewLoading}
-                      onclick={previewDatasetReset}>Perbarui Ringkasan</button
-                    >{/if}
-                </div>
-              {/if}
-
-              <label class="mt-5 block">
-                <span class="text-sm font-semibold">
-                  Ketik <code class="rounded bg-page-bg px-1.5 py-0.5"
-                    >{resetPreview.confirmation_phrase}</code
-                  >
-                  untuk mengonfirmasi
-                </span>
-                <input
-                  class="mt-2 w-full rounded-md border border-border-default px-3 py-2 text-sm"
-                  bind:value={resetConfirmation}
-                  autocomplete="off"
-                  data-testid="demo-reset-confirmation"
-                />
-              </label>
-
-              <div class="mt-6 flex justify-end gap-2">
-                <button
-                  type="button"
-                  class="rounded-md border border-border-default px-4 py-2 text-sm font-semibold"
-                  onclick={() => (resetPreview = null)}
-                  disabled={resetBusy}>Batal</button
-                >
-                <button
-                  type="button"
-                  class="rounded-md bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                  onclick={resetNativeDataset}
-                  disabled={resetBusy ||
-                    resetPreviewExpired ||
-                    resetConfirmation !== resetPreview.confirmation_phrase}
-                  data-testid="execute-demo-reset"
-                >
-                  {resetBusy ? 'Memulihkan data demo…' : 'Pulihkan Sekarang'}
-                </button>
+              <div class="rounded-md bg-page-bg p-3">
+                <p class="text-xs text-text-muted">Data demo yang ditinjau</p>
+                <p class="mt-1 font-bold">{resetPreview.managed_records.total}</p>
               </div>
             </div>
-          </div>
+
+            <div class="mt-5 grid gap-5 md:grid-cols-2">
+              <div>
+                <h4 class="text-sm font-semibold">Data demo yang dibangun ulang</h4>
+                <div class="mt-2 space-y-1.5">
+                  {#each Object.entries(resetPreview.managed_records.groups) as [key, count]}
+                    <div class="flex justify-between rounded-md bg-page-bg px-3 py-2 text-sm">
+                      <span>{fakeGroupLabel(key)}</span><strong>{count}</strong>
+                    </div>
+                  {/each}
+                </div>
+              </div>
+              <div>
+                <h4 class="text-sm font-semibold">Data tambahan yang tetap disimpan</h4>
+                <div class="mt-2 space-y-1.5">
+                  {#each Object.entries(resetPreview.preserved_manual_records) as [key, count]}
+                    <div class="flex justify-between rounded-md bg-page-bg px-3 py-2 text-sm">
+                      <span>{fakeGroupLabel(key)}</span><strong>{count}</strong>
+                    </div>
+                  {/each}
+                </div>
+              </div>
+            </div>
+
+            {#if resetPreview.managed_records.stale_markers > 0}
+              <p
+                class="mt-4 rounded-md border border-border-default bg-page-bg p-3 text-sm text-text-default"
+              >
+                {resetPreview.managed_records.stale_markers} catatan data demo sudah terhapus. Data contoh
+                yang hilang akan dibuat kembali dari data bawaan.
+              </p>
+            {/if}
+            {#if resetPreview.managed_records.trashed_journals}
+              <p class="mt-3 text-sm text-text-muted">
+                Termasuk {resetPreview.managed_records.trashed_journals} jurnal demo di Trashed. Jurnal
+                tersebut akan diganti dengan jurnal contoh bawaan.
+              </p>
+            {/if}
+            {#if fakeDataFailed && fakeDataMessage}
+              <div
+                class="mt-4 rounded-md border border-danger/30 bg-danger-light p-3 text-sm text-danger"
+                role="alert"
+                data-testid="demo-restore-error"
+              >
+                <p>{fakeDataMessage}</p>
+                {#if resetPreviewExpired}<button
+                    type="button"
+                    class="mt-2 font-semibold underline"
+                    disabled={resetPreviewLoading}
+                    onclick={previewDatasetReset}>Perbarui Ringkasan</button
+                  >{/if}
+              </div>
+            {/if}
+
+            <label class="mt-5 block">
+              <span class="text-sm font-semibold">
+                Ketik <code class="rounded bg-page-bg px-1.5 py-0.5"
+                  >{resetPreview.confirmation_phrase}</code
+                >
+                untuk mengonfirmasi
+              </span>
+              <input
+                class="mt-2 w-full rounded-md border border-border-default px-3 py-2 text-sm"
+                bind:value={resetConfirmation}
+                autocomplete="off"
+                data-testid="demo-reset-confirmation"
+              />
+            </label>
+
+            {#snippet footer()}
+              <button
+                type="button"
+                class="rounded-md border border-border-default px-4 py-2 text-sm font-semibold"
+                onclick={() => (resetPreview = null)}
+                disabled={resetBusy}>Batal</button
+              >
+              <button
+                type="button"
+                class="rounded-md bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                onclick={resetNativeDataset}
+                disabled={resetBusy ||
+                  resetPreviewExpired ||
+                  resetConfirmation !== resetPreview?.confirmation_phrase}
+                data-testid="execute-demo-reset"
+              >
+                {resetBusy ? 'Memulihkan data demo…' : 'Pulihkan Sekarang'}
+              </button>
+            {/snippet}
+          </Dialog>
         {/if}
         {#if fakeDataMessage && !resetPreview}<p
             class="mt-4 text-sm {fakeDataFailed ? 'text-danger' : 'text-paid'}"
@@ -2617,39 +2651,34 @@
           <p class="mt-5 text-sm text-text-muted">Memuat user dan role…</p>
         {:else}
           <div class="mt-6">
-            <div
+            <SegmentedControl
+              value={userManagementTab}
+              options={[
+                { value: 'assigned', label: 'Assigned User', id: 'assigned-users-tab' },
+                { value: 'available', label: 'Available User', id: 'available-users-tab' },
+              ]}
+              onValueChange={(tab) => {
+                userManagementTab = tab;
+                if (tab === 'assigned') closeUserAssignmentForm();
+              }}
+              ariaLabel="Manajemen user workspace"
               class="flex items-end gap-1 overflow-x-auto border-b border-border-default"
-              role="group"
-              aria-label="Manajemen user workspace"
+              itemClass={(_, active) =>
+                `inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${active ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:border-border-default hover:text-text-default'}`}
             >
-              <button
-                id="assigned-users-tab"
-                type="button"
-                aria-pressed={userManagementTab === 'assigned'}
-                class={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${userManagementTab === 'assigned' ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:border-border-default hover:text-text-default'}`}
-                onclick={() => {
-                  userManagementTab = 'assigned';
-                  closeUserAssignmentForm();
-                }}
-              >
-                Assigned User
-                <span class="ak-pill bg-primary-light text-primary">
-                  {roleManagement?.users.length ?? 0}
-                </span>
-              </button>
-              <button
-                id="available-users-tab"
-                type="button"
-                aria-pressed={userManagementTab === 'available'}
-                class={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${userManagementTab === 'available' ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:border-border-default hover:text-text-default'}`}
-                onclick={() => (userManagementTab = 'available')}
-              >
-                Available User
-                <span class="ak-pill bg-page-bg text-text-muted">
-                  {roleManagement?.unassigned_users.length ?? 0}
-                </span>
-              </button>
-            </div>
+              {#snippet item(option)}
+                {option.label}
+                {#if option.value === 'assigned'}
+                  <span class="ak-pill bg-primary-light text-primary">
+                    {roleManagement?.users.length ?? 0}
+                  </span>
+                {:else}
+                  <span class="ak-pill bg-page-bg text-text-muted">
+                    {roleManagement?.unassigned_users.length ?? 0}
+                  </span>
+                {/if}
+              {/snippet}
+            </SegmentedControl>
 
             {#if userManagementTab === 'assigned'}
               <section id="assigned-users-panel" class="mt-4" aria-labelledby="assigned-users-tab">
@@ -2660,20 +2689,29 @@
                       Atur role Akunta dan akses impersonation untuk workspace aktif.
                     </p>
                   </div>
+                  <TableSearch table={assignedUsersTable} />
                 </div>
                 <div class="mt-3 overflow-x-auto rounded-lg border border-border-default">
                   <table class="ak-table min-w-[760px]">
                     <thead>
                       <tr>
-                        <th>User</th>
-                        <th>Level Ecopa</th>
-                        <th>Role Akunta</th>
-                        <th>Status</th>
+                        <SortTh table={assignedUsersTable} field="name">User</SortTh>
+                        <SortTh
+                          table={assignedUsersTable}
+                          field={(user) => user.ecopa_role ?? 'user'}
+                          name="ecopa_role">Level Ecopa</SortTh
+                        >
+                        <SortTh table={assignedUsersTable} field="role_name">Role Akunta</SortTh>
+                        <SortTh
+                          table={assignedUsersTable}
+                          field={(user) => Boolean(user.disabled_at)}
+                          name="disabled">Status</SortTh
+                        >
                         <th>Aksi</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {#each roleManagement?.users ?? [] as managedUser (managedUser.assignment_id)}
+                      {#each assignedUsersTable.rows as managedUser (managedUser.assignment_id)}
                         <tr>
                           <td>
                             <p class="font-semibold text-text-default">{managedUser.name}</p>
@@ -2685,31 +2723,38 @@
                             </span>
                           </td>
                           <td>
-                            <select
-                              class="min-w-48 rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm"
+                            <Select
                               value={managedUser.role_id ?? ''}
+                              options={[
+                                { value: '', label: 'Belum diberi role' },
+                                ...(managedUser.role_id &&
+                                !roleManagement?.roles.some(
+                                  (role) => role.id === managedUser.role_id,
+                                )
+                                  ? [
+                                      {
+                                        value: managedUser.role_id,
+                                        label:
+                                          managedUser.role_name ??
+                                          managedUser.role_code ??
+                                          'Role tidak tersedia',
+                                        disabled: true,
+                                      },
+                                    ]
+                                  : []),
+                                ...(roleManagement?.roles ?? []).map((role) => ({
+                                  value: role.id,
+                                  label: role.name,
+                                })),
+                              ]}
                               disabled={!managedUser.can_update_role ||
                                 roleManagementSaving === managedUser.assignment_id ||
                                 !!managedUser.disabled_at}
-                              onchange={(event) =>
-                                updateManagedRole(
-                                  managedUser.assignment_id,
-                                  (event.currentTarget as HTMLSelectElement).value,
-                                )}
-                              aria-label={`Role Akunta untuk ${managedUser.name}`}
-                            >
-                              <option value="">Belum diberi role</option>
-                              {#if managedUser.role_id && !roleManagement?.roles.some((role) => role.id === managedUser.role_id)}
-                                <option value={managedUser.role_id} disabled>
-                                  {managedUser.role_name ??
-                                    managedUser.role_code ??
-                                    'Role tidak tersedia'}
-                                </option>
-                              {/if}
-                              {#each roleManagement?.roles ?? [] as role (role.id)}
-                                <option value={role.id}>{role.name}</option>
-                              {/each}
-                            </select>
+                              class="w-full min-w-48"
+                              ariaLabel={`Role Akunta untuk ${managedUser.name}`}
+                              onValueChange={(roleId) =>
+                                updateManagedRole(managedUser.assignment_id, String(roleId))}
+                            />
                             {#if !managedUser.can_update_role}
                               <p class="mt-1 text-xs text-text-muted">
                                 {managedUser.role_code === 'super_admin'
@@ -2755,6 +2800,7 @@
                       {/each}
                     </tbody>
                   </table>
+                  <TablePager table={assignedUsersTable} label="Navigasi user di workspace" />
                 </div>
               </section>
             {:else}
@@ -2773,20 +2819,25 @@
                   <span class="text-xs text-text-muted"
                     >Pilih Assign untuk menetapkan role Akunta.</span
                   >
+                  <TableSearch table={availableUsersTable} />
                 </div>
 
                 <div class="mt-3 overflow-x-auto rounded-lg border border-border-default">
                   <table class="ak-table min-w-[640px]">
                     <thead>
                       <tr>
-                        <th>User</th>
-                        <th>Level Ecopa</th>
-                        <th>ID Ecopa</th>
+                        <SortTh table={availableUsersTable} field="name">User</SortTh>
+                        <SortTh
+                          table={availableUsersTable}
+                          field={() => 'Ecopa user'}
+                          name="ecopa_role">Level Ecopa</SortTh
+                        >
+                        <SortTh table={availableUsersTable} field="ecopa_user_id">ID Ecopa</SortTh>
                         <th class="text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {#each roleManagement?.unassigned_users ?? [] as availableUser (availableUser.user_id)}
+                      {#each availableUsersTable.rows as availableUser (availableUser.user_id)}
                         <tr>
                           <td>
                             <p class="font-semibold text-text-default">{availableUser.name}</p>
@@ -2818,48 +2869,39 @@
                       {/each}
                     </tbody>
                   </table>
+                  <TablePager table={availableUsersTable} label="Navigasi user tersedia" />
                 </div>
               </section>
             {/if}
           </div>
 
           {#if userAssignmentFormOpen && selectedAvailableUser}
-            <div
-              class="fixed inset-0 z-40 bg-slate-950/35 backdrop-blur-[1px]"
-              aria-hidden="true"
-            ></div>
-            <div
-              class="fixed inset-0 z-50 flex items-center justify-center p-4"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="assign-user-dialog-title"
-              tabindex="-1"
+            <Dialog
+              open
+              title="Assign user ke workspace"
+              closeOnEscape={false}
+              closeOnOutsideClick={false}
+              description="Tentukan role Akunta untuk user ini."
+              onClose={closeUserAssignmentForm}
             >
+              {#snippet actions()}
+                <button
+                  type="button"
+                  class="rounded-md p-2 text-text-muted transition hover:bg-page-bg hover:text-text-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  onclick={closeUserAssignmentForm}
+                  aria-label="Tutup popup assign user"
+                >
+                  ×
+                </button>
+              {/snippet}
               <form
-                class="w-full max-w-lg rounded-xl border border-border-default bg-card-bg p-5 shadow-xl"
+                class="contents"
                 onsubmit={(event) => {
                   event.preventDefault();
                   void assignManagedUser();
                 }}
               >
-                <div class="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 id="assign-user-dialog-title" class="text-base font-bold text-text-default">
-                      Assign user ke workspace
-                    </h3>
-                    <p class="mt-1 text-sm text-text-muted">Tentukan role Akunta untuk user ini.</p>
-                  </div>
-                  <button
-                    type="button"
-                    class="rounded-md p-2 text-text-muted transition hover:bg-page-bg hover:text-text-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    onclick={closeUserAssignmentForm}
-                    aria-label="Tutup popup assign user"
-                  >
-                    ×
-                  </button>
-                </div>
-
-                <div class="mt-5 rounded-lg border border-border-soft bg-page-bg px-4 py-3">
+                <div class="rounded-lg border border-border-soft bg-page-bg px-4 py-3">
                   <p class="font-semibold text-text-default">{selectedAvailableUser.name}</p>
                   <p class="mt-1 text-sm text-text-muted">{selectedAvailableUser.email}</p>
                 </div>
@@ -2868,16 +2910,15 @@
                   <span class="mb-1.5 block text-sm font-semibold text-text-default"
                     >Role Akunta</span
                   >
-                  <select
-                    class="w-full rounded-md border border-border-default bg-card-bg px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  <Select
                     bind:value={selectedAssignmentRoleId}
-                    required
-                  >
-                    <option value="" disabled>Pilih role</option>
-                    {#each roleManagement?.roles ?? [] as role (role.id)}
-                      <option value={role.id}>{role.name}</option>
-                    {/each}
-                  </select>
+                    options={(roleManagement?.roles ?? []).map((role) => ({
+                      value: role.id,
+                      label: role.name,
+                    }))}
+                    placeholder="Pilih role"
+                    ariaLabel="Role Akunta"
+                  />
                 </label>
 
                 <div class="mt-6 flex flex-wrap-reverse justify-end gap-3">
@@ -2900,7 +2941,7 @@
                   </button>
                 </div>
               </form>
-            </div>
+            </Dialog>
           {/if}
         {/if}
         {#if roleManagementMessage}
@@ -2975,14 +3016,17 @@
               </p>
             </div>
             {#if isAdmin}
-              <button
-                type="button"
-                class="rounded-md border border-border-default px-3 py-2 text-xs font-semibold hover:border-primary hover:text-primary"
-                onclick={loadEcopaWebhookLogs}
-                disabled={ecopaWebhookLogsLoading}
-              >
-                {ecopaWebhookLogsLoading ? 'Memuat…' : 'Muat ulang log'}
-              </button>
+              <div class="flex flex-wrap items-center gap-3">
+                <TableSearch table={webhookLogsTable} />
+                <button
+                  type="button"
+                  class="rounded-md border border-border-default px-3 py-2 text-xs font-semibold hover:border-primary hover:text-primary"
+                  onclick={loadEcopaWebhookLogs}
+                  disabled={ecopaWebhookLogsLoading}
+                >
+                  {ecopaWebhookLogsLoading ? 'Memuat…' : 'Muat ulang log'}
+                </button>
+              </div>
             {/if}
           </div>
 
@@ -3001,15 +3045,19 @@
               <table class="ak-table min-w-[880px]">
                 <thead>
                   <tr>
-                    <th>Waktu</th>
-                    <th>Event</th>
-                    <th>Referensi</th>
-                    <th>Hasil</th>
-                    <th>HTTP</th>
+                    <SortTh table={webhookLogsTable} field="received_at">Waktu</SortTh>
+                    <SortTh table={webhookLogsTable} field="event">Event</SortTh>
+                    <SortTh table={webhookLogsTable} field="subject_reference">Referensi</SortTh>
+                    <SortTh
+                      table={webhookLogsTable}
+                      field={(log) => ecopaWebhookOutcomeLabel(log.outcome)}
+                      name="outcome">Hasil</SortTh
+                    >
+                    <SortTh table={webhookLogsTable} field="http_status">HTTP</SortTh>
                   </tr>
                 </thead>
                 <tbody>
-                  {#each ecopaWebhookLogs as webhookLog (webhookLog.id)}
+                  {#each webhookLogsTable.rows as webhookLog (webhookLog.id)}
                     <tr>
                       <td>
                         <p class="whitespace-nowrap text-xs text-text-default">
@@ -3056,6 +3104,7 @@
                   {/each}
                 </tbody>
               </table>
+              <TablePager table={webhookLogsTable} label="Navigasi log webhook Ecopa" />
             </div>
           {/if}
         </div>

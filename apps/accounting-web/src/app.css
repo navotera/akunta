@@ -2,24 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('https://fonts.bunny.net/inter/files/inter-latin-wght-normal.woff2')
-    format('woff2-variations');
-}
-
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('https://fonts.bunny.net/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2')
-    format('woff2-variations');
-}
-
 :root {
   color-scheme: light;
   --m-primary: #1b84ff;
@@ -152,6 +134,8 @@ body {
 /* Tabular numbers helper for amount columns */
 .tabnum {
   font-variant-numeric: tabular-nums;
+  /* Keep "Rp" and the amount on one line in report cells. */
+  white-space: nowrap;
 }
 
 /* Akunta dim — values where |n| < 10 (incl. 0) appear muted grey + low opacity.
@@ -280,6 +264,9 @@ table .tabnum.ak-dim,
   font-weight: 600;
 }
 .ak-nav-item .ak-nav-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
   width: 1rem;
   text-align: center;
   font-size: 0.95rem;
@@ -617,6 +604,8 @@ table .tabnum.ak-dim,
   border-bottom: 1px solid var(--m-border);
   background: var(--m-bg-card);
   overflow-x: auto;
+  /* The active tab's -1px margin overlaps the border; without this it adds a 1px vertical scroll. */
+  overflow-y: hidden;
 }
 .ak-report-tab {
   padding: 0.625rem 0.875rem;
@@ -669,10 +658,10 @@ table .tabnum.ak-dim,
 }
 .ak-pl-kpi__value {
   margin: 0.25rem 0 0;
+  font-family: theme('fontFamily.mono');
   font-variant-numeric: tabular-nums;
   font-size: 1.4rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
 }
 .ak-pl-kpi__sub {
   margin: 0.25rem 0 0;
@@ -695,6 +684,21 @@ table .tabnum.ak-dim,
 
 .bg-sidebar-bg {
   background: var(--m-sidebar-gradient, var(--m-sidebar-bg));
+}
+.ak-sidebar-search {
+  border: 1px solid color-mix(in srgb, var(--m-sidebar-text) 18%, transparent);
+  background: color-mix(in srgb, var(--m-sidebar-text) 6%, transparent);
+  color: var(--m-sidebar-muted);
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+.ak-sidebar-search:hover {
+  border-color: color-mix(in srgb, var(--m-sidebar-text) 40%, transparent);
+  color: var(--m-sidebar-text);
+}
+.ak-sidebar-search kbd {
+  border: 1px solid color-mix(in srgb, var(--m-sidebar-text) 18%, transparent);
 }
 .ak-sidebar-brand,
 .ak-sidebar-brand:hover {
@@ -745,4 +749,9 @@ table .tabnum.ak-dim,
 .ak-settings-nav-item[aria-current='page']:hover {
   background: var(--m-primary-light) !important;
   color: var(--m-primary-active) !important;
+}
+
+/* Long selected options end in "…"; OverflowTooltip shows the full text on hover. */
+select {
+  text-overflow: ellipsis;
 }

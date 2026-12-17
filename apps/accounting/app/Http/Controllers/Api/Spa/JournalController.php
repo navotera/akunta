@@ -226,11 +226,33 @@ class JournalController extends Controller
         if ($canReadAttachments) {
             $query->withCount('attachments')->with('attachments');
         }
-        $page = $query
-            ->withSum('entries as total_debit', 'debit')
-            ->latest('date')
-            ->latest('created_at')
-            ->paginate($perPage);
+        $sortColumns = [
+            'number' => 'number',
+            'reference' => 'reference',
+            'journal_mode' => 'journal_mode',
+            'date' => 'date',
+            'memo' => 'memo',
+            'total' => 'total_debit',
+            'status' => 'status',
+        ];
+        $sort = $request->query('sort');
+        $direction = $request->query('direction');
+        $sortColumn = is_string($sort) && in_array($direction, ['asc', 'desc'], true)
+            ? ($sortColumns[$sort] ?? null)
+            : null;
+
+        $query->withAggregate('entries as total_debit', DB::raw('COALESCE(SUM(debit), 0)'));
+        if ($sortColumn !== null) {
+            $query->orderBy($sortColumn, $direction);
+        }
+        if ($sortColumn !== 'date') {
+            $query->latest('date');
+        }
+        $query->latest('created_at');
+        if ($sortColumn !== null) {
+            $query->orderByDesc('id');
+        }
+        $page = $query->paginate($perPage);
 
         return response()->json([
             'data' => collect($page->items())->map(fn (Journal $j) => $this->summary($j, $canReadAttachments))->all(),

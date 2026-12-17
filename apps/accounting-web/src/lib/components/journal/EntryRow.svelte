@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { Toggle } from 'bits-ui';
   import { formatRupiah, parseRupiah } from '@akunta/ui';
   import type { AccountOption } from '$lib/api/account.js';
   import AccountCombobox from '$lib/components/ui/AccountCombobox.svelte';
@@ -150,7 +151,7 @@
 
   <div class="relative">
     <span
-      class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-text-muted text-sm"
+      class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 font-mono text-text-muted text-sm"
       >Rp</span
     >
     <input
@@ -176,14 +177,12 @@
     />
   {/if}
 
-  <button
-    type="button"
+  <Toggle.Root
     class="flex h-7 w-7 items-center justify-center rounded transition-colors {hasMemo
       ? 'text-[#eab308] hover:bg-warning-light hover:text-[#ca8a04]'
       : 'text-text-muted hover:bg-primary-light hover:text-primary'}"
-    onclick={() => (showMemo = !showMemo)}
+    bind:pressed={showMemo}
     aria-label={showMemo ? 'Sembunyikan catatan' : 'Tampilkan catatan'}
-    aria-pressed={showMemo}
     title={showMemo ? 'Sembunyikan catatan' : 'Tampilkan catatan'}
     data-testid="toggle-entry-memo"
   >
@@ -199,7 +198,7 @@
       <path d="M3.5 2.5h6l3 3v8h-9v-11Z" stroke-linejoin="round" />
       <path d="M9.5 2.8v3h2.7M5.5 8h5M5.5 10.5h5" stroke-linecap="round" />
     </svg>
-  </button>
+  </Toggle.Root>
 
   <button
     type="button"

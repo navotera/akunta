@@ -278,6 +278,70 @@ it('lists journals scoped to the tenant', function () {
         ->assertJsonPath('meta.status_counts.submitted', 0);
 });
 
+it('sorts the scoped journal list before paginating and falls back for invalid sort input', function () {
+    $otherTenant = Tenant::create(['name' => 'Other Tenant', 'slug' => 'other-'.uniqid()]);
+    $otherEntity = Entity::create(['tenant_id' => $otherTenant->id, 'name' => 'Other Workspace']);
+    $otherPeriod = Period::create([
+        'entity_id' => $otherEntity->id,
+        'name' => 'May 2026',
+        'start_date' => '2026-05-01',
+        'end_date' => '2026-05-31',
+    ]);
+
+    Journal::create([
+        'entity_id' => $otherEntity->id,
+        'period_id' => $otherPeriod->id,
+        'type' => Journal::TYPE_GENERAL,
+        'number' => 'JU-OTHER-TENANT',
+        'date' => '2026-05-07',
+        'status' => Journal::STATUS_DRAFT,
+    ]);
+
+    foreach ([20, 9, 100, 3, 11, 200] as $index => $amount) {
+        $journal = Journal::create([
+            'entity_id' => $this->entity->id,
+            'period_id' => $this->period->id,
+            'type' => Journal::TYPE_GENERAL,
+            'number' => "JU-SORT-{$amount}",
+            'date' => '2026-05-0'.($index + 1),
+            'status' => Journal::STATUS_DRAFT,
+        ]);
+        JournalEntry::create([
+            'journal_id' => $journal->id,
+            'line_no' => 1,
+            'account_id' => $this->cash->id,
+            'debit' => $amount,
+            'credit' => 0,
+        ]);
+        JournalEntry::create([
+            'journal_id' => $journal->id,
+            'line_no' => 2,
+            'account_id' => $this->revenue->id,
+            'debit' => 0,
+            'credit' => $amount,
+        ]);
+    }
+
+    $this->actingAs($this->user)->withHeader('X-Tenant-Slug', $this->entity->id);
+    $url = '/api/v1/spa/journals?per_page=5';
+    $numbers = fn (string $query) => array_column(
+        $this->getJson($url.$query)->assertOk()->assertJsonPath('meta.total', 6)->json('data'),
+        'number',
+    );
+
+    expect($numbers('&sort=total&direction=asc'))
+        ->toBe(['JU-SORT-3', 'JU-SORT-9', 'JU-SORT-11', 'JU-SORT-20', 'JU-SORT-100'])
+        ->and($numbers('&sort=total&direction=asc&page=2'))->toBe(['JU-SORT-200'])
+        ->and($numbers('&sort=total&direction=desc'))
+        ->toBe(['JU-SORT-200', 'JU-SORT-100', 'JU-SORT-20', 'JU-SORT-11', 'JU-SORT-9']);
+
+    $default = ['JU-SORT-200', 'JU-SORT-11', 'JU-SORT-3', 'JU-SORT-100', 'JU-SORT-9'];
+    expect($numbers(''))->toBe($default)
+        ->and($numbers('&sort=unknown&direction=asc'))->toBe($default)
+        ->and($numbers('&sort=total&direction=unknown'))->toBe($default)
+        ->and($numbers('&sort[]=total&direction[]=asc'))->toBe($default);
+});
+
 it('filters journals by period, account, type, and date range', function () {
     $createJournal = function (string $number, string $date, string $type, Account $account): Journal {
         $journal = Journal::create([

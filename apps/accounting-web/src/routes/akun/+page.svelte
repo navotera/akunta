@@ -1,4 +1,16 @@
 <script lang="ts">
+  import { Check, Lock } from '@lucide/svelte';
+  import Dialog from '$lib/components/ui/Dialog.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
+  import Switch from '$lib/components/ui/Switch.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useDataTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount, tick } from 'svelte';
@@ -408,7 +420,20 @@
     filterPostable = '';
     filterFake = '';
   }
-  const listReturn = createListReturn(
+  const table = useDataTable(() => listFiltered);
+  const listReturn = createListReturn<{
+    collapsedAccounts: typeof collapsedAccounts;
+    viewMode: typeof viewMode;
+    treeSearch: string;
+    listSearch: string;
+    filterType: typeof filterType;
+    filterNormalBalance: typeof filterNormalBalance;
+    filterAvailability: typeof filterAvailability;
+    filterStatus: typeof filterStatus;
+    filterPostable: typeof filterPostable;
+    filterFake: typeof filterFake;
+    table?: TableState;
+  }>(
     'accounts',
     () => ({
       collapsedAccounts,
@@ -421,6 +446,7 @@
       filterStatus,
       filterPostable,
       filterFake,
+      table: tableState(table),
     }),
     (saved) => {
       ({
@@ -435,6 +461,7 @@
         filterPostable,
         filterFake,
       } = saved);
+      restoreTableState(table, saved.table);
     },
     () => !loading && !(editing || creating),
   );
@@ -445,7 +472,7 @@
     <div>
       <p class="text-xs font-medium text-text-muted">Master / Akun</p>
       <h1 class="text-2xl font-bold">Bagan Akun</h1>
-      <p class="text-sm text-text-muted">{items.length} akun</p>
+      <p class="mt-1 text-sm text-text-muted">{items.length} akun</p>
     </div>
     <div class="flex items-center gap-2">
       {#if can('settings.coa_template.manage')}
@@ -611,17 +638,17 @@
       <table class="ak-table">
         <thead>
           <tr>
-            <th>Kode</th>
-            <th>Nama</th>
-            <th>Tipe</th>
-            <th>Normal</th>
-            <th class="text-center">Postable</th>
-            <th class="text-center">Status</th>
-            <th class="text-center">Ketersediaan</th>
+            <SortTh {table} field="code">Kode</SortTh>
+            <SortTh {table} field="name">Nama</SortTh>
+            <SortTh {table} field="type">Tipe</SortTh>
+            <SortTh {table} field="normal_balance">Normal</SortTh>
+            <SortTh {table} field="is_postable" class="text-center">Postable</SortTh>
+            <SortTh {table} field="is_active" class="text-center">Status</SortTh>
+            <SortTh {table} field="availability" class="text-center">Ketersediaan</SortTh>
           </tr>
         </thead>
         <tbody>
-          {#each listFiltered as a (a.id)}
+          {#each table.rows as a (a.id)}
             {@const isParent = items.some((child) => child.parent_account_id === a.id)}
             <tr
               data-return-row={`accounts:${a.id}`}
@@ -644,9 +671,10 @@
                   {a.code}
                   {#if a.is_system}
                     <span
-                      class="text-xs text-info"
+                      class="inline-flex text-xs text-info"
                       title="Akun wajib sistem"
-                      aria-label="Akun wajib sistem">🔒</span
+                      aria-label="Akun wajib sistem"
+                      ><Lock class="h-3.5 w-3.5" aria-hidden="true" /></span
                     >
                   {/if}
                 </span>
@@ -676,7 +704,11 @@
                   {a.normal_balance}
                 </span>
               </td>
-              <td class="text-center">{a.is_postable ? '✓' : '—'}</td>
+              <td class="text-center"
+                >{#if a.is_postable}<Check class="mx-auto h-3.5 w-3.5" aria-hidden="true" /><span
+                    class="sr-only">Ya</span
+                  >{:else}—{/if}</td
+              >
               <td class="text-center whitespace-nowrap {a.is_active ? '' : 'text-text-muted'}"
                 >{a.is_active ? 'Aktif' : 'Tidak aktif'}</td
               >
@@ -704,6 +736,7 @@
           {/each}
         </tbody>
       </table>
+      <TablePager {table} label="Navigasi halaman akun" />
     </div>
   {:else if viewMode === 'tree'}
     <div class="rounded-lg border border-border-default bg-card-bg shadow-xs">
@@ -781,108 +814,105 @@
 </div>
 
 {#if filterOpen}
-  <div
-    class="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4"
-    onclick={() => (filterOpen = false)}
-    onkeydown={(event) => event.key === 'Escape' && (filterOpen = false)}
-    role="presentation"
+  <Dialog
+    open
+    title="Filter Akun"
+    description="Persempit daftar akun berdasarkan atributnya."
+    onClose={() => (filterOpen = false)}
   >
-    <div
-      class="w-full max-w-lg rounded-lg bg-card-bg p-5 shadow-lg"
-      onclick={(event) => event.stopPropagation()}
-      onkeydown={(event) => event.stopPropagation()}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="account-filter-title"
-      tabindex="-1"
-    >
-      <div class="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2 id="account-filter-title" class="text-lg font-bold">Filter Akun</h2>
-          <p class="mt-1 text-xs text-text-muted">Persempit daftar akun berdasarkan atributnya.</p>
-        </div>
-        <button
-          type="button"
-          class="rounded-md p-1 text-xl leading-none text-text-muted hover:bg-page-bg hover:text-text-default"
-          onclick={() => (filterOpen = false)}
-          aria-label="Tutup filter akun"
-        >
-          ×
-        </button>
-      </div>
+    {#snippet actions()}
+      <button
+        type="button"
+        class="rounded-md p-1 text-xl leading-none text-text-muted hover:bg-page-bg hover:text-text-default"
+        onclick={() => (filterOpen = false)}
+        aria-label="Tutup filter akun"
+      >
+        ×
+      </button>
+    {/snippet}
+    <div class="grid gap-3 text-sm sm:grid-cols-2">
+      <label>
+        <span class="mb-1 block font-medium">Tipe akun</span>
+        <Select
+          bind:value={filterType}
+          options={[
+            { value: '', label: 'Semua tipe' },
+            ...Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label })),
+          ]}
+          size="sm"
+          ariaLabel="Tipe akun"
+        />
+      </label>
+      <label>
+        <span class="mb-1 block font-medium">Saldo normal</span>
+        <Select
+          bind:value={filterNormalBalance}
+          options={[
+            { value: '', label: 'Semua saldo' },
+            { value: 'debit', label: 'Debit' },
+            { value: 'credit', label: 'Credit' },
+          ]}
+          size="sm"
+          ariaLabel="Saldo normal"
+        />
+      </label>
+      <label>
+        <span class="mb-1 block font-medium">Ketersediaan</span>
+        <Select
+          bind:value={filterAvailability}
+          options={[
+            { value: '', label: 'Semua ketersediaan' },
+            { value: 'intern', label: 'Intern' },
+            { value: 'fiskal', label: 'Fiskal' },
+            { value: 'both', label: 'Intern & Fiskal' },
+          ]}
+          size="sm"
+          ariaLabel="Ketersediaan"
+        />
+      </label>
+      <label>
+        <span class="mb-1 block font-medium">Status</span>
+        <Select
+          bind:value={filterStatus}
+          options={[
+            { value: '', label: 'Semua status' },
+            { value: 'active', label: 'Aktif' },
+            { value: 'inactive', label: 'Tidak aktif' },
+          ]}
+          size="sm"
+          ariaLabel="Status"
+        />
+      </label>
+      <label>
+        <span class="mb-1 block font-medium">Penggunaan</span>
+        <Select
+          bind:value={filterPostable}
+          options={[
+            { value: '', label: 'Semua akun' },
+            { value: 'postable', label: 'Postable' },
+            { value: 'non_postable', label: 'Parent / non-postable' },
+          ]}
+          size="sm"
+          ariaLabel="Penggunaan"
+        />
+      </label>
+      <label>
+        <span class="mb-1 block font-medium">Sumber akun</span>
+        <Select
+          bind:value={filterFake}
+          options={[
+            { value: '', label: 'Semua sumber' },
+            { value: 'manual', label: 'Manual' },
+            { value: 'fake', label: 'Import fake data' },
+          ]}
+          size="sm"
+          ariaLabel="Sumber akun"
+        />
+      </label>
+    </div>
 
-      <div class="grid gap-3 text-sm sm:grid-cols-2">
-        <label>
-          <span class="mb-1 block font-medium">Tipe akun</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
-            bind:value={filterType}
-          >
-            <option value="">Semua tipe</option>
-            {#each Object.entries(TYPE_LABEL) as [value, label]}
-              <option {value}>{label}</option>
-            {/each}
-          </select>
-        </label>
-        <label>
-          <span class="mb-1 block font-medium">Saldo normal</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
-            bind:value={filterNormalBalance}
-          >
-            <option value="">Semua saldo</option>
-            <option value="debit">Debit</option>
-            <option value="credit">Credit</option>
-          </select>
-        </label>
-        <label>
-          <span class="mb-1 block font-medium">Ketersediaan</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
-            bind:value={filterAvailability}
-          >
-            <option value="">Semua ketersediaan</option>
-            <option value="intern">Intern</option>
-            <option value="fiskal">Fiskal</option>
-            <option value="both">Intern &amp; Fiskal</option>
-          </select>
-        </label>
-        <label>
-          <span class="mb-1 block font-medium">Status</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
-            bind:value={filterStatus}
-          >
-            <option value="">Semua status</option>
-            <option value="active">Aktif</option>
-            <option value="inactive">Tidak aktif</option>
-          </select>
-        </label>
-        <label>
-          <span class="mb-1 block font-medium">Penggunaan</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
-            bind:value={filterPostable}
-          >
-            <option value="">Semua akun</option>
-            <option value="postable">Postable</option>
-            <option value="non_postable">Parent / non-postable</option>
-          </select>
-        </label>
-        <label>
-          <span class="mb-1 block font-medium">Sumber akun</span>
-          <select
-            class="w-full rounded-md border border-border-default bg-card-bg px-2 py-1.5"
-            bind:value={filterFake}
-          >
-            <option value="">Semua sumber</option>
-            <option value="manual">Manual</option>
-            <option value="fake">Import fake data</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="mt-5 flex items-center justify-between gap-3 border-t border-border-default pt-4">
+    {#snippet footer()}
+      <div class="flex w-full items-center justify-between gap-3">
         <button
           type="button"
           class="text-sm font-medium text-text-muted hover:text-text-default"
@@ -898,365 +928,339 @@
           Terapkan
         </button>
       </div>
-    </div>
-  </div>
+    {/snippet}
+  </Dialog>
 {/if}
 
 {#if creating || editing}
-  <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4"
-    onclick={closeForm}
-    onkeydown={(event) => event.key === 'Escape' && closeForm()}
-    role="presentation"
+  <Dialog
+    open
+    title={editing ? `${canSaveAccount ? 'Edit' : 'Detail'} Akun ${editing.code}` : 'Akun Baru'}
+    size="xl"
+    onClose={closeForm}
   >
-    <div
-      class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-card-bg p-6 shadow-lg"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="account-form-title"
-      tabindex="-1"
-    >
-      <div class="mb-4 flex items-start justify-between gap-4">
-        <h2 id="account-form-title" class="text-lg font-bold">
-          {editing ? `${canSaveAccount ? 'Edit' : 'Detail'} Akun ${editing.code}` : 'Akun Baru'}
-        </h2>
-        <button
-          type="button"
-          class="rounded-md p-1 text-xl leading-none text-text-muted hover:bg-page-bg hover:text-text-default"
-          onclick={closeForm}
-          aria-label="Tutup editor akun"
-          title="Tutup"
-        >
-          ×
-        </button>
+    {#snippet actions()}
+      <button
+        type="button"
+        class="rounded-md p-1 text-xl leading-none text-text-muted hover:bg-page-bg hover:text-text-default"
+        onclick={closeForm}
+        aria-label="Tutup editor akun"
+        title="Tutup"
+      >
+        ×
+      </button>
+    {/snippet}
+    {#if !canSaveAccount}
+      <PermissionNotice
+        class="mb-4"
+        testId="account-read-only-notice"
+        message={readOnlyNotice('mengubah akun')}
+      />
+    {:else if partialAccountEdit}
+      <PermissionNotice
+        class="mb-4"
+        testId="account-partial-edit-notice"
+        message="Sebagian isian terkunci karena izin Anda terbatas. Hubungi admin workspace bila perlu mengubah isian lainnya."
+      />
+    {/if}
+    {#if editingIsSystem}
+      <div class="mb-4 rounded-md border border-info/30 bg-info-light px-3 py-2 text-sm text-info">
+        Akun wajib sistem. Struktur akun dikunci agar perhitungan dan jurnal koreksi fiskal selalu
+        tersedia; deskripsi dan dasar hukum tetap dapat diperbarui.
       </div>
-      {#if !canSaveAccount}
-        <PermissionNotice
-          class="mb-4"
-          testId="account-read-only-notice"
-          message={readOnlyNotice('mengubah akun')}
-        />
-      {:else if partialAccountEdit}
-        <PermissionNotice
-          class="mb-4"
-          testId="account-partial-edit-notice"
-          message="Sebagian isian terkunci karena izin Anda terbatas. Hubungi admin workspace bila perlu mengubah isian lainnya."
-        />
-      {/if}
-      {#if editingIsSystem}
-        <div
-          class="mb-4 rounded-md border border-info/30 bg-info-light px-3 py-2 text-sm text-info"
-        >
-          Akun wajib sistem. Struktur akun dikunci agar perhitungan dan jurnal koreksi fiskal selalu
-          tersedia; deskripsi dan dasar hukum tetap dapat diperbarui.
-        </div>
-      {/if}
-      {#if editing && !editingIsSystem && !deletionError}
-        <div class="mb-4 rounded-md border border-border-default bg-page-bg p-3 text-sm">
-          <p>
-            Akun yang dipakai jurnal pada periode aktif harus diganti terlebih dahulu. Referensi
-            pada periode nonaktif atau ditutup dapat dipertahankan melalui soft delete akun.
-          </p>
-          {#if can('journal.read')}
+    {/if}
+    {#if editing && !editingIsSystem && !deletionError}
+      <div class="mb-4 rounded-md border border-border-default bg-page-bg p-3 text-sm">
+        <p>
+          Akun yang dipakai jurnal pada periode aktif harus diganti terlebih dahulu. Referensi pada
+          periode nonaktif atau ditutup dapat dipertahankan melalui soft delete akun.
+        </p>
+        {#if can('journal.read')}
+          <a
+            class="mt-2 inline-flex font-semibold text-primary hover:underline"
+            data-testid="account-review-journals"
+            href={`/journals?delete_account_id=${encodeURIComponent(editing.id)}`}
+            >Lihat Jurnal yang Menggunakan Akun</a
+          >
+        {/if}
+      </div>
+    {/if}
+    {#if deletionError}
+      <div
+        class="mb-4 rounded-md border border-border-default bg-page-bg p-3 text-sm text-text-default"
+        role="alert"
+        tabindex="-1"
+        bind:this={deletionAlert}
+        data-testid="account-delete-blocked"
+      >
+        <p>{deletionError}</p>
+        {#if deletionUsage && editing}
+          {#if can('journal.read') && deletionUsage.journal_count > 0}
             <a
-              class="mt-2 inline-flex font-semibold text-primary hover:underline"
-              data-testid="account-review-journals"
+              class="mt-3 inline-flex font-semibold text-primary hover:underline"
+              data-testid="account-related-journals"
               href={`/journals?delete_account_id=${encodeURIComponent(editing.id)}`}
-              >Lihat Jurnal yang Menggunakan Akun</a
+              >Lihat {deletionUsage.journal_count} Jurnal yang Menggunakan Akun</a
             >
           {/if}
-        </div>
-      {/if}
-      {#if deletionError}
-        <div
-          class="mb-4 rounded-md border border-border-default bg-page-bg p-3 text-sm text-text-default"
-          role="alert"
-          tabindex="-1"
-          bind:this={deletionAlert}
-          data-testid="account-delete-blocked"
-        >
-          <p>{deletionError}</p>
-          {#if deletionUsage && editing}
-            {#if can('journal.read') && deletionUsage.journal_count > 0}
-              <a
-                class="mt-3 inline-flex font-semibold text-primary hover:underline"
-                data-testid="account-related-journals"
-                href={`/journals?delete_account_id=${encodeURIComponent(editing.id)}`}
-                >Lihat {deletionUsage.journal_count} Jurnal yang Menggunakan Akun</a
-              >
-            {/if}
-            {#if deletionUsage.can_soft_delete && can('account.delete')}
-              <button
-                type="button"
-                class="mt-3 block rounded-md border border-danger/40 px-3 py-2 font-semibold text-danger hover:bg-danger-light"
-                data-testid="account-soft-delete-inactive"
-                onclick={() => destroy(editing!, true)}>Hapus Akun, Pertahankan Histori</button
-              >
-            {/if}
-          {/if}
-        </div>
-      {/if}
-      <div class="grid grid-cols-2 gap-3 text-sm">
-        <label class="col-span-1">
-          <span class="block font-medium mb-1">Tipe</span>
-          <select
-            class="w-full rounded-md border border-border-default px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-page-bg disabled:text-text-muted"
-            bind:value={form.type}
-            disabled={editingIsSystem || !!form.parent_account_id || !canEditStructure}
-          >
-            <option value="asset">Asset</option>
-            <option value="liability">Liability</option>
-            <option value="equity">Equity</option>
-            <option value="revenue">Revenue</option>
-            <option value="cogs">COGS</option>
-            <option value="expense">Expense</option>
-          </select>
-          {#if form.parent_account_id}
-            <span class="mt-1 block text-xs text-text-muted">
-              Tipe mengikuti akun parent ({TYPE_LABEL[form.type] ?? form.type}).
-            </span>
-          {:else}
-            <span class="mt-1 block text-xs text-text-muted">Pilih tipe untuk akun utama.</span>
-          {/if}
-        </label>
-        <label class="col-span-1">
-          <span class="block font-medium mb-1">Akun Parent</span>
-          {#if editingIsSystem || !canEditStructure}
-            <div
-              class="rounded-md border border-border-default bg-page-bg px-2 py-1.5 text-text-muted"
+          {#if deletionUsage.can_soft_delete && can('account.delete')}
+            <button
+              type="button"
+              class="mt-3 block rounded-md border border-danger/40 px-3 py-2 font-semibold text-danger hover:bg-danger-light"
+              data-testid="account-soft-delete-inactive"
+              onclick={() => destroy(editing!, true)}>Hapus Akun, Pertahankan Histori</button
             >
-              {form.parent_account_id
-                ? (items.find((account) => account.id === form.parent_account_id)?.name ??
-                  'Akun parent')
-                : 'Akun utama (tanpa parent)'}
-            </div>
-          {:else}
-            <Combobox
-              options={parentOptions}
-              value={form.parent_account_id ?? ''}
-              placeholder="Cari kode atau nama akun parent…"
-              emptyText="Akun parent tidak ditemukan."
-              testId="account-parent"
-              onSelect={changeParent}
-            />
           {/if}
-          <span class="mt-1 block text-xs text-text-muted"
-            >Menentukan akun ini berada di bawah kelompok mana.</span
-          >
-        </label>
-        <div
-          class="col-span-2 grid grid-cols-[92px_minmax(0,1fr)_auto] items-start gap-x-1 gap-y-2"
-        >
-          <label>
-            <span class="block font-medium mb-1">Kode <span class="text-danger">*</span></span>
-            <input
-              id="account-code-input"
-              class="w-[87px] rounded-md border border-border-default py-1.5 text-left font-mono"
-              style="padding-left: 8px !important; padding-right: 0 !important; text-indent: 0;"
-              bind:value={form.code}
-              oninput={() => (codeAutoGenerated = false)}
-              disabled={editingIsSystem || !canEditStructure}
-            />
-            <span class="mt-1 block text-xs text-text-muted">Otomatis</span>
-            {#if fieldErr('code')}<span class="text-xs text-danger">{fieldErr('code')}</span>{/if}
-          </label>
-          <label>
-            <span class="block font-medium mb-1">Nama <span class="text-danger">*</span></span>
-            <input
-              class="w-full rounded-md border border-border-default px-2 py-1.5"
-              bind:value={form.name}
-              disabled={editingIsSystem || !canRename}
-            />
-            {#if fieldErr('name')}<span class="text-xs text-danger">{fieldErr('name')}</span>{/if}
-          </label>
-          <label class="ml-4">
-            <span class="block font-medium mb-1">Normal Balance</span>
-            <div
-              class="flex min-h-[34px] items-center gap-1"
-              role="radiogroup"
-              aria-label="Normal Balance"
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={form.normal_balance === 'debit'}
-                disabled={editingIsSystem || !canEditStructure}
-                class="ak-pill inline-flex items-center justify-center border-0 px-3 py-1.5 font-semibold uppercase transition {form.normal_balance ===
-                'debit'
-                  ? 'bg-info-light text-info'
-                  : 'bg-page-bg text-text-muted'}"
-                onclick={() => (form.normal_balance = 'debit')}
-              >
-                debit
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={form.normal_balance === 'credit'}
-                disabled={editingIsSystem || !canEditStructure}
-                class="ak-pill inline-flex items-center justify-center border-0 px-3 py-1.5 font-semibold uppercase transition {form.normal_balance ===
-                'credit'
-                  ? 'bg-warning-light text-warning'
-                  : 'bg-page-bg text-text-muted'}"
-                onclick={() => (form.normal_balance = 'credit')}
-              >
-                credit
-              </button>
-            </div>
-          </label>
-        </div>
-        <label class="col-span-2">
-          <span class="block font-medium mb-1">Deskripsi akun</span>
-          <textarea
-            class="min-h-40 w-full resize-y rounded-md border border-border-default px-3 py-2 leading-6"
-            bind:value={form.description}
-            disabled={!canEditStructure}
-            maxlength="2000"
-            placeholder="Definisi akun, kapan digunakan, dan contoh peristiwa ekonominya."
-          ></textarea>
+        {/if}
+      </div>
+    {/if}
+    <div class="grid grid-cols-2 gap-3 text-sm">
+      <label class="col-span-1">
+        <span class="block font-medium mb-1">Tipe</span>
+        <Select
+          bind:value={form.type}
+          options={[
+            { value: 'asset', label: 'Asset' },
+            { value: 'liability', label: 'Liability' },
+            { value: 'equity', label: 'Equity' },
+            { value: 'revenue', label: 'Revenue' },
+            { value: 'cogs', label: 'COGS' },
+            { value: 'expense', label: 'Expense' },
+          ]}
+          disabled={editingIsSystem || !!form.parent_account_id || !canEditStructure}
+          size="sm"
+          ariaLabel="Tipe"
+        />
+        {#if form.parent_account_id}
           <span class="mt-1 block text-xs text-text-muted">
-            Gunakan informasi faktual yang membantu operator memilih akun dengan tepat. Deskripsi
-            ini tampil sebagai tooltip pada bagan akun.
+            Tipe mengikuti akun parent ({TYPE_LABEL[form.type] ?? form.type}).
           </span>
-          {#if fieldErr('description')}<span class="text-xs text-danger"
-              >{fieldErr('description')}</span
-            >{/if}
-        </label>
-        <div
-          class="col-span-2 grid gap-3 rounded-md border border-border-soft bg-page-bg/40 p-3 md:grid-cols-2"
-        >
-          <div>
-            <span class="block font-medium">Ketersediaan akun</span>
-            <span class="mt-0.5 block text-xs text-text-muted">
-              Tentukan mode jurnal yang boleh memakai akun ini.
-            </span>
-            <div class="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Ketersediaan akun">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={form.availability === 'intern'}
-                disabled={editingIsSystem || !canEditStructure}
-                class="rounded-full border px-3 py-1.5 text-xs font-semibold transition {form.availability ===
-                'intern'
-                  ? 'border-paid bg-paid-light text-paid ring-2 ring-paid/20'
-                  : 'border-border-default bg-page-bg text-text-muted hover:border-text-muted hover:bg-page-bg'}"
-                onclick={() => (form.availability = 'intern')}
-              >
-                Intern
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={form.availability === 'both'}
-                disabled={editingIsSystem || !canEditStructure}
-                class="rounded-full border px-3 py-1.5 text-xs font-semibold transition {form.availability ===
-                'both'
-                  ? 'border-[#8fbd35] bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white ring-2 ring-[#8fbd35]/25'
-                  : 'border-border-default bg-page-bg text-text-muted hover:border-text-muted hover:bg-page-bg'}"
-                onclick={() => (form.availability = 'both')}
-              >
-                Intern &amp; Fiskal
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={form.availability === 'fiskal'}
-                disabled={editingIsSystem || !canEditStructure}
-                class="rounded-full border px-3 py-1.5 text-xs font-semibold transition {form.availability ===
-                'fiskal'
-                  ? 'border-[#e7b818] bg-[#fff0b8] text-[#8a5a00] ring-2 ring-[#e7b818]/25'
-                  : 'border-border-default bg-page-bg text-text-muted hover:border-text-muted hover:bg-page-bg'}"
-                onclick={() => (form.availability = 'fiskal')}
-              >
-                Fiskal
-              </button>
-            </div>
-            {#if form.availability === 'intern'}
-              <span class="mt-1 block text-xs text-text-muted"
-                >Hanya muncul pada jurnal intern.</span
-              >
-            {:else if form.availability === 'fiskal'}
-              <span class="mt-1 block text-xs text-text-muted"
-                >Hanya muncul pada jurnal fiskal.</span
-              >
-            {:else}
-              <span class="mt-1 block text-xs text-text-muted">Muncul pada kedua jenis jurnal.</span
-              >
-            {/if}
+        {:else}
+          <span class="mt-1 block text-xs text-text-muted">Pilih tipe untuk akun utama.</span>
+        {/if}
+      </label>
+      <label class="col-span-1">
+        <span class="block font-medium mb-1">Akun Parent</span>
+        {#if editingIsSystem || !canEditStructure}
+          <div
+            class="rounded-md border border-border-default bg-page-bg px-2 py-1.5 text-text-muted"
+          >
+            {form.parent_account_id
+              ? (items.find((account) => account.id === form.parent_account_id)?.name ??
+                'Akun parent')
+              : 'Akun utama (tanpa parent)'}
           </div>
-          <div class="grid content-start gap-2">
-            <div
-              class="flex items-center gap-2 rounded-md border border-border-soft bg-page-bg p-3"
+        {:else}
+          <Combobox
+            options={parentOptions}
+            value={form.parent_account_id ?? ''}
+            placeholder="Cari kode atau nama akun parent…"
+            emptyText="Akun parent tidak ditemukan."
+            testId="account-parent"
+            onSelect={changeParent}
+          />
+        {/if}
+        <span class="mt-1 block text-xs text-text-muted"
+          >Menentukan akun ini berada di bawah kelompok mana.</span
+        >
+      </label>
+      <div class="col-span-2 grid grid-cols-[92px_minmax(0,1fr)_auto] items-start gap-x-1 gap-y-2">
+        <label>
+          <span class="block font-medium mb-1">Kode <span class="text-danger">*</span></span>
+          <input
+            id="account-code-input"
+            class="w-[87px] rounded-md border border-border-default py-1.5 text-left font-mono"
+            style="padding-left: 8px !important; padding-right: 0 !important; text-indent: 0;"
+            bind:value={form.code}
+            oninput={() => (codeAutoGenerated = false)}
+            disabled={editingIsSystem || !canEditStructure}
+          />
+          <span class="mt-1 block text-xs text-text-muted">Otomatis</span>
+          {#if fieldErr('code')}<span class="text-xs text-danger">{fieldErr('code')}</span>{/if}
+        </label>
+        <label>
+          <span class="block font-medium mb-1">Nama <span class="text-danger">*</span></span>
+          <input
+            class="w-full rounded-md border border-border-default px-2 py-1.5"
+            bind:value={form.name}
+            disabled={editingIsSystem || !canRename}
+          />
+          {#if fieldErr('name')}<span class="text-xs text-danger">{fieldErr('name')}</span>{/if}
+        </label>
+        <label class="ml-4">
+          <span class="block font-medium mb-1">Normal Balance</span>
+          <div
+            class="flex min-h-[34px] items-center gap-1"
+            role="radiogroup"
+            aria-label="Normal Balance"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={form.normal_balance === 'debit'}
+              disabled={editingIsSystem || !canEditStructure}
+              class="ak-pill inline-flex items-center justify-center border-0 px-3 py-1.5 font-semibold uppercase transition {form.normal_balance ===
+              'debit'
+                ? 'bg-info-light text-info'
+                : 'bg-page-bg text-text-muted'}"
+              onclick={() => (form.normal_balance = 'debit')}
             >
-              <button
-                type="button"
-                class="ak-toggle ak-toggle--primary"
-                class:ak-toggle--on={form.is_active}
-                role="switch"
-                aria-checked={form.is_active}
-                aria-label="Aktif"
-                disabled={editingIsSystem || !canActivate}
-                onclick={() => (form.is_active = !form.is_active)}
-              ></button>
-              <span>
-                <span class="block font-medium">Aktif</span>
-                <span class="block text-xs text-text-muted">Tersedia untuk transaksi baru</span>
-              </span>
-            </div>
-            <div
-              class="flex items-center gap-2 rounded-md border border-border-soft bg-page-bg p-3 {editingHasChildren
-                ? 'cursor-not-allowed opacity-60'
-                : ''}"
+              debit
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={form.normal_balance === 'credit'}
+              disabled={editingIsSystem || !canEditStructure}
+              class="ak-pill inline-flex items-center justify-center border-0 px-3 py-1.5 font-semibold uppercase transition {form.normal_balance ===
+              'credit'
+                ? 'bg-warning-light text-warning'
+                : 'bg-page-bg text-text-muted'}"
+              onclick={() => (form.normal_balance = 'credit')}
             >
-              <button
-                type="button"
-                class="ak-toggle ak-toggle--primary"
-                class:ak-toggle--on={form.is_postable}
-                role="switch"
-                aria-checked={form.is_postable}
-                aria-label="Postable"
-                disabled={editingIsSystem || editingHasChildren || !canEditStructure}
-                onclick={() => (form.is_postable = !form.is_postable)}
-              ></button>
-              <span>
-                <span class="block font-medium">Postable</span>
-                <span class="block text-xs text-text-muted"
-                  >{editingHasChildren
-                    ? 'Parent tidak dapat dipakai pada baris jurnal'
-                    : 'Bisa dipakai pada baris jurnal'}</span
-                >
-              </span>
-            </div>
+              credit
+            </button>
+          </div>
+        </label>
+      </div>
+      <label class="col-span-2">
+        <span class="block font-medium mb-1">Deskripsi akun</span>
+        <textarea
+          class="min-h-40 w-full resize-y rounded-md border border-border-default px-3 py-2 leading-6"
+          bind:value={form.description}
+          disabled={!canEditStructure}
+          maxlength="2000"
+          placeholder="Definisi akun, kapan digunakan, dan contoh peristiwa ekonominya."
+        ></textarea>
+        <span class="mt-1 block text-xs text-text-muted">
+          Gunakan informasi faktual yang membantu operator memilih akun dengan tepat. Deskripsi ini
+          tampil sebagai tooltip pada bagan akun.
+        </span>
+        {#if fieldErr('description')}<span class="text-xs text-danger"
+            >{fieldErr('description')}</span
+          >{/if}
+      </label>
+      <div
+        class="col-span-2 grid gap-3 rounded-md border border-border-soft bg-page-bg/40 p-3 md:grid-cols-2"
+      >
+        <div>
+          <span class="block font-medium">Ketersediaan akun</span>
+          <span class="mt-0.5 block text-xs text-text-muted">
+            Tentukan mode jurnal yang boleh memakai akun ini.
+          </span>
+          <div class="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Ketersediaan akun">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={form.availability === 'intern'}
+              disabled={editingIsSystem || !canEditStructure}
+              class="rounded-full border px-3 py-1.5 text-xs font-semibold transition {form.availability ===
+              'intern'
+                ? 'border-paid bg-paid-light text-paid ring-2 ring-paid/20'
+                : 'border-border-default bg-page-bg text-text-muted hover:border-text-muted hover:bg-page-bg'}"
+              onclick={() => (form.availability = 'intern')}
+            >
+              Intern
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={form.availability === 'both'}
+              disabled={editingIsSystem || !canEditStructure}
+              class="rounded-full border px-3 py-1.5 text-xs font-semibold transition {form.availability ===
+              'both'
+                ? 'border-[#8fbd35] bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white ring-2 ring-[#8fbd35]/25'
+                : 'border-border-default bg-page-bg text-text-muted hover:border-text-muted hover:bg-page-bg'}"
+              onclick={() => (form.availability = 'both')}
+            >
+              Intern &amp; Fiskal
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={form.availability === 'fiskal'}
+              disabled={editingIsSystem || !canEditStructure}
+              class="rounded-full border px-3 py-1.5 text-xs font-semibold transition {form.availability ===
+              'fiskal'
+                ? 'border-[#e7b818] bg-[#fff0b8] text-[#8a5a00] ring-2 ring-[#e7b818]/25'
+                : 'border-border-default bg-page-bg text-text-muted hover:border-text-muted hover:bg-page-bg'}"
+              onclick={() => (form.availability = 'fiskal')}
+            >
+              Fiskal
+            </button>
+          </div>
+          {#if form.availability === 'intern'}
+            <span class="mt-1 block text-xs text-text-muted">Hanya muncul pada jurnal intern.</span>
+          {:else if form.availability === 'fiskal'}
+            <span class="mt-1 block text-xs text-text-muted">Hanya muncul pada jurnal fiskal.</span>
+          {:else}
+            <span class="mt-1 block text-xs text-text-muted">Muncul pada kedua jenis jurnal.</span>
+          {/if}
+        </div>
+        <div class="grid content-start gap-2">
+          <div class="flex items-center gap-2 rounded-md border border-border-soft bg-page-bg p-3">
+            <Switch
+              class="ak-toggle ak-toggle--primary {form.is_active ? 'ak-toggle--on' : ''}"
+              checked={form.is_active === true}
+              ariaLabel="Aktif"
+              disabled={editingIsSystem || !canActivate}
+              onCheckedChange={(checked) => (form.is_active = checked)}
+            />
+            <span>
+              <span class="block font-medium">Aktif</span>
+              <span class="block text-xs text-text-muted">Tersedia untuk transaksi baru</span>
+            </span>
+          </div>
+          <div
+            class="flex items-center gap-2 rounded-md border border-border-soft bg-page-bg p-3 {editingHasChildren
+              ? 'cursor-not-allowed opacity-60'
+              : ''}"
+          >
+            <Switch
+              class="ak-toggle ak-toggle--primary {form.is_postable ? 'ak-toggle--on' : ''}"
+              checked={form.is_postable === true}
+              ariaLabel="Postable"
+              disabled={editingIsSystem || editingHasChildren || !canEditStructure}
+              onCheckedChange={(checked) => (form.is_postable = checked)}
+            />
+            <span>
+              <span class="block font-medium">Postable</span>
+              <span class="block text-xs text-text-muted"
+                >{editingHasChildren
+                  ? 'Parent tidak dapat dipakai pada baris jurnal'
+                  : 'Bisa dipakai pada baris jurnal'}</span
+              >
+            </span>
           </div>
         </div>
       </div>
+    </div>
 
-      {#if form.availability !== 'intern'}
-        <label class="mt-3 block text-sm">
-          <span class="mb-1 block font-medium">
-            Dasar hukum <span class="text-danger">*</span>
-          </span>
-          <textarea
-            class="min-h-24 w-full resize-y rounded-md border border-border-default px-3 py-2 leading-6"
-            bind:value={form.legal_basis}
-            disabled={!canEditStructure}
-            maxlength="2000"
-            required
-            aria-invalid={!!fieldErr('legal_basis')}
-            placeholder="Contoh: UU PPh Pasal 6 ayat (1)"
-          ></textarea>
-          <span class="mt-1 block text-xs text-text-muted">
-            Cantumkan regulasi atau ketentuan pajak yang menjadi dasar penggunaan akun ini.
-          </span>
-          {#if fieldErr('legal_basis')}
-            <span class="text-xs text-danger">{fieldErr('legal_basis')}</span>
-          {/if}
-        </label>
-      {/if}
+    {#if form.availability !== 'intern'}
+      <label class="mt-3 block text-sm">
+        <span class="mb-1 block font-medium">
+          Dasar hukum <span class="text-danger">*</span>
+        </span>
+        <textarea
+          class="min-h-24 w-full resize-y rounded-md border border-border-default px-3 py-2 leading-6"
+          bind:value={form.legal_basis}
+          disabled={!canEditStructure}
+          maxlength="2000"
+          required
+          aria-invalid={!!fieldErr('legal_basis')}
+          placeholder="Contoh: UU PPh Pasal 6 ayat (1)"
+        ></textarea>
+        <span class="mt-1 block text-xs text-text-muted">
+          Cantumkan regulasi atau ketentuan pajak yang menjadi dasar penggunaan akun ini.
+        </span>
+        {#if fieldErr('legal_basis')}
+          <span class="text-xs text-danger">{fieldErr('legal_basis')}</span>
+        {/if}
+      </label>
+    {/if}
 
-      <div class="mt-5 flex items-center justify-between gap-2">
+    {#snippet footer()}
+      <div class="flex w-full items-center justify-between gap-2">
         <div>
           {#if editing && !editingIsSystem && can('account.delete')}
             <button
@@ -1297,6 +1301,6 @@
           {/if}
         </div>
       </div>
-    </div>
-  </div>
+    {/snippet}
+  </Dialog>
 {/if}

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PAGE_ICONS } from '$lib/config/page-icons.js';
 import {
   ensureWorkspaceTab,
   getWorkspaceTab,
@@ -147,7 +148,7 @@ describe('workspace fiscal route', () => {
     const tab = resolveWorkspaceTab('/fiskal/koreksi');
 
     expect(tab.label).toBe('Koreksi & Provisi Pajak');
-    expect(tab.icon).toBe('F');
+    expect(tab.icon).toBe(PAGE_ICONS.fiscalAdjustments);
   });
 
   it('repairs a previously persisted fallback tab', () => {

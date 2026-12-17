@@ -125,14 +125,17 @@ test('filter row groups period, compare, run and PDF; compare adds previous-peri
   const requests = await mockApp(page);
 
   await page.goto('/laporan/laba-rugi');
-  await expect(page.getByTestId('report-period')).toHaveValue('p-now', { timeout: 30_000 });
+  await expect(page.getByTestId('report-period')).toHaveText(`Periode ${year}`, {
+    timeout: 30_000,
+  });
   await expect.poll(() => requests.length).toBe(1);
 
-  // Filter row holds the period filter, compare toggle, icon-only run button and PDF export.
+  // Filter row holds the period filter, compare toggle, icon-only run button and the download
+  // (Laba Rugi offers PDF and Excel through one Download button).
   const filterRow = page.locator('section', { has: page.getByTestId('report-period') });
   await expect(filterRow.getByTestId('report-compare')).toBeVisible();
   await expect(filterRow.getByTestId('report-run')).toBeVisible();
-  await expect(filterRow.getByTestId('report-pdf-open')).toBeVisible();
+  await expect(filterRow.getByTestId('report-download')).toBeVisible();
   // Run button is an icon: no visible text label.
   await expect(filterRow.getByTestId('report-run')).toHaveText('');
   await expect(filterRow.getByTestId('report-run')).toHaveAttribute('aria-label', /Tampilkan/);
@@ -142,10 +145,11 @@ test('filter row groups period, compare, run and PDF; compare adds previous-peri
     has: page.getByRole('heading', { name: 'Laba Rugi', level: 1 }),
   });
   await expect(header.getByRole('group', { name: 'Pilih buku laporan' })).toBeVisible();
-  await expect(header.getByTestId('report-pdf-open')).toHaveCount(0);
+  await expect(header.getByTestId('report-download')).toHaveCount(0);
   await expect(header.getByTestId('report-compare')).toHaveCount(0);
   // Intern, Fiskal and Intern & Fiskal: nothing else beside them.
-  await expect(header.getByRole('button')).toHaveCount(3);
+  await expect(header.getByRole('radio')).toHaveCount(3);
+  await expect(header.getByRole('button')).toHaveCount(0);
 
   // No comparison columns until the box is ticked.
   await expect(page.getByRole('columnheader', { name: 'Sebelumnya' })).toHaveCount(0);
@@ -164,7 +168,7 @@ test('filter row groups period, compare, run and PDF; compare adds previous-peri
   );
 
   // The PDF preview carries the same comparison.
-  await page.getByTestId('report-pdf-open').click();
+  await openLabaRugiPdf(page);
   const frame = page.frameLocator('[data-testid="report-pdf-preview"]');
   await expect(frame.getByText('Sebelumnya', { exact: true })).toBeVisible();
   await expect(frame.getByText(/Pembanding:/)).toBeVisible();
@@ -173,7 +177,7 @@ test('filter row groups period, compare, run and PDF; compare adds previous-peri
   // Comparison is not offered for the combined Intern & Fiskal view.
   await page
     .getByRole('group', { name: 'Pilih buku laporan' })
-    .getByRole('button', { name: /Intern & Fiskal/ })
+    .getByRole('radio', { name: /Intern & Fiskal/ })
     .click();
   await expect(page.getByTestId('report-compare')).toBeDisabled();
   await expect(page.getByTestId('report-compare')).not.toBeChecked();
@@ -181,6 +185,12 @@ test('filter row groups period, compare, run and PDF; compare adds previous-peri
 });
 
 const REPORT_READ = ['report.read', 'account.read', 'period.read'];
+
+/** Laba Rugi has one Download button; its PDF choice opens the shared PDF dialog. */
+async function openLabaRugiPdf(page: Page) {
+  await page.getByTestId('report-download').click();
+  await page.getByTestId('download-format-pdf').click();
+}
 
 test('Inspector Fiskal gets neither PDF export nor comparison', async ({ page }) => {
   await mockApp(page, { permissions: REPORT_READ, inspector: true });
@@ -214,9 +224,9 @@ test('without the report permissions neither action is offered', async ({ page }
 test('PDF export alone does not allow comparison', async ({ page }) => {
   await mockApp(page, { permissions: [...REPORT_READ, 'report.export_pdf'] });
   await page.goto('/laporan/laba-rugi');
-  await expect(page.getByTestId('report-pdf-open')).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByTestId('report-download')).toBeEnabled({ timeout: 30_000 });
   await expect(page.getByTestId('report-compare')).toHaveCount(0);
-  await page.getByTestId('report-pdf-open').click();
+  await openLabaRugiPdf(page);
   await expect(page.getByTestId('report-pdf-dialog')).toBeVisible();
   await expect(page.getByTestId('pdf-opt-compare')).toHaveCount(0);
 });
@@ -229,10 +239,10 @@ test('PDF comparison is its own checkbox in the dialog and loads the previous pe
     permissions: [...REPORT_READ, 'report.export_pdf', 'report.compare'],
   });
   await page.goto('/laporan/laba-rugi');
-  await expect(page.getByTestId('report-pdf-open')).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByTestId('report-download')).toBeEnabled({ timeout: 30_000 });
   await expect.poll(() => requests.length).toBe(1); // screen is not comparing
 
-  await page.getByTestId('report-pdf-open').click();
+  await openLabaRugiPdf(page);
   const dialog = page.getByTestId('report-pdf-dialog');
   const frame = page.frameLocator('[data-testid="report-pdf-preview"]');
   await expect(frame.getByText('Penjualan', { exact: true })).toBeVisible();
@@ -263,7 +273,7 @@ test('"Dalam ribuan" drops the last three digits on screen and in the PDF', asyn
   await expect(row).toContainText('Rp 800.000', { timeout: 30_000 });
   await expect(page.getByText('dalam ribuan Rupiah')).toHaveCount(0);
 
-  // Lives in the filter row, next to the PDF button; not beside the book switch.
+  // Lives in the filter row, next to the download button; not beside the book switch.
   const filterRow = page.locator('section', { has: page.getByTestId('report-period') });
   await expect(filterRow.getByTestId('report-thousands')).toBeVisible();
 
@@ -273,7 +283,7 @@ test('"Dalam ribuan" drops the last three digits on screen and in the PDF', asyn
   await expect(page.getByText('dalam ribuan Rupiah')).toBeVisible();
 
   // The PDF dialog starts with the same choice, and can change it on its own.
-  await page.getByTestId('report-pdf-open').click();
+  await openLabaRugiPdf(page);
   const dialog = page.getByTestId('report-pdf-dialog');
   const frame = page.frameLocator('[data-testid="report-pdf-preview"]');
   await expect(dialog.getByTestId('pdf-opt-thousands')).toBeChecked();

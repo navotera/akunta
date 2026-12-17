@@ -2002,3 +2002,79 @@ organisasi Ecopa). Semua data v1 menjadi milik organisasi default Ecopa.
    menghapus kolom tambahan.
 8. Saklar Ecopa **multi-organization ready** untuk Akunta tetap mati sampai
    migrasi, scoping per organisasi, dan test isolasi dua tenant lulus.
+
+## Locked 2026-12-16 — tabel memakai @vincjo/datatables (headless)
+
+### Keputusan
+
+1. Semua `<table>` di Accounting Web dan POSO Web memakai `@vincjo/datatables`
+   2.8.0 (2.8.1 butuh Svelte 5.56). Library ini headless: markup, kelas, warna
+   heading, colspan/rowspan, `onclick` baris, dan `data-return-row` tetap milik
+   halaman. Helper bersama ada di `src/lib/components/datatable/` tiap aplikasi
+   (`useDataTable`, `useStaticTable`, `SortTh`, `TableSearch`, `TablePager`).
+2. **Daftar** (Bagan Akun, Periode, Template, Jurnal Berulang, Auto Mapping,
+   Integrasi, Settings, Koreksi Fiskal, POSO) mendapat sort header, search, dan
+   pagination di klien. Pencarian yang sudah ada di halaman tetap dipakai; tidak
+   ada kotak search kedua. Halaman, jumlah baris, dan sort ikut disimpan oleh
+   list-return sehingga kembali dari detail membuka halaman yang sama.
+3. **Daftar jurnal** tetap dipaginasi server. `GET /api/v1/spa/journals`
+   menerima `sort` (`number`, `reference`, `journal_mode`, `date`, `memo`,
+   `total`, `status`) dan `direction` (`asc`/`desc`); nilai lain kembali ke
+   urutan tanggal terbaru. Izin tetap `journal.read`; scoping tenant dan buku
+   Fiskal untuk Inspector tidak berubah.
+4. **Laporan** (Buku Besar, Buku Pembantu, Neraca Saldo, Laba Rugi, Neraca,
+   rekonsiliasi Fiskal, provisi pajak) dan **form baris** (Auto Mapping detail,
+   form transaksi POSO) memakai `useStaticTable`: tanpa sort, search, atau
+   pagination, karena urutan baris dan subtotal adalah isi laporan dan
+   `bind:value` harus menunjuk array sumber, bukan snapshot baris library.
+5. Kolom nominal berupa string diurutkan lewat callback `Number(...)`; kode akun
+   memakai kolasi numerik `id-ID` agar 1101 / 1101.10 / 12 berurutan benar.
+
+## Locked 2026-12-16 — primitif UI frontend memakai bits-ui (headless)
+
+### Keputusan
+
+1. Accounting Web memakai **bits-ui** (Svelte 5, headless) untuk semua kontrol
+   interaktif: Select, Combobox, Dialog, DropdownMenu, Popover, Collapsible,
+   dan primitif lain yang tersedia. Styling tetap memakai token Tailwind proyek
+   (`--m-*`), sehingga tidak ada tema library yang menggantikan token.
+2. Halaman memakai wrapper bersama di `src/lib/components/ui/` (`Select.svelte`,
+   `Combobox.svelte`, `Dialog.svelte`). `<select>` native dan modal manual tidak
+   dipakai lagi di halaman.
+3. Fitur baru memakai wrapper yang ada, lalu primitif bits-ui, dan baru membuat
+   komponen interaktif sendiri jika bits-ui tidak menyediakannya (alasan dicatat
+   di PR). Lihat `AGENTS.md` bagian "Komponen UI frontend: bits-ui lebih dulu".
+4. Library komponen bergaya (shadcn-svelte, Flowbite, Skeleton, daisyUI) tidak
+   dipakai: versi terbarunya mensyaratkan Tailwind 4 atau membawa tema sendiri.
+5. E2E memilih opsi lewat `tests/e2e/support/select.ts` (`chooseOption`), bukan
+   `selectOption` native.
+
+## Locked 2026-12-16 — ikon memakai @lucide/svelte
+
+### Keputusan
+
+1. `@lucide/svelte` adalah satu-satunya set ikon di Accounting Web. Ikon
+   mewarisi `currentColor`, ukuran `h-4 w-4` untuk navigasi/tombol dan
+   `h-3.5 w-3.5` di samping teks kecil, serta selalu `aria-hidden="true"`;
+   label, `aria-label`, dan `title` tetap ada pada elemen pembungkus.
+2. Glyph Unicode/emoji tidak dipakai sebagai ikon (sebagian tampil sebagai
+   kotak kosong, misalnya lonceng notifikasi). Glyph tetap boleh sebagai teks:
+   panah di dalam kalimat atau data (`A → B`), petunjuk keyboard (`⌘K`, `↵`),
+   tanda minus/plus nominal, dan `—` untuk nilai kosong.
+3. Ikon halaman berasal dari `src/lib/config/page-icons.ts` (`PAGE_ICONS`,
+   `ECOSYSTEM_ICONS`), sehingga satu halaman memakai ikon yang sama di sidebar,
+   tab workspace, command palette, dan Panduan Pengguna. Konfigurasi menu
+   menyimpan komponen ikon (`LucideIcon`), bukan string glyph.
+
+### Amendment 2026-12-17 — sort dan search pada laporan
+
+Neraca Saldo, Laba Rugi, Neraca, Buku Besar, dan Buku Pembantu kini punya sort
+header dan satu kotak search, tetap **tanpa pagination**. Satu search dan satu
+header mengendalikan semua seksi laporan sekaligus. Hanya baris akun/baris
+jurnal yang bergerak; saldo awal, subtotal, total, dan baris laba berjalan tetap
+di tempatnya. Total dan subtotal selalu berasal dari API (semua akun); saat
+search aktif, catatan di atas tabel menyebut jumlah baris yang cocok. Di Buku
+Besar, saldo berjalan tetap melekat pada barisnya; bila diurutkan selain tanggal,
+catatan menjelaskan bahwa saldo berjalan dihitung menurut urutan tanggal. Search
+dan sort ikut dipulihkan saat kembali dari drill-down. Form baris (Auto Mapping
+detail, form transaksi POSO) tetap statis.

@@ -1,0 +1,96 @@
+import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './support/select';
+
+const ENTITY = '01J00000000000000000000981';
+const templates = Array.from({ length: 60 }, (_, index) => ({
+  id: `01J000000000000000000T${String(index).padStart(4, '0')}`,
+  code: `TPL${index}`,
+  name: `Template ${String(index + 1).padStart(2, '0')}`,
+  description: `Deskripsi ${index}`,
+  lines_count: (index * 7) % 13,
+  journal_mode: 'internal',
+  is_active: true,
+}));
+
+async function mockApi(page: Page) {
+  await page.addInitScript(
+    (entity) => localStorage.setItem('akunta.active_entity_id', entity),
+    ENTITY,
+  );
+  await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204 }));
+  await page.route('**/api/v1/**', async (route) => {
+    const url = new URL(route.request().url());
+    let data: unknown = [];
+    if (url.pathname === '/api/v1/me')
+      data = {
+        id: 'table-reader',
+        name: 'Reader',
+        email: 'reader@example.test',
+        roles: ['viewer'],
+        is_admin: false,
+        is_sso_admin: false,
+        tenants: [
+          {
+            id: ENTITY,
+            name: 'Fixture Table',
+            is_active: true,
+            bookkeeping_mode: 'independent_books',
+            max_open_tabs: 20,
+            permissions: ['template.read', 'journal.read', 'account.read', 'period.read'],
+          },
+        ],
+      };
+    else if (url.pathname === '/api/v1/spa/journal-templates') data = templates;
+    else if (url.pathname === '/api/v1/spa/installation-onboarding/status')
+      data = { completed: true, has_entity: true, entity_count: 1 };
+    await route.fulfill({ json: { data, meta: {}, apps: [] } });
+  });
+}
+
+const names = (page: Page) =>
+  page.locator('tbody tr[data-return-row] td:nth-child(2)').allInnerTexts();
+
+test('Template Jurnal pages, sorts by header and keeps both after opening a row', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/template-jurnal');
+
+  await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(50, { timeout: 20_000 });
+  await expect(page.getByText('Halaman 1 dari 2')).toBeVisible();
+
+  const nameHeader = page.getByRole('columnheader', { name: 'Nama' });
+  await nameHeader.getByRole('button').click();
+  await expect(nameHeader).toHaveAttribute('aria-sort', 'ascending');
+  expect((await names(page))[0]).toBe('Template 01');
+  await nameHeader.getByRole('button').click();
+  await expect(nameHeader).toHaveAttribute('aria-sort', 'descending');
+  expect((await names(page))[0]).toBe('Template 60');
+
+  await page.getByRole('button', { name: 'Berikutnya' }).click();
+  await expect(page.getByText('Halaman 2 dari 2')).toBeVisible();
+  await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(10);
+  expect((await names(page))[0]).toBe('Template 10');
+  await expect(page.locator('tbody tr[data-return-row] td:first-child').first()).toHaveText('51');
+
+  await page.getByRole('cell', { name: 'Deskripsi 9', exact: true }).click();
+  await page.waitForURL(/\/journals\/new\?as_template=1/);
+  await page.goBack();
+
+  await expect(page.getByText('Halaman 2 dari 2')).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Nama' })).toHaveAttribute(
+    'aria-sort',
+    'descending',
+  );
+  expect((await names(page))[0]).toBe('Template 10');
+  await expect(page.getByTestId('list-return-highlight')).toBeAttached();
+});
+
+test('Template Jurnal rows per page', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/template-jurnal');
+  await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(50, { timeout: 20_000 });
+  await chooseOption(page.getByTestId('template-per-page'), '10');
+  await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(10);
+  await expect(page.getByText('Halaman 1 dari 6')).toBeVisible();
+});

@@ -1,4 +1,8 @@
 <script lang="ts">
+  import ReportFilterNote from '$lib/components/datatable/ReportFilterNote.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -21,6 +25,10 @@
     percentChange,
     percentToneClass,
   } from '$lib/components/reporting/report-merge.js';
+  import DownloadFormatModal, {
+    type DownloadFormat,
+  } from '$lib/components/reporting/DownloadFormatModal.svelte';
+  import { canExportReportPdf } from '$lib/stores/permissions.svelte.js';
   import ReportShell from '$lib/components/reporting/ReportShell.svelte';
   import ReportRunButton from '$lib/components/reporting/ReportRunButton.svelte';
   import ReportRangeFilter from '$lib/components/reporting/ReportRangeFilter.svelte';
@@ -40,6 +48,29 @@
   let error = $state<string | null>(null);
   let journalMode = $state<BookToggleValue>('internal');
   let isInspector = $derived(isFiscalInspector());
+  let downloadOpen = $state(false);
+  let query = $state('');
+
+  let shell = $state<ReturnType<typeof ReportShell> | null>(null);
+
+  // Downloads what is on screen: the range and book of the last loaded report. PDF opens the
+  // shared PDF dialog (options, comparison, preview) when the user may export it there;
+  // otherwise it falls back to the server-rendered PDF.
+  async function download(format: DownloadFormat) {
+    if (!report) return;
+    if (format === 'pdf' && canExportReportPdf()) {
+      downloadOpen = false;
+      await shell?.openPdf();
+      return;
+    }
+    await reportingApi.downloadIncomeStatement(
+      report.period_start,
+      report.period_end,
+      journalMode,
+      null,
+      format,
+    );
+  }
 
   async function load() {
     if (range.start > range.end) {
@@ -109,12 +140,8 @@
   });
 
   /** Lines of one section; with a previous period the lines are matched by account. */
-  function renderSection(
-    label: string,
-    section: IncomeStatementSection,
-    previous?: IncomeStatementSection,
-  ) {
-    const rows = previous
+  function sectionRows(section: IncomeStatementSection, previous?: IncomeStatementSection) {
+    return previous
       ? mergeIncomeLines(section, previous).map((r) => ({
           id: r.id,
           code: r.code,
@@ -129,8 +156,32 @@
           value: l.balance,
           prev: null as string | null,
         }));
-    return { label, rows, total: section.total, prevTotal: previous?.total ?? null };
   }
+  const revenueTable = useStaticTable(() =>
+    report ? sectionRows(report.revenue, previousReport?.revenue) : [],
+  );
+  const cogsTable = useStaticTable(() =>
+    report ? sectionRows(report.cogs, previousReport?.cogs) : [],
+  );
+  const expensesTable = useStaticTable(() =>
+    report ? sectionRows(report.expenses, previousReport?.expenses) : [],
+  );
+
+  const comparedRevenue = $derived(
+    report?.fiscal ? mergeIncomeLines(report.revenue, report.fiscal.revenue) : [],
+  );
+  const comparedCogs = $derived(
+    report?.fiscal ? mergeIncomeLines(report.cogs, report.fiscal.cogs) : [],
+  );
+  const comparedExpenses = $derived(
+    report?.fiscal ? mergeIncomeLines(report.expenses, report.fiscal.expenses) : [],
+  );
+  const revenueComparisonTable = useStaticTable(() => comparedRevenue);
+  const cogsComparisonTable = useStaticTable(() => comparedCogs);
+  const expensesComparisonTable = useStaticTable(() => comparedExpenses);
+  const singleBookTables = [revenueTable, cogsTable, expensesTable];
+  const comparisonTables = [revenueComparisonTable, cogsComparisonTable, expensesComparisonTable];
+  const tables = [...singleBookTables, ...comparisonTables];
 </script>
 
 {#snippet figure(current: string, prev: string | null, extra: string, currentTone: string)}
@@ -151,8 +202,20 @@
   {/if}
 {/snippet}
 
+{#snippet noMatches(columns: number)}
+  {#if query.trim()}
+    <tr>
+      <td colspan={columns} class="px-4 py-3 text-center text-text-muted">
+        Tidak ada akun yang cocok.
+      </td>
+    </tr>
+  {/if}
+{/snippet}
+
 <ReportShell
+  bind:this={shell}
   title="Laba Rugi"
+  download={report && !loading ? () => (downloadOpen = true) : null}
   pdf={report && !loading ? pdfSpec : null}
   pdfCompareAvailable={comparable && journalMode !== 'both'}
   pdfCompareInitial={previousReport !== null}
@@ -185,6 +248,13 @@
       onCompareChange={load}
     />
     <ReportRunButton onclick={load} {loading} testId="report-run" />
+    <TableSearch
+      table={tables}
+      bind:value={query}
+      scope={['code', 'name']}
+      placeholder="Cari kode atau nama akun…"
+      testid="report-search"
+    />
   {/snippet}
 
   {#if error}
@@ -194,9 +264,24 @@
   {:else if journalMode === 'both' && report.fiscal}
     {@const fiscal = report.fiscal}
     {@const comparisonSections = [
-      { label: 'Pendapatan', internal: report.revenue, fiscal: fiscal.revenue },
-      { label: 'Harga Pokok Penjualan', internal: report.cogs, fiscal: fiscal.cogs },
-      { label: 'Beban Operasional', internal: report.expenses, fiscal: fiscal.expenses },
+      {
+        label: 'Pendapatan',
+        internal: report.revenue,
+        fiscal: fiscal.revenue,
+        table: revenueComparisonTable,
+      },
+      {
+        label: 'Harga Pokok Penjualan',
+        internal: report.cogs,
+        fiscal: fiscal.cogs,
+        table: cogsComparisonTable,
+      },
+      {
+        label: 'Beban Operasional',
+        internal: report.expenses,
+        fiscal: fiscal.expenses,
+        table: expensesComparisonTable,
+      },
     ]}
 
     <div class="ak-pl-kpis">
@@ -217,22 +302,39 @@
       {/each}
     </div>
 
+    <ReportFilterNote tables={comparisonTables} {query} />
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
-          <th class="w-24 px-4 py-2 text-left" rowspan="2">Kode</th>
-          <th class="px-4 py-2 text-left" rowspan="2">Akun</th>
+          <SortTh table={comparisonTables} field="code" class="w-24 px-4 py-2 text-left" rowspan="2"
+            >Kode</SortTh
+          >
+          <SortTh table={comparisonTables} field="name" class="px-4 py-2 text-left" rowspan="2"
+            >Akun</SortTh
+          >
           <th class="px-4 py-2 text-center" colspan="2">Nilai</th>
-          <th class="w-32 px-4 py-2 text-right" rowspan="2">Sumber</th>
+          <SortTh
+            table={comparisonTables}
+            field={(r) => sourceFromName(r.name)}
+            name="source"
+            class="w-32 px-4 py-2 text-right"
+            rowspan="2">Sumber</SortTh
+          >
         </tr>
         <tr>
-          <th
+          <SortTh
+            table={comparisonTables}
+            field={(r) => Number(r.internal)}
+            name="internal"
             class="bg-gradient-to-r from-[#f0fdf4] to-[#dcfce7] px-4 py-2 text-center text-[#166534]"
-            >Intern</th
+            >Intern</SortTh
           >
-          <th
+          <SortTh
+            table={comparisonTables}
+            field={(r) => Number(r.fiscal)}
+            name="fiscal"
             class="bg-gradient-to-r from-[#fffbeb] to-[#fef9c3] px-4 py-2 text-center text-[#854d0e]"
-            >Fiskal</th
+            >Fiskal</SortTh
           >
         </tr>
       </thead>
@@ -245,7 +347,7 @@
               >{section.label}</td
             >
           </tr>
-          {#each mergeIncomeLines(section.internal, section.fiscal) as row (row.id)}
+          {#each section.table.rows as row (row.id)}
             <tr class="border-t border-border-soft">
               <td class="px-4 py-2 font-mono">{row.code}</td>
               <td class="px-4 py-2">{row.name}</td>
@@ -255,6 +357,8 @@
                 ><span class="ak-source-pill">{sourceFromName(row.name)}</span></td
               >
             </tr>
+          {:else}
+            {@render noMatches(5)}
           {/each}
           <tr class="border-t border-border-default font-semibold">
             <td></td>
@@ -284,9 +388,24 @@
     </table>
   {:else}
     {@const sections = [
-      renderSection('Pendapatan', report.revenue, previousReport?.revenue),
-      renderSection('Harga Pokok Penjualan', report.cogs, previousReport?.cogs),
-      renderSection('Beban Operasional', report.expenses, previousReport?.expenses),
+      {
+        label: 'Pendapatan',
+        total: report.revenue.total,
+        prevTotal: previousReport?.revenue.total ?? null,
+        table: revenueTable,
+      },
+      {
+        label: 'Harga Pokok Penjualan',
+        total: report.cogs.total,
+        prevTotal: previousReport?.cogs.total ?? null,
+        table: cogsTable,
+      },
+      {
+        label: 'Beban Operasional',
+        total: report.expenses.total,
+        prevTotal: previousReport?.expenses.total ?? null,
+        table: expensesTable,
+      },
     ]}
     {@const colCount = previousReport ? 6 : 4}
     {@const revenueTotal = Number(report.revenue.total)}
@@ -319,23 +438,44 @@
       </div>
     </div>
 
+    <ReportFilterNote tables={singleBookTables} {query} />
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
-          <th class="px-4 py-2 text-left w-24">Kode</th>
-          <th class="px-4 py-2 text-left">Akun</th>
+          <SortTh table={singleBookTables} field="code" class="px-4 py-2 text-left w-24"
+            >Kode</SortTh
+          >
+          <SortTh table={singleBookTables} field="name" class="px-4 py-2 text-left">Akun</SortTh>
           {#if previousReport}
-            <th class="px-4 py-2 text-right w-36">Sebelumnya</th>
+            <SortTh
+              table={singleBookTables}
+              field={(r) => Number(r.prev ?? 0)}
+              name="previous"
+              class="px-4 py-2 text-right w-36">Sebelumnya</SortTh
+            >
           {/if}
-          <th
+          <SortTh
+            table={singleBookTables}
+            field={(r) => Number(r.value)}
+            name="balance"
             class="px-4 py-2 text-right w-40 {previousReport
               ? 'bg-gradient-to-r from-[#f0fdf4] to-[#dcfce7] text-[#166534]'
-              : ''}">{previousReport ? 'Periode Ini' : 'Nilai'}</th
+              : ''}">{previousReport ? 'Periode Ini' : 'Nilai'}</SortTh
           >
           {#if previousReport}
-            <th class="px-4 py-2 text-right w-48">Selisih</th>
+            <SortTh
+              table={singleBookTables}
+              field={(r) => Number(r.value) - Number(r.prev ?? 0)}
+              name="diff"
+              class="px-4 py-2 text-right w-48">Selisih</SortTh
+            >
           {/if}
-          <th class="px-4 py-2 text-right w-32">Sumber</th>
+          <SortTh
+            table={singleBookTables}
+            field={(r) => sourceFromName(r.name)}
+            name="source"
+            class="px-4 py-2 text-right w-32">Sumber</SortTh
+          >
         </tr>
       </thead>
       <tbody>
@@ -347,7 +487,7 @@
               >{sec.label}</td
             >
           </tr>
-          {#each sec.rows as r (r.id)}
+          {#each sec.table.rows as r (r.id)}
             <tr class="border-t border-border-soft">
               <td class="px-4 py-2 font-mono">{r.code}</td>
               <td class="px-4 py-2">{r.name}</td>
@@ -356,6 +496,8 @@
                 <span class="ak-source-pill">{sourceFromName(r.name)}</span>
               </td>
             </tr>
+          {:else}
+            {@render noMatches(colCount)}
           {/each}
           <tr class="border-t border-border-default">
             <td class="px-4 py-2"></td>
@@ -390,3 +532,11 @@
     </table>
   {/if}
 </ReportShell>
+
+<DownloadFormatModal
+  open={downloadOpen}
+  title="Download Laba Rugi"
+  description="Pilih format file untuk laporan yang sedang tampil."
+  onClose={() => (downloadOpen = false)}
+  onDownload={download}
+/>

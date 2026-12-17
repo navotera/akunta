@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ArrowLeft } from '@lucide/svelte';
   const example = `{
   "source_entity_id": "550e8400-e29b-41d4-a716-446655440000",
   "source_type": "petty_cash.expense",
@@ -21,11 +22,11 @@
       href="/documentation"
       class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
     >
-      <span aria-hidden="true">←</span>
+      <ArrowLeft class="h-4 w-4" aria-hidden="true" />
       Kembali ke Panduan Pengguna
     </a>
     <p class="mt-5 text-sm font-semibold text-primary">Panduan Teknis</p>
-    <h1 class="mt-2 text-3xl font-bold">Auto Mapping</h1>
+    <h1 class="mt-2 text-2xl font-bold">Auto Mapping</h1>
     <p class="mt-2 max-w-3xl text-sm leading-6 text-text-muted">
       Auto Mapping menerima transaksi JSON dari sistem eksternal, mengenali pola yang sudah
       disimpan, lalu membuat jurnal balance secara otomatis.

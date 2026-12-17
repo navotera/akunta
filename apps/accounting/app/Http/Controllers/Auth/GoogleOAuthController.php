@@ -73,7 +73,7 @@ final class GoogleOAuthController extends Controller
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
 
-        return redirect()->away(rtrim((string) config('app.spa_url'), '/').'/dashboard');
+        return redirect()->away(rtrim((string) config('app.spa_url'), '/').'/dashboard?resume=1');
     }
 
     private function assertStandaloneGoogle(string $provider): void

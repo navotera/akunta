@@ -1,4 +1,9 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import { useDataTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { coaTemplateApi, type OrganizationCoaTemplate } from '$lib/api/coa-templates.js';
   import { onboardingApi, type CoaTemplate } from '$lib/api/onboarding.js';
@@ -9,6 +14,7 @@
   // Akun ("Simpan sebagai template" on the Bagan Akun page), which is edited in
   // the existing account editor — there is no separate template editor.
   let templates = $state<OrganizationCoaTemplate[]>([]);
+  const table = useDataTable(() => templates);
   let available = $state<CoaTemplate[]>([]);
   let loading = $state(false);
   let error = $state<string | null>(null);
@@ -81,7 +87,10 @@
 </script>
 
 <section data-testid="org-coa-templates">
-  <h2 class="text-lg font-bold">Template Bagan Akun</h2>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-bold">Template Bagan Akun</h2>
+    <TableSearch {table} />
+  </div>
   <p class="mt-1 text-sm text-text-muted">
     Template milik organisasi Anda. Hanya organisasi Anda yang dapat melihat, memakai, dan
     menghapusnya. Salin template bawaan atau template organisasi, atau simpan Bagan Akun sebuah
@@ -109,17 +118,15 @@
   >
     <label class="block">
       <span class="mb-1 block text-xs font-semibold">Salin dari</span>
-      <select
-        class="w-full rounded-md border border-border-default px-3 py-2 text-sm"
+      <Select
         bind:value={copyFrom}
-        data-testid="coa-copy-from"
-      >
-        {#each available as template (template.key)}
-          <option value={template.key}>
-            {template.label}{template.key.startsWith('org:') ? ' (organisasi)' : ''}
-          </option>
-        {/each}
-      </select>
+        options={available.map((template) => ({
+          value: template.key,
+          label: `${template.label}${template.key.startsWith('org:') ? ' (organisasi)' : ''}`,
+        }))}
+        ariaLabel="Salin dari"
+        testId="coa-copy-from"
+      />
     </label>
     <label class="block">
       <span class="mb-1 block text-xs font-semibold">Nama template baru</span>
@@ -143,14 +150,14 @@
     <table class="ak-table">
       <thead>
         <tr>
-          <th>Nama</th>
-          <th>Asal</th>
-          <th class="text-right">Akun</th>
+          <SortTh {table} field="name">Nama</SortTh>
+          <SortTh {table} field="source_type">Asal</SortTh>
+          <SortTh {table} field="accounts_count" class="text-right">Akun</SortTh>
           <th></th>
         </tr>
       </thead>
       <tbody>
-        {#each templates as template (template.id)}
+        {#each table.rows as template (template.id)}
           <tr>
             <td>
               <p class="text-sm font-semibold">{template.name}</p>
@@ -186,5 +193,6 @@
         {/each}
       </tbody>
     </table>
+    <TablePager {table} label="Navigasi template bagan akun" />
   </div>
 </section>

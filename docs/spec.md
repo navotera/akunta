@@ -919,6 +919,19 @@ Seluruh ringkasan dashboard dibatasi oleh entitas aktif dan periode aktif. Clien
 mengirim ID keduanya, backend wajib memastikan periode tersebut dimiliki oleh
 entitas aktif, dan hanya jurnal pada pasangan entity-periode itu yang boleh masuk
 ke metrik periode. Saldo neraca ditampilkan sampai tanggal akhir periode aktif.
+
+Amendment 2026-12-16 — filter tahun/bulan: dashboard Intern secara default
+menampilkan satu tahun kalender dari tahun periode aktif, dan user dapat
+mengganti tahun atau mempersempitnya ke satu bulan. Dengan `year` (dan opsional
+`month`), metrik memakai jurnal posted entitas aktif berdasarkan rentang tanggal
+tersebut sehingga satu tahun dapat mencakup beberapa periode; pembanding adalah
+tahun atau bulan sebelumnya, dan saldo neraca dihitung sampai akhir rentang.
+Tanpa `year`, perilaku periode aktif di atas tetap berlaku. Tombol Download
+(`GET /api/v1/spa/widgets/financial-pulse/export`) mengunduh workbook
+xlsx untuk filter yang sama: Ringkasan (Saldo Kas & Bank, Pendapatan, Beban,
+Laba Bersih), Tren Pendapatan & Beban, dan pivot Komposisi Pendapatan per akun
+per bulan dengan Grand Total. Endpoint ini memakai permission `dashboard.read`
+yang sama dengan dashboard, sehingga Inspector tetap tidak dapat mengaksesnya.
 Pergantian entitas atau periode wajib memuat ulang seluruh ringkasan agar data
 dari konteks sebelumnya tidak tertinggal di UI. Pilihan periode dari entitas
 sebelumnya wajib dibuang ketika workspace diganti; karena PT. Fake Data hanya
@@ -1211,13 +1224,21 @@ atau menggabungkan saldo Intern dengan Fiskal.
 
 **Export:** PDF, Excel (xlsx), CSV.
 
+Amendment 2026-12-16 — Download Laba Rugi: tombol Download pada halaman Laba
+Rugi mengunduh xlsx untuk rentang Mulai–Sampai yang sedang ditampilkan melalui
+`GET /api/v1/spa/reports/income-statement/export` (`period_start`,
+`period_end`, `journal_mode`). Endpoint memakai validasi dan otorisasi yang sama
+dengan laporan JSON: permission `report.read` serta akses buku Intern/Fiskal
+(Inspector hanya Fiskal). Mode `both` menghasilkan sheet Intern dan Fiskal
+terpisah, bukan saldo gabungan.
+
 **Filter tanggal laporan (implementasi):** halaman laporan memakai satu filter bersama dengan dua mode. `Periode` (default) memilih periode workspace, diawali periode aktif; tanggal awal-akhirnya tidak dicetak di samping atau di dalam dropdown, melainkan muncul sebagai tooltip saat dropdown dan opsinya di-hover; `Rentang Tanggal` default 1 Januari tahun berjalan sampai hari ini. Neraca Saldo bersifat per tanggal sehingga memakai tanggal akhir periode atau satu input `Per Tanggal`.
 
 **Tata letak filter dan pembanding (implementasi):** satu baris filter di atas tabel memuat mode Periode/Rentang Tanggal, pilihan periode, centang `Bandingkan periode sebelumnya` (hanya Neraca, Laba Rugi, Neraca Saldo; tidak tersedia pada mode `Intern & Fiskal`), tombol ikon `Tampilkan`, dan tombol `Unduh PDF`; di sebelah pilihan buku (Intern/Fiskal/Intern & Fiskal) tidak ada kontrol lain. Periode sebelumnya = periode terdekat yang berakhir sebelum periode terpilih; bila tidak ada, atau pada rentang tanggal kustom, dipakai rentang dengan jumlah hari sama tepat sebelum tanggal mulai. Tabel dan PDF menambah kolom `Sebelumnya` dan `Selisih` (nilai periode ini dikurangi nilai periode sebelumnya) dengan akun dicocokkan per ID akun, dan PDF mencetak baris `Pembanding`. Pembanding memakai endpoint laporan yang sama (`report.read`) dengan tanggal periode sebelumnya dan hanya tampil bagi pemilik izin `report.compare` yang bukan profil Inspector; izin ini bawaan Supervisor.
 
 **Dalam ribuan (implementasi):** centang `Dalam ribuan` pada baris filter menghilangkan tiga angka terakhir pada semua angka rupiah kelima laporan (nilai dibagi 1.000 lalu dibulatkan ke bilangan bulat; total dibulatkan dari nilai exact sehingga jumlah baris yang dibulatkan dapat berbeda satu satuan dari total). Subjudul laporan menandai `dalam ribuan Rupiah`. Pilihan diingat per browser. Popup PDF memulai dengan pilihan yang sama dan punya centang sendiri; PDF mencetak baris `Dalam ribuan Rupiah` di bawah judul. Persentase perubahan pada pembanding tidak terpengaruh. Ini pilihan tampilan, tanpa permission dan tanpa perubahan data.
 
-**Unduh PDF (implementasi):** Neraca, Laba Rugi, Neraca Saldo, Buku Besar, dan Buku Pembantu memiliki tombol `Unduh PDF`. Dokumen dibuat di browser dari data laporan yang sedang tampil (buku Intern, Fiskal, atau berdampingan), sehingga tidak ada data tambahan; tombolnya hanya tampil bagi pemilik izin `report.export_pdf` (bawaan Supervisor) dan tidak pernah bagi Inspector Fiskal. Di dalam popup, `Bandingkan periode sebelumnya` adalah centang tersendiri (muncul bila izin `report.compare` ada dan bukan mode `Intern & Fiskal`); tanpa dicentang PDF tidak memuat pembanding, dan data periode sebelumnya diambil saat dicentang bila layar belum membandingkan. Detail izin ada di `docs/permission-management.md`. Header setiap halaman berbentuk kop: nama workspace dan, bila dicentang (default aktif), alamat perusahaan dari Entity Profile, rata tengah dan ditutup garis tipis. Alamat dikirim melalui payload `/api/v1/me` per workspace sehingga tersedia bagi semua anggota workspace tanpa akses admin. Popup memuat pratinjau HTML di iframe (tanpa skrip) yang diperbarui langsung saat opsi berubah; pratinjau diputar ulang dari perintah gambar yang direkam pada proses tata letak PDF yang sama, sehingga identik dengan file, dan PDF sungguhan baru dibuat saat tombol Unduh PDF ditekan. Popup opsi mengatur tanggal/jam dibuat, nama pembuat, nomor halaman, catatan kaki, dan orientasi; pilihan (selain orientasi) diingat per workspace di browser.
+**Unduh PDF (implementasi):** Neraca, Neraca Saldo, Buku Besar, dan Buku Pembantu memiliki tombol `Unduh PDF`. Laba Rugi memakai satu tombol `Download` yang membuka pilihan format: `Excel` mengunduh xlsx dari server; `PDF` membuka popup PDF yang sama bagi pemilik izin `report.export_pdf`, dan bagi pengguna tanpa izin itu tetap mengunduh PDF dari server (endpoint export, `report.read`). Dokumen dibuat di browser dari data laporan yang sedang tampil (buku Intern, Fiskal, atau berdampingan), sehingga tidak ada data tambahan; tombolnya hanya tampil bagi pemilik izin `report.export_pdf` (bawaan Supervisor) dan tidak pernah bagi Inspector Fiskal. Di dalam popup, `Bandingkan periode sebelumnya` adalah centang tersendiri (muncul bila izin `report.compare` ada dan bukan mode `Intern & Fiskal`); tanpa dicentang PDF tidak memuat pembanding, dan data periode sebelumnya diambil saat dicentang bila layar belum membandingkan. Detail izin ada di `docs/permission-management.md`. Header setiap halaman berbentuk kop: nama workspace dan, bila dicentang (default aktif), alamat perusahaan dari Entity Profile, rata tengah dan ditutup garis tipis. Alamat dikirim melalui payload `/api/v1/me` per workspace sehingga tersedia bagi semua anggota workspace tanpa akses admin. Popup memuat pratinjau HTML di iframe (tanpa skrip) yang diperbarui langsung saat opsi berubah; pratinjau diputar ulang dari perintah gambar yang direkam pada proses tata letak PDF yang sama, sehingga identik dengan file, dan PDF sungguhan baru dibuat saat tombol Unduh PDF ditekan. Popup opsi mengatur tanggal/jam dibuat, nama pembuat, nomor halaman, catatan kaki, dan orientasi; pilihan (selain orientasi) diingat per workspace di browser.
 
 **Consolidated report:** Untuk multi-entitas mode parent-subsidiary — konsolidasi otomatis dengan eliminasi transaksi intercompany.
 

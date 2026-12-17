@@ -15,12 +15,12 @@ export interface MergedBalanceRow {
 
 /** Combine Intern and Fiskal lines of a balance-sheet section by account, sorted by code. */
 export function mergeBalanceRows(
-  internal: BalanceSheetSection,
+  internal: BalanceSheetSection | undefined,
   fiscalSection?: BalanceSheetSection,
 ): MergedBalanceRow[] {
   const rows = new Map<string, MergedBalanceRow>();
 
-  for (const row of internal.lines) {
+  for (const row of internal?.lines ?? []) {
     rows.set(row.id, {
       id: row.id,
       code: row.code,

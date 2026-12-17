@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { ArrowLeft, ArrowRight, ChevronRight, CircleCheck } from '@lucide/svelte';
+  import Select from '$lib/components/ui/Select.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -49,7 +51,7 @@
       const entry = await organizationOnboardingApi.status();
       entryState = entry.state;
       if (entry.state === 'ready') {
-        goto('/dashboard', { replaceState: true });
+        await enterDashboard();
         return;
       }
       if (entry.state === 'workspace_missing' || entry.state === 'no_role') {
@@ -163,8 +165,14 @@
     }
   }
 
+  // The cached organization state still says the wizard is unfinished; the shell would bounce back here.
+  async function enterDashboard() {
+    await auth.refresh();
+    await goto('/dashboard', { replaceState: true });
+  }
+
   function finish() {
-    goto('/dashboard');
+    void enterDashboard();
   }
 
   async function redirectIfInstallationCompleted(exception: unknown): Promise<boolean> {
@@ -200,7 +208,7 @@
           {s.n}
         </span>
         <span>{s.label}</span>
-        {#if s.n < 4}<span class="text-text-muted/50">→</span>{/if}
+        {#if s.n < 4}<ChevronRight class="h-3.5 w-3.5 text-text-muted/50" aria-hidden="true" />{/if}
       </li>
     {/each}
   </ol>
@@ -245,15 +253,11 @@
         </label>
         <label class="block">
           <span class="mb-1 block font-medium">Badan Usaha</span>
-          <select
-            class="w-full rounded-md border border-border-default px-3 py-2"
+          <Select
             bind:value={legalForm}
-          >
-            <option value="PT">PT</option>
-            <option value="CV">CV</option>
-            <option value="UD">UD</option>
-            <option value="Yayasan">Yayasan</option>
-          </select>
+            options={['PT', 'CV', 'UD', 'Yayasan'].map((form) => ({ value: form, label: form }))}
+            ariaLabel="Badan Usaha"
+          />
         </label>
       </div>
       <div class="mt-5 flex justify-end">
@@ -384,8 +388,9 @@
       <div class="mt-5 flex justify-between">
         <button
           type="button"
-          class="text-sm text-text-muted hover:text-text-default"
-          onclick={() => (step = 2)}>← Kembali</button
+          class="inline-flex items-center gap-1 text-sm text-text-muted hover:text-text-default"
+          onclick={() => (step = 2)}
+          ><ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" /> Kembali</button
         >
         <button
           type="button"
@@ -401,17 +406,17 @@
 
   {#if step === 4}
     <section class="rounded-lg border border-paid bg-paid-light p-6 text-center">
-      <span class="block text-3xl mb-2">✓</span>
+      <CircleCheck class="mx-auto mb-2 h-8 w-8 text-paid" aria-hidden="true" />
       <h2 class="text-lg font-bold text-paid">Selesai</h2>
       <p class="mt-1 text-sm text-text-muted">
         {status?.account_count ?? 0} akun, {status?.period_count ?? 0} periode siap.
       </p>
       <button
         type="button"
-        class="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active"
+        class="mt-4 inline-flex items-center gap-1 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active"
         onclick={finish}
       >
-        Ke Dashboard →
+        Ke Dashboard <ArrowRight class="h-4 w-4" aria-hidden="true" />
       </button>
     </section>
   {/if}

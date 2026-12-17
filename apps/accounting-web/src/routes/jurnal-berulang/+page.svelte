@@ -1,4 +1,16 @@
 <script lang="ts">
+  import Dialog from '$lib/components/ui/Dialog.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useDataTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -186,10 +198,11 @@
   function fieldErr(name: string): string | null {
     return formErrors?.[name]?.[0] ?? null;
   }
-  const listReturn = createListReturn(
+  const table = useDataTable(() => items);
+  const listReturn = createListReturn<{ table?: TableState }>(
     'recurring',
-    () => ({}),
-    () => {},
+    () => ({ table: tableState(table) }),
+    (saved) => restoreTableState(table, saved.table),
     () => !loading && !(editing || creating),
   );
 </script>
@@ -199,8 +212,9 @@
     <div>
       <p class="text-xs font-medium text-text-muted">Jurnal / Jurnal Berulang</p>
       <h1 class="text-2xl font-bold">Jurnal Berulang</h1>
-      <p class="text-sm text-text-muted">{items.length} schedule</p>
+      <p class="mt-1 text-sm text-text-muted">{items.length} schedule</p>
     </div>
+    <TableSearch {table} placeholder="Cari jadwal…" />
     {#if can('recurring.create')}
       <button
         type="button"
@@ -225,16 +239,21 @@
       <table class="w-full text-sm">
         <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
           <tr>
-            <th class="px-4 py-3 text-left">Nama</th>
-            <th class="px-4 py-3 text-left">Template</th>
-            <th class="px-4 py-3 text-left">Frekuensi</th>
-            <th class="px-4 py-3 text-left">Mulai</th>
-            <th class="px-4 py-3 text-left">Next Run</th>
-            <th class="px-4 py-3 text-left">Status</th>
+            <SortTh {table} field="name" class="px-4 py-3 text-left">Nama</SortTh>
+            <SortTh
+              {table}
+              field={(row) => row.template_code ?? row.template_id.slice(0, 8)}
+              name="template_code"
+              class="px-4 py-3 text-left">Template</SortTh
+            >
+            <SortTh {table} field="frequency" class="px-4 py-3 text-left">Frekuensi</SortTh>
+            <SortTh {table} field="start_date" class="px-4 py-3 text-left">Mulai</SortTh>
+            <SortTh {table} field="next_run_at" class="px-4 py-3 text-left">Next Run</SortTh>
+            <SortTh {table} field="status" class="px-4 py-3 text-left">Status</SortTh>
           </tr>
         </thead>
         <tbody>
-          {#each items as r (r.id)}
+          {#each table.rows as r (r.id)}
             <tr
               class="border-t border-border-soft hover:bg-page-bg cursor-pointer"
               data-return-row={`recurring:${r.id}`}
@@ -266,108 +285,98 @@
           {/each}
         </tbody>
       </table>
+      <TablePager {table} label="Navigasi halaman jadwal" />
     </div>
   {/if}
 </div>
 
 {#if creating || editing}
-  <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4"
-    onclick={closeForm}
+  <Dialog
+    open
+    title={editing ? `${canSaveSchedule ? 'Edit' : 'Detail'} ${editing.name}` : 'Schedule Baru'}
+    onClose={closeForm}
   >
-    <div
-      class="w-full max-w-lg rounded-lg bg-card-bg p-6 shadow-lg"
-      onclick={(e) => e.stopPropagation()}
-      role="dialog"
+    {#if !canSaveSchedule}
+      <PermissionNotice
+        class="mb-4"
+        testId="recurring-read-only-notice"
+        message={readOnlyNotice('mengedit jadwal jurnal berulang')}
+      />
+    {/if}
+    <fieldset
+      disabled={!can(editing ? 'recurring.update' : 'recurring.create')}
+      class="grid grid-cols-2 gap-3 text-sm"
     >
-      <h2 class="mb-4 text-lg font-bold">
-        {editing ? `${canSaveSchedule ? 'Edit' : 'Detail'} ${editing.name}` : 'Schedule Baru'}
-      </h2>
-      {#if !canSaveSchedule}
-        <PermissionNotice
-          class="mb-4"
-          testId="recurring-read-only-notice"
-          message={readOnlyNotice('mengedit jadwal jurnal berulang')}
+      <label class="col-span-2">
+        <span class="block font-medium mb-1">Template <span class="text-danger">*</span></span>
+        <Combobox
+          options={templates.map((t) => ({
+            id: t.id,
+            label: t.name,
+            code: t.code,
+            sublabel: t.description ?? null,
+          }))}
+          value={form.template_id}
+          placeholder="Cari template (kode atau nama)…"
+          onSelect={(id) => (form.template_id = id)}
         />
+        {#if fieldErr('template_id')}<span class="text-xs text-danger"
+            >{fieldErr('template_id')}</span
+          >{/if}
+      </label>
+      <label class="col-span-2">
+        <span class="block font-medium mb-1">Nama <span class="text-danger">*</span></span>
+        <input
+          class="w-full rounded-md border border-border-default px-2 py-1.5"
+          bind:value={form.name}
+        />
+        {#if fieldErr('name')}<span class="text-xs text-danger">{fieldErr('name')}</span>{/if}
+      </label>
+      <label>
+        <span class="block font-medium mb-1">Frekuensi</span>
+        <Select
+          bind:value={form.frequency}
+          options={[
+            { value: 'daily', label: 'Harian' },
+            { value: 'weekly', label: 'Mingguan' },
+            { value: 'monthly', label: 'Bulanan' },
+            { value: 'quarterly', label: 'Triwulan' },
+            { value: 'yearly', label: 'Tahunan' },
+          ]}
+          ariaLabel="Frekuensi"
+        />
+      </label>
+      <label>
+        <span class="block font-medium mb-1">Tgl/Hari</span>
+        <input
+          type="number"
+          min="1"
+          max="31"
+          class="w-full rounded-md border border-border-default px-2 py-1.5"
+          bind:value={form.day}
+        />
+      </label>
+      <label>
+        <span class="block font-medium mb-1">Mulai <span class="text-danger">*</span></span>
+        <DateInput value={form.start_date} onChange={(iso) => (form.start_date = iso)} />
+      </label>
+      <label>
+        <span class="block font-medium mb-1">Selesai (opsional)</span>
+        <DateInput value={form.end_date ?? ''} onChange={(iso) => (form.end_date = iso || null)} />
+      </label>
+      <label class="col-span-2 flex items-center gap-2">
+        <Checkbox bind:checked={form.auto_post} disabled={!can('journal.post')} />
+        <span>Auto-post setelah jalankan</span>
+      </label>
+      {#if canSaveSchedule && !can('journal.post')}
+        <p class="col-span-2 -mt-2 text-xs text-text-muted" data-testid="recurring-auto-post-hint">
+          Pilihan auto-post memerlukan izin menyetujui dan menyimpan jurnal.
+        </p>
       {/if}
-      <fieldset
-        disabled={!can(editing ? 'recurring.update' : 'recurring.create')}
-        class="grid grid-cols-2 gap-3 text-sm"
-      >
-        <label class="col-span-2">
-          <span class="block font-medium mb-1">Template <span class="text-danger">*</span></span>
-          <Combobox
-            options={templates.map((t) => ({
-              id: t.id,
-              label: t.name,
-              code: t.code,
-              sublabel: t.description ?? null,
-            }))}
-            value={form.template_id}
-            placeholder="Cari template (kode atau nama)…"
-            onSelect={(id) => (form.template_id = id)}
-          />
-          {#if fieldErr('template_id')}<span class="text-xs text-danger"
-              >{fieldErr('template_id')}</span
-            >{/if}
-        </label>
-        <label class="col-span-2">
-          <span class="block font-medium mb-1">Nama <span class="text-danger">*</span></span>
-          <input
-            class="w-full rounded-md border border-border-default px-2 py-1.5"
-            bind:value={form.name}
-          />
-          {#if fieldErr('name')}<span class="text-xs text-danger">{fieldErr('name')}</span>{/if}
-        </label>
-        <label>
-          <span class="block font-medium mb-1">Frekuensi</span>
-          <select
-            class="w-full rounded-md border border-border-default px-2 py-1.5"
-            bind:value={form.frequency}
-          >
-            <option value="daily">Harian</option>
-            <option value="weekly">Mingguan</option>
-            <option value="monthly">Bulanan</option>
-            <option value="quarterly">Triwulan</option>
-            <option value="yearly">Tahunan</option>
-          </select>
-        </label>
-        <label>
-          <span class="block font-medium mb-1">Tgl/Hari</span>
-          <input
-            type="number"
-            min="1"
-            max="31"
-            class="w-full rounded-md border border-border-default px-2 py-1.5"
-            bind:value={form.day}
-          />
-        </label>
-        <label>
-          <span class="block font-medium mb-1">Mulai <span class="text-danger">*</span></span>
-          <DateInput value={form.start_date} onChange={(iso) => (form.start_date = iso)} />
-        </label>
-        <label>
-          <span class="block font-medium mb-1">Selesai (opsional)</span>
-          <DateInput
-            value={form.end_date ?? ''}
-            onChange={(iso) => (form.end_date = iso || null)}
-          />
-        </label>
-        <label class="col-span-2 flex items-center gap-2">
-          <input type="checkbox" bind:checked={form.auto_post} disabled={!can('journal.post')} />
-          <span>Auto-post setelah jalankan</span>
-        </label>
-        {#if canSaveSchedule && !can('journal.post')}
-          <p
-            class="col-span-2 -mt-2 text-xs text-text-muted"
-            data-testid="recurring-auto-post-hint"
-          >
-            Pilihan auto-post memerlukan izin menyetujui dan menyimpan jurnal.
-          </p>
-        {/if}
-      </fieldset>
+    </fieldset>
 
-      <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
+    {#snippet footer()}
+      <div class="flex w-full flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap gap-2">
           {#if editing}
             {#if editing.status === 'active' && can('recurring.update')}
@@ -428,6 +437,6 @@
           {/if}
         </div>
       </div>
-    </div>
-  </div>
+    {/snippet}
+  </Dialog>
 {/if}

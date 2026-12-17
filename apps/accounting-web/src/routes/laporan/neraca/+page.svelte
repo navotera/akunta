@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ReportFilterNote from '$lib/components/datatable/ReportFilterNote.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -15,6 +18,7 @@
   import { createReportRange } from '$lib/components/reporting/report-range.svelte.js';
   import BalanceSheetTable from '$lib/components/reporting/BalanceSheetTable.svelte';
   import { formatDate } from '$lib/utils/date.js';
+  import { mergeBalanceRows } from '$lib/components/reporting/report-merge.js';
   import BookToggle, { type BookToggleValue } from '$lib/components/reporting/BookToggle.svelte';
 
   const range = createReportRange();
@@ -28,6 +32,19 @@
   let isInspector = $derived(isFiscalInspector());
   let loading = $state(false);
   let error = $state<string | null>(null);
+  let query = $state('');
+
+  const fiscal = $derived(journalMode === 'both' ? report?.fiscal : undefined);
+
+  // Second figure per account: Fiskal (side by side) or the previous period (comparison).
+  const second = $derived(fiscal ?? previousReport ?? undefined);
+  const assetRows = $derived(mergeBalanceRows(report?.assets, second?.assets));
+  const liabilityRows = $derived(mergeBalanceRows(report?.liabilities, second?.liabilities));
+  const equityRows = $derived(mergeBalanceRows(report?.equity, second?.equity));
+  const assetsTable = useStaticTable(() => assetRows);
+  const liabilitiesTable = useStaticTable(() => liabilityRows);
+  const equityTable = useStaticTable(() => equityRows);
+  const tables = [assetsTable, liabilitiesTable, equityTable];
 
   async function load() {
     if (range.start > range.end) {
@@ -126,6 +143,14 @@
       onCompareChange={load}
     />
     <ReportRunButton onclick={load} {loading} testId="report-run" />
+    <TableSearch
+      table={tables}
+      bind:value={query}
+      scope={['code', 'name']}
+      placeholder="Cari kode atau nama akun…"
+      class="ml-auto"
+      testid="report-search"
+    />
   {/snippet}
 
   {#if error}
@@ -133,10 +158,15 @@
   {:else if !report}
     <div class="p-6 text-center text-text-muted">Memuat…</div>
   {:else}
+    <ReportFilterNote {tables} {query} />
     <div class="p-5">
       <BalanceSheetTable
         {report}
-        fiscal={journalMode === 'both' ? report.fiscal : undefined}
+        {fiscal}
+        {assetsTable}
+        {liabilitiesTable}
+        {equityTable}
+        {query}
         primaryBook={journalMode === 'fiscal' ? 'fiscal' : 'internal'}
         previous={previousReport ?? undefined}
         currentLabel={`Per ${formatDate(report.as_of)}`}

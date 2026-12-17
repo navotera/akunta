@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { Download } from '@lucide/svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import { auth } from '$lib/stores/auth.svelte.js';
   import { tenant } from '$lib/stores/tenant.svelte.js';
   import { toast } from '$lib/stores/toast.svelte.js';
@@ -29,6 +31,11 @@
     pdfCompareAvailable?: boolean;
     /** Initial state of that checkbox: the page is currently comparing. */
     pdfCompareInitial?: boolean;
+    /**
+     * Replaces "Unduh PDF" with a "Download" button that calls this (a page offering several
+     * formats). The page then opens the PDF dialog itself through `openPdf()`.
+     */
+    download?: (() => void) | null;
   }
 
   let {
@@ -41,6 +48,7 @@
     pdf,
     pdfCompareAvailable = false,
     pdfCompareInitial = false,
+    download,
   }: Props = $props();
 
   const showPdfButton = $derived(pdf !== undefined && canExportReportPdf());
@@ -101,7 +109,7 @@
     }
   }
 
-  async function openPdf() {
+  export async function openPdf() {
     if (!pdf || !canExportReportPdf()) return;
     const compareInitial = pdfCompareAvailable && pdfCompareInitial;
     let spec: ReportPdfSpec;
@@ -140,7 +148,7 @@
       <div>
         <h1 class="text-2xl font-bold leading-tight text-text-default">{title}</h1>
         {#if subtitle}
-          <p class="mt-0.5 text-sm text-text-muted">
+          <p class="mt-1 text-sm text-text-muted">
             {subtitle}{#if reportDisplay.thousands}
               &middot; dalam ribuan Rupiah{/if}
           </p>
@@ -160,15 +168,21 @@
     {#if toolbar}{@render toolbar()}{/if}
     <div class="ml-auto flex items-center gap-3">
       <label class="flex h-9 items-center gap-2 text-sm" title="Hilangkan tiga angka terakhir">
-        <input
-          type="checkbox"
-          checked={reportDisplay.thousands}
-          onchange={(e) => (reportDisplay.thousands = e.currentTarget.checked)}
-          data-testid="report-thousands"
-        />
+        <Checkbox bind:checked={reportDisplay.thousands} testId="report-thousands" />
         Dalam ribuan
       </label>
-      {#if showPdfButton}
+      {#if download !== undefined}
+        <button
+          type="button"
+          class="inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!download}
+          onclick={() => download?.()}
+          data-testid="report-download"
+        >
+          <Download class="h-4 w-4" aria-hidden="true" />
+          Download
+        </button>
+      {:else if showPdfButton}
         <button
           type="button"
           class="inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-not-allowed disabled:opacity-50"
@@ -176,20 +190,7 @@
           onclick={openPdf}
           data-testid="report-pdf-open"
         >
-          <svg
-            class="h-4 w-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 3v12" />
-            <path d="m7 10 5 5 5-5" />
-            <path d="M5 21h14" />
-          </svg>
+          <Download class="h-4 w-4" aria-hidden="true" />
           Unduh PDF
         </button>
       {/if}

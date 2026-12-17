@@ -1,4 +1,10 @@
 <script lang="ts">
+  import { Collapsible } from 'bits-ui';
+  import ChevronIcon from '$lib/components/ui/ChevronIcon.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
+  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
+  import { useStaticTable } from '$lib/components/datatable/table.svelte';
   import { permissionsApi, type PermissionManagementData } from '$lib/api/permissions.js';
   import { roleManagementApi, type ManagedUser } from '$lib/api/role-management.js';
   import { tenant } from '$lib/stores/tenant.svelte.js';
@@ -29,7 +35,9 @@
   let requestId = 0;
 
   const selected = $derived(data?.roles.find((role) => role.code === selectedCode));
-  const groups = $derived([...new Set(data?.catalog.map((item) => item.group) ?? [])]);
+  const permissionTable = useStaticTable(() =>
+    [...new Set(data?.catalog.map((item) => item.group) ?? [])].map((group) => ({ group })),
+  );
   const filteredRoles = $derived(
     data?.roles.filter((role) =>
       [role.name, role.description ?? '', role.code].some((value) =>
@@ -344,37 +352,43 @@
           data-testid="create-role">+ Role Baru</button
         >
         <div
-          class="mt-3 max-h-80 overflow-y-auto divide-y divide-border-soft rounded-md border border-border-default xl:max-h-[38rem]"
-          role="group"
-          aria-label="Daftar role"
+          class="mt-3 max-h-80 overflow-y-auto rounded-md border border-border-default xl:max-h-[38rem]"
         >
-          {#each filteredRoles as role (role.code)}
-            <button
-              type="button"
-              class="w-full px-3 py-3 text-left text-sm hover:bg-page-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 {selectedCode ===
-                role.code && !creating
-                ? 'bg-primary-light text-primary'
-                : ''}"
-              aria-pressed={selectedCode === role.code && !creating}
+          {#if filteredRoles.length > 0}
+            <SegmentedControl
+              value={creating ? '' : selectedCode}
+              options={filteredRoles.map((role) => ({
+                value: role.code,
+                testId: 'select-role-' + role.code,
+              }))}
+              onValueChange={chooseRole}
               disabled={busy}
-              onclick={() => chooseRole(role.code)}
-              data-testid={'select-role-' + role.code}
+              orientation="vertical"
+              ariaLabel="Daftar role"
+              class="divide-y divide-border-soft"
+              itemClass={(_, active) =>
+                `w-full px-3 py-3 text-left text-sm hover:bg-page-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 ${
+                  active ? 'bg-primary-light text-primary' : ''
+                }`}
             >
-              <span class="block font-semibold"
-                >{role.name}{#if changed(role.code)}<span
-                    class="ml-1 text-xs"
-                    aria-label="Perubahan belum disimpan">*</span
-                  >{/if}</span
-              >
-              <span class="mt-1 block text-xs text-text-muted"
-                >{role.is_preset === false ? 'Custom' : 'Bawaan'} · {(drafts[role.code] ?? [])
-                  .length} izin · {(role.workspace_ids ?? [data.entity_id]).length} workspace · {role.member_count ??
-                  0} user</span
-              >
-            </button>
+              {#snippet item(option)}
+                {@const role = filteredRoles.find((entry) => entry.code === option.value)!}
+                <span class="block font-semibold"
+                  >{role.name}{#if changed(role.code)}<span
+                      class="ml-1 text-xs"
+                      aria-label="Perubahan belum disimpan">*</span
+                    >{/if}</span
+                >
+                <span class="mt-1 block text-xs text-text-muted"
+                  >{role.is_preset === false ? 'Custom' : 'Bawaan'} · {(drafts[role.code] ?? [])
+                    .length} izin · {(role.workspace_ids ?? [data?.entity_id]).length} workspace · {role.member_count ??
+                    0} user</span
+                >
+              {/snippet}
+            </SegmentedControl>
           {:else}
             <p class="p-3 text-sm text-text-muted">Tidak ada role yang cocok. Coba nama lain.</p>
-          {/each}
+          {/if}
         </div>
       </div>
 
@@ -406,13 +420,15 @@
             >
             {#if creating}
               <label class="mt-3 block text-sm font-medium"
-                >Salin izin awal dari<select
-                  class="mt-1 w-full rounded-md border border-border-default px-3 py-2 font-normal"
+                >Salin izin awal dari<Select
                   bind:value={baseRole}
-                  ><option value="">Role kosong</option>{#each data.roles as role}<option
-                      value={role.code}>{role.name}</option
-                    >{/each}</select
-                ></label
+                  options={[
+                    { value: '', label: 'Role kosong' },
+                    ...data.roles.map((role) => ({ value: role.code, label: role.name })),
+                  ]}
+                  class="mt-1 w-full font-normal"
+                  ariaLabel="Salin izin awal dari"
+                /></label
               >
               <p class="mt-2 text-xs text-text-muted">
                 Izin disalin sekali dan dapat diatur sendiri. Setelah role dibuat, simpan izinnya
@@ -473,39 +489,24 @@
               Inspector Fiskal hanya membaca buku Fiskal. Akses Intern, dashboard, dan perubahan
               data dikunci, termasuk pada salinan role ini.
             </p>{/if}
-          <div
+          <SegmentedControl
+            value={activeTab}
+            options={[
+              { value: 'permissions', label: 'Izin' },
+              { value: 'workspaces', label: 'Workspace' },
+              { value: 'members', label: 'Anggota' },
+            ]}
+            onValueChange={(tab) => {
+              activeTab = tab;
+              if (tab === 'members' && !members) void loadMembers();
+            }}
+            ariaLabel="Detail role"
             class="mt-4 flex gap-4 border-b border-border-default"
-            role="group"
-            aria-label="Detail role"
-          >
-            <button
-              type="button"
-              class="border-b-2 px-1 py-2 text-sm font-semibold {activeTab === 'permissions'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-text-muted'}"
-              aria-pressed={activeTab === 'permissions'}
-              onclick={() => (activeTab = 'permissions')}>Izin</button
-            >
-            <button
-              type="button"
-              class="border-b-2 px-1 py-2 text-sm font-semibold {activeTab === 'workspaces'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-text-muted'}"
-              aria-pressed={activeTab === 'workspaces'}
-              onclick={() => (activeTab = 'workspaces')}>Workspace</button
-            >
-            <button
-              type="button"
-              class="border-b-2 px-1 py-2 text-sm font-semibold {activeTab === 'members'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-text-muted'}"
-              aria-pressed={activeTab === 'members'}
-              onclick={() => {
-                activeTab = 'members';
-                if (!members) void loadMembers();
-              }}>Anggota</button
-            >
-          </div>
+            itemClass={(_, active) =>
+              `border-b-2 px-1 py-2 text-sm font-semibold ${
+                active ? 'border-primary text-primary' : 'border-transparent text-text-muted'
+              }`}
+          />
           {#if activeTab === 'permissions'}
             <div
               class="sticky top-0 z-10 mt-3 flex flex-wrap items-center justify-end gap-3 border-b border-border-default bg-card-bg py-3"
@@ -553,72 +554,67 @@
                     ></tr
                   ></thead
                 >
-                {#each groups as group, index}
+                {#each permissionTable.rows as { group }, index}
                   {@const permissions = data.catalog.filter((item) => item.group === group)}
                   {@const expanded = expandedGroups.includes(group)}
                   {@const groupId = 'permission-group-' + index}
-                  <tbody
-                    ><tr class="border-t border-border-default bg-page-bg"
-                      ><th scope="row" class="text-left font-semibold"
-                        ><button
-                          type="button"
-                          class="flex w-full items-center gap-2 px-3 py-3 text-left hover:bg-page-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
-                          aria-expanded={expanded}
-                          aria-controls={groupId}
-                          onclick={() =>
-                            (expandedGroups = expanded
-                              ? expandedGroups.filter((item) => item !== group)
-                              : [...expandedGroups, group])}
-                          ><svg
-                            class="h-4 w-4 shrink-0"
-                            style:transform={expanded ? 'rotate(90deg)' : undefined}
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                            aria-hidden="true"
-                            ><path
-                              d="m7 4 6 6-6 6"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                            /></svg
-                          ><span>{group}</span></button
-                        ></th
-                      ><td
-                        class="px-2 py-3 text-center tabular-nums"
-                        data-testid={groupId + '-' + selected.code + '-count'}
-                        ><span class="block whitespace-nowrap font-semibold"
-                          >{permissions.filter((item) =>
-                            (drafts[selectedCode] ?? []).includes(item.code),
-                          ).length}/{permissions.length} aktif</span
-                        ></td
-                      ></tr
-                    ></tbody
+                  <Collapsible.Root
+                    open={expanded}
+                    onOpenChange={(open) =>
+                      (expandedGroups = open
+                        ? [...expandedGroups, group]
+                        : expandedGroups.filter((item) => item !== group))}
                   >
-                  <tbody id={groupId} hidden={!expanded}>
-                    {#each permissions as permission}
-                      <tr class="border-t border-border-soft"
-                        ><td class="px-3 py-2.5">{permission.label}</td><td
-                          class="px-3 py-2.5 text-center"
-                          ><input
-                            type="checkbox"
-                            class="h-4 w-4 accent-primary"
-                            checked={(drafts[selectedCode] ?? []).includes(permission.code)}
-                            disabled={busy ||
-                              (selected.allowed_permissions !== undefined &&
-                                !selected.allowed_permissions.includes(permission.code))}
-                            aria-label={selected.name + ': ' + permission.label}
-                            title={selected.defaults.includes(permission.code)
-                              ? 'Bawaan: diizinkan'
-                              : 'Bawaan: tidak diizinkan'}
-                            data-testid={'permission-' + selectedCode + '-' + permission.code}
-                            onchange={(event) =>
-                              toggle(permission.code, event.currentTarget.checked)}
-                          /></td
-                        ></tr
+                    {#snippet child()}
+                      <tbody
+                        ><tr class="border-t border-border-default bg-page-bg"
+                          ><th scope="row" class="text-left font-semibold"
+                            ><Collapsible.Trigger
+                              class="flex w-full items-center gap-2 px-3 py-3 text-left hover:bg-page-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
+                              ><ChevronIcon
+                                open={expanded}
+                                collapsed="right"
+                                class="h-4 w-4"
+                              /><span>{group}</span></Collapsible.Trigger
+                            ></th
+                          ><td
+                            class="px-2 py-3 text-center tabular-nums"
+                            data-testid={groupId + '-' + selected.code + '-count'}
+                            ><span class="block whitespace-nowrap font-semibold"
+                              >{permissions.filter((item) =>
+                                (drafts[selectedCode] ?? []).includes(item.code),
+                              ).length}/{permissions.length} aktif</span
+                            ></td
+                          ></tr
+                        ></tbody
                       >
-                    {/each}
-                  </tbody>
+                      <Collapsible.Content id={groupId}>
+                        {#snippet child({ props })}
+                          <tbody {...props}>
+                            {#each permissions as permission}
+                              <tr class="border-t border-border-soft"
+                                ><td class="px-3 py-2.5">{permission.label}</td><td
+                                  class="px-3 py-2.5 text-center"
+                                  ><Checkbox
+                                    checked={(drafts[selectedCode] ?? []).includes(permission.code)}
+                                    disabled={busy ||
+                                      (selected.allowed_permissions !== undefined &&
+                                        !selected.allowed_permissions.includes(permission.code))}
+                                    ariaLabel={selected.name + ': ' + permission.label}
+                                    title={selected.defaults.includes(permission.code)
+                                      ? 'Bawaan: diizinkan'
+                                      : 'Bawaan: tidak diizinkan'}
+                                    testId={'permission-' + selectedCode + '-' + permission.code}
+                                    onCheckedChange={(checked) => toggle(permission.code, checked)}
+                                  /></td
+                                ></tr
+                              >
+                            {/each}
+                          </tbody>
+                        {/snippet}
+                      </Collapsible.Content>
+                    {/snippet}
+                  </Collapsible.Root>
                 {/each}
               </table>
             </div>
@@ -655,18 +651,16 @@
                 <label
                   class="flex items-center gap-3 rounded-md border border-border-default px-3 py-2 text-sm"
                 >
-                  <input
-                    type="checkbox"
-                    class="h-4 w-4 accent-primary"
+                  <Checkbox
                     checked={(workspaceDrafts[selected.code] ?? []).includes(workspace.id)}
                     disabled={busy}
-                    onchange={(event) => {
+                    onCheckedChange={(checked) => {
                       const ids = new Set(workspaceDrafts[selected.code] ?? []);
-                      if (event.currentTarget.checked) ids.add(workspace.id);
+                      if (checked) ids.add(workspace.id);
                       else ids.delete(workspace.id);
                       workspaceDrafts = { ...workspaceDrafts, [selected.code]: [...ids] };
                     }}
-                    data-testid={'role-workspace-' + selected.code + '-' + workspace.id}
+                    testId={'role-workspace-' + selected.code + '-' + workspace.id}
                   />
                   <span>{workspace.name}{workspace.id === tenant.id ? ' (aktif)' : ''}</span>
                 </label>
@@ -716,14 +710,13 @@
             >
               {#each candidates as user (user.assignment_id)}<label
                   class="flex items-start gap-3 px-3 py-3 text-sm"
-                  ><input
-                    type="checkbox"
-                    class="mt-0.5 h-4 w-4 accent-primary"
+                  ><Checkbox
+                    class="mt-0.5"
                     disabled={busy}
                     checked={selectedAssignments.includes(user.assignment_id)}
-                    aria-label={'Tetapkan ' + selected.name + ' ke ' + user.name}
-                    onchange={(event) =>
-                      (selectedAssignments = event.currentTarget.checked
+                    ariaLabel={'Tetapkan ' + selected.name + ' ke ' + user.name}
+                    onCheckedChange={(checked) =>
+                      (selectedAssignments = checked
                         ? [...selectedAssignments, user.assignment_id]
                         : selectedAssignments.filter((id) => id !== user.assignment_id))}
                   /><span

@@ -83,12 +83,12 @@ function meOf(): array
 
 it('flow 1: the Platform Owner and existing users go straight to the existing data, without a wizard', function () {
     entryLogin(entryClaims('ecopa-po', 'po@example.test', 'admin', ENTRY_DEFAULT_ORG, platformAdmin: true))
-        ->assertRedirect('https://spa.example.test/dashboard');
+        ->assertRedirect('https://spa.example.test/dashboard?resume=1');
     $me = meOf();
     expect($me['organization'])->toMatchArray(['id' => '1', 'state' => 'ready'])
         ->and(collect($me['tenants'])->pluck('id')->all())->toBe([$this->entityA->id]);
 
-    entryLogin(entryClaims('ecopa-anggota-a', 'anggota-a@example.test', 'user', ENTRY_DEFAULT_ORG))->assertRedirect('https://spa.example.test/dashboard');
+    entryLogin(entryClaims('ecopa-anggota-a', 'anggota-a@example.test', 'user', ENTRY_DEFAULT_ORG))->assertRedirect('https://spa.example.test/dashboard?resume=1');
     $me = meOf();
     expect($me['organization']['state'])->toBe('ready')->and(collect($me['tenants'])->pluck('id')->all())->toBe([$this->entityA->id]);
 });
@@ -98,7 +98,7 @@ it('flow 2: an Organization Owner of a new organisation gets the wizard, creates
     $provisioner->shouldNotReceive('create');
     app()->instance(TenantProvisioner::class, $provisioner);
 
-    entryLogin(entryClaims('ecopa-oo-aba', 'oo@aba.example.test', 'admin', ENTRY_ABA_ORG))->assertRedirect('https://spa.example.test/dashboard');
+    entryLogin(entryClaims('ecopa-oo-aba', 'oo@aba.example.test', 'admin', ENTRY_ABA_ORG))->assertRedirect('https://spa.example.test/dashboard?resume=1');
     $me = meOf();
     expect($me['organization'])->toMatchArray(['id' => '7', 'name' => 'PT ABA', 'state' => 'needs_workspace'])
         ->and($me['tenants'])->toBe([]);
@@ -146,7 +146,7 @@ it('flow 2: an Organization Owner of a new organisation gets the wizard, creates
 
 it('flow 3: a member goes to the organisation workspace, or is told to contact the Organization Owner, and never sees the wizard', function () {
     // The workspace does not exist yet: a message, no wizard, no way to create one.
-    entryLogin(entryClaims('ecopa-anggota-b', 'anggota-b@example.test', 'user', ENTRY_ABA_ORG))->assertRedirect('https://spa.example.test/dashboard');
+    entryLogin(entryClaims('ecopa-anggota-b', 'anggota-b@example.test', 'user', ENTRY_ABA_ORG))->assertRedirect('https://spa.example.test/dashboard?resume=1');
     expect(meOf()['organization']['state'])->toBe('workspace_missing');
     $this->postJson('/api/v1/spa/organization-onboarding/workspace', ['name' => 'Coba buat'])->assertForbidden();
     expect(Tenant::query()->where('ecopa_organization_id', '7')->exists())->toBeFalse();

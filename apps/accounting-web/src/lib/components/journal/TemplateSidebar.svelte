@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ArrowRight, Sparkles } from '@lucide/svelte';
   import type { JournalTemplateSummary } from '$lib/api/template.js';
 
   interface Props {
@@ -15,7 +16,8 @@
   <header class="mb-3 flex items-start justify-between">
     <div>
       <strong class="block text-sm font-bold leading-tight text-text-default">
-        <span class="text-primary mr-1">✦</span> Mulai dari template
+        <Sparkles class="mr-1 inline h-3.5 w-3.5 align-[-2px] text-primary" aria-hidden="true" /> Mulai
+        dari template
       </strong>
       <span class="block text-xs text-text-muted leading-snug mt-1"
         >Pilih bookmarked journal template</span
@@ -59,24 +61,25 @@
               >
             </span>
           </span>
-          <span class="text-text-muted/60">→</span>
+          <ArrowRight class="h-3.5 w-3.5 shrink-0 text-text-muted/60" aria-hidden="true" />
         </button>
       {/each}
     {:else}
       <div class="rounded-md border border-dashed border-border-soft px-3 py-4 text-center">
         <p class="text-xs text-text-muted">Belum ada template untuk mode ini.</p>
         <a
-          class="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-active"
-          href="/template-jurnal">Buat template →</a
+          class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-active"
+          href="/template-jurnal"
+          >Buat template <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" /></a
         >
       </div>
     {/if}
   </div>
 
   <a
-    class="mt-3 block text-center text-xs font-semibold text-text-muted hover:text-primary"
+    class="mt-3 flex items-center justify-center gap-1 text-xs font-semibold text-text-muted hover:text-primary"
     href="/template-jurnal"
   >
-    Lihat semua template →
+    Lihat semua template <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
   </a>
 </section>

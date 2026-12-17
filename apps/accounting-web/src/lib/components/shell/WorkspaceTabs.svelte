@@ -89,7 +89,7 @@
           }
         }}
       >
-        <span class="ak-workspace-tab__icon" aria-hidden="true">{tab.icon}</span>
+        <tab.icon class="ak-workspace-tab__icon h-3.5 w-3.5" aria-hidden="true" />
         <span class="ak-workspace-tab__label">{tab.label}</span>
         <button
           type="button"

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { LayoutGrid } from '@lucide/svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import ReportTabs from '$lib/components/reporting/ReportTabs.svelte';
@@ -14,6 +15,7 @@
     initializeWorkspace,
     isWorkspaceHref,
     persistWorkspace,
+    RESUME_HREF,
     setWorkspaceTabLimit,
     workspace,
     type WorkspaceScope,
@@ -21,6 +23,16 @@
 
   function currentHref(): string {
     return `${$page.url.pathname}${$page.url.search}`;
+  }
+
+  // Login flows land on RESUME_HREF to reopen the last page; a plain /dashboard stays on Dashboard.
+  function isResumeLanding(href: string): boolean {
+    return href === RESUME_HREF;
+  }
+
+  function resumeTarget(scope: WorkspaceScope | null): string {
+    const persistedHref = getPersistedWorkspaceHref(scope);
+    return persistedHref && canVisitWorkspacePage(persistedHref) ? persistedHref : workspaceHome();
   }
 
   function openDashboard() {
@@ -56,14 +68,13 @@
     const changedScope =
       workspace.scope &&
       (workspace.scope.userId !== scope.userId || workspace.scope.entityId !== scope.entityId);
-    const persistedHref = getPersistedWorkspaceHref(scope);
     const switchedEntity = consumeWorkspaceSwitch(scope);
     const target =
-      href === '/dashboard' || changedScope || switchedEntity
-        ? persistedHref && canVisitWorkspacePage(persistedHref)
-          ? persistedHref
-          : workspaceHome()
-        : href;
+      isResumeLanding(href) || changedScope || switchedEntity
+        ? resumeTarget(scope)
+        : href === '/dashboard' && !canVisitWorkspacePage(href)
+          ? workspaceHome()
+          : href;
     initializeWorkspace(target, scope, canVisitWorkspacePage, maxTabs);
     try {
       if (target !== href) await goto(target, { replaceState: true });
@@ -97,6 +108,10 @@
     $page.url.pathname;
     $page.url.search;
     const href = currentHref();
+    if (isResumeLanding(href) && workspace.initialized && !restoringWorkspace) {
+      void goto(resumeTarget(workspace.scope), { replaceState: true });
+      return;
+    }
     if (
       !workspace.initialized ||
       workspace.switching ||
@@ -120,7 +135,8 @@
 {:else if workspace.tabs.length === 0}
   <div class="ak-workspace-empty">
     <div class="ak-workspace-empty__card">
-      <span class="ak-workspace-empty__icon" aria-hidden="true">⊞</span>
+      <span class="ak-workspace-empty__icon" aria-hidden="true"><LayoutGrid class="h-6 w-6" /></span
+      >
       <h1>Tidak ada tab terbuka</h1>
       <p>Pilih halaman dari menu di samping untuk membuka tab baru.</p>
       <button type="button" onclick={openDashboard}>Buka Halaman Utama</button>

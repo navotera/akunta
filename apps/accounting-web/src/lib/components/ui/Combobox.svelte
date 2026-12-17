@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" module>
   export interface ComboOption {
     id: string;
     label: string;
@@ -17,6 +17,11 @@
     isInactive?: boolean;
     disabled?: boolean;
   }
+</script>
+
+<script lang="ts">
+  import { Combobox } from 'bits-ui';
+  import ChevronIcon from '$lib/components/ui/ChevronIcon.svelte';
 
   interface Props {
     options: ComboOption[];
@@ -28,6 +33,13 @@
     onSelect: (id: string) => void;
     /** Test-id forwarded to the trigger button for E2E hooks. */
     testId?: string;
+    /** Server-side search: options are already filtered, called with the query on open and input. */
+    onSearch?: (query: string) => void;
+    /** Shown instead of the options while a server-side search is running. */
+    loadingText?: string | null;
+    disabled?: boolean;
+    /** Adds a leading option that clears the selection by calling onSelect(''). */
+    noneLabel?: string | null;
   }
 
   let {
@@ -39,36 +51,18 @@
     maxResults = 50,
     onSelect,
     testId,
+    onSearch,
+    loadingText = null,
+    disabled = false,
+    noneLabel = null,
   }: Props = $props();
+
+  const NONE = '\u0000none';
 
   let open = $state(false);
   let query = $state('');
-  let highlight = $state(0);
-  let inputEl: HTMLInputElement | undefined = $state();
-  let listEl: HTMLDivElement | undefined = $state();
-  let menuStyle = $state('');
-
-  function updatePosition() {
-    const rect = inputEl?.getBoundingClientRect();
-    if (!rect) return;
-    const width = Math.min(Math.max(rect.width, 320), window.innerWidth - 32);
-    const left = Math.max(16, Math.min(rect.left, window.innerWidth - width - 16));
-    const below = window.innerHeight - rect.bottom - 12;
-    const above = rect.top - 12;
-    const showAbove = below < Math.min(200, above);
-    const height = Math.min(288, Math.max(80, showAbove ? above : below));
-    menuStyle = `left:${left}px;width:${width}px;max-height:${height}px;${showAbove ? `bottom:${window.innerHeight - rect.top + 4}px` : `top:${rect.bottom + 4}px`};`;
-  }
-
-  $effect(() => {
-    if (!open) return;
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
-    return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
-    };
-  });
+  let triggerEl = $state<HTMLButtonElement | null>(null);
+  let inputEl = $state<HTMLInputElement | null>(null);
 
   const selected = $derived(options.find((o) => o.id === value) ?? null);
   const display = $derived(
@@ -83,190 +77,163 @@
 
   const filtered = $derived.by(() => {
     const q = query.trim().toLowerCase();
-    const pool = q
-      ? options.filter((o) => {
-          const haystack = `${o.code ?? ''} ${o.label} ${o.sublabel ?? ''}`.toLowerCase();
-          return haystack.includes(q);
-        })
-      : options;
+    const pool =
+      q && !onSearch
+        ? options.filter((o) =>
+            `${o.code ?? ''} ${o.label} ${o.sublabel ?? ''}`.toLowerCase().includes(q),
+          )
+        : options;
     return pool.slice(0, maxResults);
   });
 
-  function openList() {
-    open = true;
+  $effect(() => {
+    if (open) inputEl?.focus();
+  });
+
+  function onOpenChange(next: boolean) {
+    if (!next) return;
     query = '';
-    highlight = Math.max(
-      0,
-      filtered.findIndex((o) => o.id === value),
-    );
-    queueMicrotask(() => {
-      inputEl?.focus();
-      updatePosition();
-    });
+    onSearch?.('');
   }
 
-  function closeList() {
-    open = false;
-    query = '';
-  }
-
-  function pick(o: ComboOption) {
-    if (o.disabled) return;
-    onSelect(o.id);
-    closeList();
-  }
-
-  function onKey(e: KeyboardEvent) {
-    if (!open) return;
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      highlight = Math.min(highlight + 1, filtered.length - 1);
-      scrollIntoView();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      highlight = Math.max(highlight - 1, 0);
-      scrollIntoView();
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      const target = filtered[highlight];
-      if (target) pick(target);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      closeList();
-    }
-  }
-
-  function scrollIntoView() {
-    queueMicrotask(() => {
-      const node = listEl?.querySelector(`[data-idx="${highlight}"]`) as HTMLElement | null;
-      node?.scrollIntoView({ block: 'nearest' });
-    });
-  }
-
-  function clickOutside(node: HTMLElement, cb: () => void) {
-    function onDoc(e: MouseEvent) {
-      if (!node.contains(e.target as Node)) cb();
-    }
-    document.addEventListener('mousedown', onDoc);
-    return {
-      destroy() {
-        document.removeEventListener('mousedown', onDoc);
-      },
-    };
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key === 'Enter' && !noneLabel && !filtered.some((o) => !o.disabled)) e.preventDefault();
   }
 </script>
 
-<div class="relative w-full" use:clickOutside={closeList}>
-  {#if !open}
-    <button
-      type="button"
-      class="ak-form-control w-full rounded-md border border-border-default px-2 py-1.5 text-sm text-left bg-white focus:outline-none focus:border-primary {selected &&
-      !selected.isInactive
-        ? 'text-text-default'
-        : 'text-text-muted'}"
-      onclick={openList}
-      data-testid={testId}
+<Combobox.Root
+  type="single"
+  {value}
+  bind:open
+  inputValue={query}
+  allowDeselect={false}
+  {disabled}
+  {onOpenChange}
+  onValueChange={(id) => {
+    if (id === NONE) onSelect('');
+    else if (id) onSelect(id);
+  }}
+>
+  <Combobox.Trigger
+    bind:ref={triggerEl}
+    data-testid={testId}
+    class="ak-form-control relative inline-flex h-9 w-full min-w-0 items-center rounded-md border border-border-default bg-card-bg pl-3 pr-8 text-left text-sm focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:bg-page-bg {display &&
+    !selected?.isInactive
+      ? 'text-text-default'
+      : 'text-text-muted'}"
+  >
+    <span class="min-w-0 flex-1 truncate">{display || placeholder}</span>
+    {#if selected?.isInactive}
+      <span class="ml-2 shrink-0 text-xs">Tidak aktif</span>
+    {/if}
+    <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-text-muted">
+      <ChevronIcon class="h-4 w-4" />
+    </span>
+  </Combobox.Trigger>
+  <Combobox.Portal>
+    <Combobox.Content
+      customAnchor={triggerEl}
+      sideOffset={4}
+      collisionPadding={16}
+      onInteractOutside={(e) => {
+        if (triggerEl?.contains(e.target as Node)) e.preventDefault();
+      }}
+      class="z-[100] flex max-h-[min(18rem,var(--bits-combobox-content-available-height))] w-[max(var(--bits-combobox-anchor-width),20rem)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-md border border-border-default bg-card-bg shadow-lg"
     >
-      {display || placeholder}
-      {#if selected?.isInactive}
-        <span class="ml-2 text-xs">Tidak aktif</span>
-      {/if}
-    </button>
-  {:else}
-    <input
-      bind:this={inputEl}
-      type="text"
-      class="w-full rounded-md border border-primary px-2 py-1.5 text-sm focus:outline-none"
-      {placeholder}
-      bind:value={query}
-      onkeydown={onKey}
-      oninput={() => (highlight = 0)}
-    />
-    <div
-      bind:this={listEl}
-      class="fixed z-[100] overflow-y-auto rounded-md border border-border-default bg-card-bg shadow-lg"
-      style={menuStyle}
-      role="listbox"
-    >
-      {#each filtered as o, i (o.id)}
-        <button
-          type="button"
-          data-idx={i}
-          class="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-sm hover:bg-page-bg
-                 {o.isInactive
-            ? 'bg-page-bg text-text-muted'
-            : i === highlight
-              ? 'bg-primary-light'
-              : ''}
-                 {o.isInactive
-            ? ''
-            : o.id === value
-              ? 'font-semibold text-primary-active'
-              : 'text-text-default'}
-                 {o.disabled
-            ? o.isInactive
-              ? 'cursor-not-allowed'
-              : 'opacity-50 cursor-not-allowed'
-            : ''}"
-          onmouseenter={() => (highlight = i)}
-          onclick={() => pick(o)}
-          disabled={o.disabled}
-          aria-disabled={o.disabled}
-          title={o.isInactive ? 'Aktifkan akun melalui Bagan Akun sebelum digunakan.' : undefined}
-          role="option"
-          aria-selected={o.id === value}
-        >
-          {#if o.isFake}
-            <span
-              class="h-1.5 w-1.5 shrink-0 rounded-full bg-text-muted/60"
-              title="Akun hasil import fake data"
-              aria-label="Akun fake"
-            ></span>
-          {:else}
-            <span class="h-1.5 w-1.5 shrink-0" aria-hidden="true"></span>
+      <div class="border-b border-border-soft p-2">
+        <Combobox.Input
+          bind:ref={inputEl}
+          {placeholder}
+          onkeydown={onKeydown}
+          oninput={(e) => {
+            query = e.currentTarget.value;
+            onSearch?.(query);
+          }}
+          class="h-8 w-full rounded-md border border-border-default bg-card-bg px-2 text-sm text-text-default focus:border-primary focus:outline-none"
+        />
+      </div>
+      <Combobox.Viewport class="overflow-y-auto py-1">
+        {#if loadingText}
+          <div class="px-2.5 py-3 text-center text-xs text-text-muted">{loadingText}</div>
+        {:else}
+          {#if noneLabel}
+            <Combobox.Item
+              value={NONE}
+              label={noneLabel}
+              class="flex cursor-pointer select-none items-center px-2.5 py-1.5 text-left text-sm text-text-muted outline-none data-[highlighted]:bg-page-bg"
+              >{noneLabel}</Combobox.Item
+            >
           {/if}
-          {#if o.code}
-            <span class="font-mono text-xs text-text-muted w-14 shrink-0">{o.code}</span>
-          {/if}
-          <span class="min-w-0 flex-1">
-            <span class="block truncate">{o.label}</span>
-            {#if o.isInactive}
-              <span class="block text-xs text-text-muted">Tidak aktif</span>
-            {/if}
-          </span>
-          {#if o.sublabel}
-            <span class="text-xs text-text-muted truncate">{o.sublabel}</span>
-          {/if}
-          {#if o.availability}
-            <span
-              class="ml-auto inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold {o.isInactive
+          {#each filtered as o (o.id)}
+            <Combobox.Item
+              value={o.id}
+              label={o.label}
+              disabled={o.disabled}
+              aria-disabled={o.disabled || undefined}
+              title={o.isInactive
+                ? 'Aktifkan akun melalui Bagan Akun sebelum digunakan.'
+                : undefined}
+              class="flex cursor-pointer select-none items-center gap-2 px-2.5 py-1.5 text-left text-sm outline-none data-[highlighted]:bg-page-bg {o.isInactive
                 ? 'bg-page-bg text-text-muted'
-                : o.availability === 'fiskal'
-                  ? 'bg-[#fff0b8] text-[#8a5a00]'
-                  : o.availability === 'intern'
-                    ? 'bg-paid-light text-paid'
-                    : 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'}"
-              >{o.availability === 'fiskal'
-                ? 'Fiskal'
-                : o.availability === 'intern'
-                  ? 'Intern'
-                  : 'Intern & Fiskal'}</span
+                : 'text-text-default data-[selected]:font-semibold data-[selected]:text-primary'} {o.disabled
+                ? o.isInactive
+                  ? 'cursor-not-allowed'
+                  : 'cursor-not-allowed opacity-50'
+                : ''}"
             >
-          {/if}
-          {#if o.tag}
-            <span class="ml-auto text-[0.6rem] uppercase tracking-wider text-text-muted"
-              >{o.tag}</span
-            >
-          {/if}
-          {#if o.trailing !== undefined && o.trailing !== null}
-            <span class="ml-auto shrink-0 pl-3 text-xs tabular-nums text-text-muted"
-              >{o.trailing}</span
-            >
-          {/if}
-        </button>
-      {:else}
-        <div class="px-2.5 py-3 text-center text-xs text-text-muted">{emptyText}</div>
-      {/each}
-    </div>
-  {/if}
-</div>
+              {#if o.isFake}
+                <span
+                  class="h-1.5 w-1.5 shrink-0 rounded-full bg-text-muted/60"
+                  title="Akun hasil import fake data"
+                  aria-label="Akun fake"
+                ></span>
+              {:else}
+                <span class="h-1.5 w-1.5 shrink-0" aria-hidden="true"></span>
+              {/if}
+              {#if o.code}
+                <span class="font-mono text-xs text-text-muted w-14 shrink-0">{o.code}</span>
+              {/if}
+              <span class="min-w-0 flex-1">
+                <span class="block truncate">{o.label}</span>
+                {#if o.isInactive}
+                  <span class="block text-xs text-text-muted">Tidak aktif</span>
+                {/if}
+              </span>
+              {#if o.sublabel}
+                <span class="text-xs text-text-muted truncate">{o.sublabel}</span>
+              {/if}
+              {#if o.availability}
+                <span
+                  class="ml-auto inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold {o.isInactive
+                    ? 'bg-page-bg text-text-muted'
+                    : o.availability === 'fiskal'
+                      ? 'bg-[#fff0b8] text-[#8a5a00]'
+                      : o.availability === 'intern'
+                        ? 'bg-paid-light text-paid'
+                        : 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'}"
+                  >{o.availability === 'fiskal'
+                    ? 'Fiskal'
+                    : o.availability === 'intern'
+                      ? 'Intern'
+                      : 'Intern & Fiskal'}</span
+                >
+              {/if}
+              {#if o.tag}
+                <span class="ml-auto text-[0.6rem] uppercase tracking-wider text-text-muted"
+                  >{o.tag}</span
+                >
+              {/if}
+              {#if o.trailing !== undefined && o.trailing !== null}
+                <span class="ml-auto shrink-0 pl-3 text-xs tabular-nums text-text-muted"
+                  >{o.trailing}</span
+                >
+              {/if}
+            </Combobox.Item>
+          {:else}
+            <div class="px-2.5 py-3 text-center text-xs text-text-muted">{emptyText}</div>
+          {/each}
+        {/if}
+      </Combobox.Viewport>
+    </Combobox.Content>
+  </Combobox.Portal>
+</Combobox.Root>

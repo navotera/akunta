@@ -164,6 +164,23 @@ test('Fake Data controls remain hidden when switching to the native demo entity'
                 },
             previous_period: null,
             period_label: fake ? 'Demo 2026' : 'Tahun 2028',
+            range: fake
+              ? {
+                  from: '2026-01-01',
+                  to: '2026-12-31',
+                  label: 'Demo 2026',
+                  year: 2026,
+                  month: null,
+                }
+              : {
+                  from: '2028-01-01',
+                  to: '2028-12-31',
+                  label: 'Tahun 2028',
+                  year: 2028,
+                  month: null,
+                },
+            previous_range: null,
+            available_years: fake ? [2026] : [2028],
             revenue: { current: '0', previous: '0' },
             expenses: { current: '0', previous: '0' },
             net_income: { current: '0', previous: '0' },

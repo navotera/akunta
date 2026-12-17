@@ -266,6 +266,32 @@ jurnal, template jurnal, laporan, Settings, dan alur pemulihan data.
   buku yang tidak dipilih. Permintaan batch eksplisit ini adalah pengecualian
   terhadap larangan membuat penggantian massal secara otomatis di atas.
 
+### Komponen UI frontend: bits-ui lebih dulu
+
+Frontend Svelte memakai [bits-ui](https://bits-ui.com) sebagai library primitif
+UI (headless). Setiap pengembangan fitur wajib mengikuti urutan berikut sebelum
+membuat komponen baru:
+
+1. Pakai komponen yang sudah ditetapkan di `docs/spec.md`, `AGENTS.md`, atau
+   `.claude/rules/ui-spec.md`, serta wrapper bersama di
+   `apps/accounting-web/src/lib/components/ui/` (misalnya `Select.svelte`,
+   `Combobox.svelte`, `Dialog.svelte`).
+2. Jika belum ada wrapper untuk kebutuhan tersebut, pakai primitif bits-ui yang
+   sesuai (Select, Combobox, Dialog, AlertDialog, DropdownMenu, Popover,
+   Collapsible, Tabs, Tooltip, Checkbox, Switch, RadioGroup, DatePicker, dan
+   lainnya). Bungkus dalam satu komponen di `src/lib/components/ui/` dengan
+   styling token Tailwind proyek bila akan dipakai di lebih dari satu tempat.
+3. Komponen interaktif buatan sendiri (dropdown, modal, popover, menu, tab, dan
+   sejenisnya) hanya boleh dibuat jika bits-ui tidak menyediakan primitifnya.
+   Catat alasannya di penjelasan perubahan atau PR.
+
+Ikon memakai `@lucide/svelte`, dengan ikon halaman dari
+`src/lib/config/page-icons.ts`; jangan memakai glyph Unicode/emoji sebagai ikon.
+
+Jangan menulis `<select>` native atau modal manual (`role="dialog"`, backdrop
+`fixed inset-0`) di halaman; gunakan wrapper bersama. Jangan menambah library
+komponen UI lain tanpa keputusan eksplisit di `docs/decisions.md`.
+
 ### Batas pembuatan halaman, form, dan popup baru
 
 - UI baru hanya dibuat jika UI yang tersedia memang tidak dapat memenuhi

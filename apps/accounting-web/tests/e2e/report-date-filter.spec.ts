@@ -115,14 +115,18 @@ test('laporan defaults to the active period, shows its dates and supports a cust
   // appear as a tooltip when hovering it. The first paint compiles the whole app on a cold dev
   // server, so allow extra time here only.
   const select = page.getByTestId('report-period');
-  await expect(select).toHaveValue(PERIOD_2026, { timeout: 30_000 });
+  await expect(select).toHaveText(`Periode ${year}`, { timeout: 30_000 });
   await expect(page.getByTestId('report-period-range')).toHaveCount(0);
-  await expect(select.locator('option').first()).toHaveText(`Periode ${year}`);
-  await expect(select).toHaveAttribute('title', `Periode ${year}: ${year}-01-01 s/d ${year}-12-31`);
-  await expect(select.locator('option').first()).toHaveAttribute(
+  await expect(page.locator('span[title]', { has: select })).toHaveAttribute(
+    'title',
+    `Periode ${year}: ${year}-01-01 s/d ${year}-12-31`,
+  );
+  await select.click();
+  await expect(page.getByRole('option', { name: `Periode ${year}` })).toHaveAttribute(
     'title',
     `${year}-01-01 s/d ${year}-12-31`,
   );
+  await page.keyboard.press('Escape');
   await expect
     .poll(() => requests.at(-1))
     .toEqual({ start: `${year}-01-01`, end: `${year}-12-31` });
@@ -140,5 +144,5 @@ test('laporan defaults to the active period, shows its dates and supports a cust
 
   // Back to period mode restores the period selection.
   await page.getByTestId('report-range-mode-period').click();
-  await expect(page.getByTestId('report-period')).toHaveValue(PERIOD_2026);
+  await expect(page.getByTestId('report-period')).toHaveText(`Periode ${year}`);
 });

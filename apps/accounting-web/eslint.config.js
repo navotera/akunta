@@ -27,6 +27,23 @@ export default [
       'svelte/valid-compile': 'warn',
       '@typescript-eslint/no-unused-expressions': 'off',
       'no-constant-binary-expression': 'off',
+      'svelte/no-restricted-html-elements': [
+        'error',
+        {
+          elements: ['select'],
+          message:
+            'Pakai $lib/components/ui/Select.svelte (bits-ui). Lihat AGENTS.md: bits-ui lebih dulu.',
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "SvelteElement[name.name='input'] SvelteAttribute[key.name='type'] > SvelteLiteral[value='checkbox']",
+          message:
+            'Pakai $lib/components/ui/Checkbox.svelte (bits-ui). Lihat AGENTS.md: bits-ui lebih dulu.',
+        },
+      ],
     },
   },
   {

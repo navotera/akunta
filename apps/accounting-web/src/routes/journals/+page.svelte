@@ -1,7 +1,11 @@
 <script lang="ts">
+  import { Collapsible } from 'bits-ui';
+  import Select from '$lib/components/ui/Select.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import { onDestroy, onMount, tick } from 'svelte';
   import { goto, replaceState } from '$app/navigation';
   import { page } from '$app/stores';
+  import { TableHandler } from '@vincjo/datatables/server';
   import { auth } from '$lib/stores/auth.svelte.js';
   import { journalAttachmentView } from '$lib/stores/journal-attachment-view.svelte.js';
   import { tenant } from '$lib/stores/tenant.svelte.js';
@@ -20,6 +24,7 @@
   import Combobox, { type ComboOption } from '$lib/components/ui/Combobox.svelte';
   import AccountCombobox from '$lib/components/ui/AccountCombobox.svelte';
   import AttachmentPreview from '$lib/components/journal/AttachmentPreview.svelte';
+  import Dialog from '$lib/components/ui/Dialog.svelte';
   import { formatRupiah } from '@akunta/ui';
   import { formatDate } from '$lib/utils/date.js';
   import {
@@ -27,7 +32,21 @@
     permissionDeniedMessage,
   } from '$lib/utils/permission-feedback.js';
 
-  let items = $state<JournalSummary[]>([]);
+  const table = new TableHandler<JournalSummary>([], { rowsPerPage: 50 });
+  const sort = $derived(table.getState().sort);
+  const headers = [
+    { field: 'number', label: 'Kode Jurnal' },
+    { field: 'reference', label: 'No. Bukti' },
+    { field: 'journal_mode', label: 'Mode' },
+    { field: 'date', label: 'Tanggal' },
+    { field: 'memo', label: 'Keterangan' },
+    { field: 'total', label: 'Total' },
+    { field: 'status', label: 'Status' },
+  ] as const;
+  const sortableHeaders = headers.map((header) => ({
+    ...header,
+    builder: table.createSort(header.field),
+  }));
   let loading = $state(true);
   let total = $state(0);
   let statusCounts = $state<Record<JournalStatusTab, number>>({
@@ -37,9 +56,7 @@
     rejected: 0,
     reversed: 0,
   });
-  let currentPage = $state(1);
   let lastPage = $state(1);
-  let perPage = $state(50);
   let highlightJournalId = $state<string | null>(null);
   let tableScrollElement = $state<HTMLDivElement>();
   let highlightBounds = $state<{ top: number; height: number; width: number } | null>(null);
@@ -69,7 +86,7 @@
   let selectionSkipped = $state(0);
   let selectionError = $state<string | null>(null);
   let selectionRequest = 0;
-  let batchDialog = $state<HTMLDialogElement>();
+  let batchOpen = $state(false);
   let replacementAccountId = $state('');
   let batchPreview = $state<AccountReplacementPreview | null>(null);
   let batchBusy = $state(false);
@@ -85,7 +102,7 @@
   let approvalRequest = 0;
   const approvalIds = $derived(new Set(approvalSelection.map((journal) => journal.id)));
   const approvalPage = $derived(
-    items.filter(
+    table.rows.filter(
       (journal) =>
         journal.status === 'submitted' &&
         !journal.deleted_at &&
@@ -111,8 +128,8 @@
       !isInspector,
     ),
   );
-  const selectablePage = $derived(items.filter((journal) => !batchSelectionReason(journal)));
-  const unavailableOnPage = $derived(items.length - selectablePage.length);
+  const selectablePage = $derived(table.rows.filter((journal) => !batchSelectionReason(journal)));
+  const unavailableOnPage = $derived(table.rows.length - selectablePage.length);
   const allPageSelected = $derived(
     selectablePage.length > 0 && selectablePage.every((journal) => selectedIds.has(journal.id)),
   );
@@ -155,6 +172,7 @@
     filters: JournalFilters;
     page: number;
     perPage: number;
+    sort?: typeof sort;
     scrollLeft: number;
     lastOpenedId: string | null;
   };
@@ -168,8 +186,9 @@
       journalMode,
       periodStatus,
       filters: { ...appliedFilters },
-      page: currentPage,
-      perPage,
+      page: table.currentPage,
+      perPage: table.rowsPerPage,
+      sort,
       scrollLeft: horizontalScroll,
       lastOpenedId: highlightJournalId,
     };
@@ -209,12 +228,12 @@
   );
   const statusTabs = $derived<{ value: JournalListTab; label: string }[]>([
     ...(deletionAccountId ? [{ value: 'all' as const, label: 'Semua status' }] : []),
-    { value: 'draft', label: 'Draft' },
-    { value: 'submitted', label: 'In Review' },
-    { value: 'rejected', label: 'Need Revision' },
-    { value: 'posted', label: 'Saved' },
+    { value: 'draft', label: 'Diajukan' },
+    { value: 'submitted', label: 'Di review' },
+    { value: 'rejected', label: 'Perlu Revisi' },
+    { value: 'posted', label: 'Tersimpan' },
     ...(deletionAccountId ? [{ value: 'reversed' as const, label: 'Dibalik' }] : []),
-    { value: 'trashed', label: 'Trashed' },
+    { value: 'trashed', label: 'Terhapus' },
   ]);
   const filteredJournalCount = $derived(
     Object.values(statusCounts).reduce((sum, count) => sum + count, 0) + trashedCount,
@@ -315,12 +334,14 @@
     try {
       const res = await journalApi.list({
         ...listParams(),
-        per_page: perPage,
+        per_page: table.rowsPerPage,
         page: pageNumber,
+        sort: sort?.field,
+        direction: sort?.direction,
       });
-      items = res.data;
+      table.rows = res.data;
       total = res.meta.total;
-      currentPage = res.meta.current_page;
+      table.currentPage = res.meta.current_page;
       lastPage = res.meta.last_page;
       accountDeletion = res.meta.account_deletion ?? null;
       statusCounts = {
@@ -333,7 +354,7 @@
       trashedCount = res.meta.trashed_count ?? 0;
       saveListContext();
       syncListUrl();
-      if (scrollToHighlight && items.some((item) => item.id === highlightJournalId)) {
+      if (scrollToHighlight && table.rows.some((item) => item.id === highlightJournalId)) {
         scrollToHighlight = false;
         scrollAfterLoad = true;
       } else if (scrollToHighlight) {
@@ -432,6 +453,8 @@
       'date_from',
       'date_to',
       'search',
+      'sort',
+      'direction',
     ].some((key) => params.has(key));
     if (!hasListQuery && storedContext) {
       if (statusTabs.some((tab) => tab.value === storedContext.status))
@@ -442,7 +465,14 @@
       appliedFilters = { ...emptyFilters(), ...storedContext.filters };
     }
     const requestedPerPage = Number(params.get('per_page') ?? storedContext?.perPage);
-    if ([10, 25, 50, 100].includes(requestedPerPage)) perPage = requestedPerPage;
+    if ([10, 25, 50, 100].includes(requestedPerPage)) table.rowsPerPage = requestedPerPage;
+    const requestedSort = hasListQuery ? params.get('sort') : storedContext?.sort?.field;
+    const requestedDirection = hasListQuery
+      ? params.get('direction')
+      : storedContext?.sort?.direction;
+    if (requestedDirection === 'asc' || requestedDirection === 'desc') {
+      sortableHeaders.find(({ field }) => field === requestedSort)?.builder[requestedDirection]();
+    }
     highlightJournalId = params.get('focus_journal') ?? storedContext?.lastOpenedId ?? null;
     scrollToHighlight = Boolean(highlightJournalId);
     const requestedStatus = params.get('status');
@@ -469,7 +499,7 @@
       load(Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : restoredPage),
       loadFilterOptions(),
     ]);
-    if (currentPage > lastPage && total > 0) await load(lastPage);
+    if (table.currentPage > lastPage && total > 0) await load(lastPage);
   });
 
   function statusColor(s: JournalSummary['status']): string {
@@ -512,8 +542,12 @@
     for (const [key, value] of Object.entries(appliedFilters)) {
       if (value) params.set(key, value);
     }
-    if (currentPage > 1) params.set('page', String(currentPage));
-    if (perPage !== 50) params.set('per_page', String(perPage));
+    if (table.currentPage > 1) params.set('page', String(table.currentPage));
+    if (table.rowsPerPage !== 50) params.set('per_page', String(table.rowsPerPage));
+    if (sort?.field && sort.direction) {
+      params.set('sort', sort.field);
+      params.set('direction', sort.direction);
+    }
     return params;
   }
 
@@ -626,7 +660,7 @@
     replacementAccountId = '';
     batchPreview = null;
     batchError = null;
-    batchDialog?.showModal();
+    batchOpen = true;
   }
 
   function batchInput() {
@@ -661,7 +695,7 @@
         preview_token: batchPreview.preview_token,
       });
       batchMessage = `${result.entries_count} baris pada ${result.journal_count} jurnal berhasil diganti ke akun ${result.replacement_account.code} — ${result.replacement_account.name}. Perubahan tercatat di audit trail.`;
-      batchDialog?.close();
+      batchOpen = false;
       batchPreview = null;
       await load();
     } catch (error) {
@@ -674,471 +708,482 @@
 </script>
 
 <div class="px-6 py-6">
-  <header class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <h1 class="text-2xl font-bold">Jurnal</h1>
-      <p class="text-sm text-text-muted">{total} jurnal terdaftar</p>
-    </div>
-    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-      {#if !isInspector}
-        <div
-          class="inline-flex items-center gap-1 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
-          role="group"
-          aria-label="Mode jurnal"
-        >
-          {#if !isInspector}
+  <Collapsible.Root bind:open={filtersOpen} class="contents">
+    <header class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-medium text-text-muted">Jurnal / Daftar Jurnal</p>
+        <h1 class="text-2xl font-bold">Jurnal</h1>
+        <p class="mt-1 text-sm text-text-muted">{total} jurnal terdaftar</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        {#if !isInspector}
+          <div
+            class="inline-flex items-center gap-1 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
+            role="group"
+            aria-label="Mode jurnal"
+          >
+            {#if !isInspector}
+              <button
+                type="button"
+                class="rounded-full px-3 py-1 font-medium {journalMode === 'all'
+                  ? 'bg-primary text-white'
+                  : 'text-text-muted'}"
+                onclick={() => {
+                  journalMode = 'all';
+                  void loadFilterOptions();
+                  void load();
+                }}>Semua buku</button
+              >
+            {/if}
             <button
               type="button"
-              class="rounded-full px-3 py-1 font-medium {journalMode === 'all'
-                ? 'bg-primary text-white'
+              class="rounded-full px-3 py-1 font-medium {journalMode === 'internal'
+                ? 'bg-[#22c55e] text-white'
                 : 'text-text-muted'}"
               onclick={() => {
-                journalMode = 'all';
+                journalMode = 'internal';
                 void loadFilterOptions();
                 void load();
-              }}>Semua buku</button
+              }}>Intern</button
             >
-          {/if}
-          <button
-            type="button"
-            class="rounded-full px-3 py-1 font-medium {journalMode === 'internal'
-              ? 'bg-[#22c55e] text-white'
-              : 'text-text-muted'}"
-            onclick={() => {
-              journalMode = 'internal';
-              void loadFilterOptions();
-              void load();
-            }}>Intern</button
-          >
-          <button
-            type="button"
-            class="rounded-full px-3 py-1 font-medium {journalMode === 'fiscal'
-              ? 'bg-[#facc15] text-[#5a4300]'
-              : 'text-text-muted'}"
-            onclick={() => {
-              journalMode = 'fiscal';
-              void loadFilterOptions();
-              void load();
-            }}>Fiskal</button
-          >
-        </div>
-        {#if can('journal.create')}
-          <a
-            href="/journals/new"
-            class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active"
-            data-testid="create-journal">+ Buat Jurnal</a
-          >
-        {/if}
-      {/if}
-      <button
-        type="button"
-        class="relative inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary {filtersOpen ||
-        activeFilterCount > 0
-          ? 'border-primary/40 bg-primary-light text-primary'
-          : 'border-border-default bg-card-bg text-text-default hover:bg-page-bg'}"
-        aria-label={activeFilterCount > 0 ? `Filter, ${activeFilterCount} aktif` : 'Filter jurnal'}
-        aria-expanded={filtersOpen}
-        aria-controls="journal-filter-panel"
-        onclick={() => {
-          draftFilters = { ...appliedFilters };
-          filtersOpen = !filtersOpen;
-        }}
-        data-testid="journal-filter-button"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 20 20"
-          fill="none"
-          class="h-4 w-4"
-          stroke="currentColor"
-          stroke-width="1.7"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M3 4.5h14l-5.5 6v4.2l-3 1.3v-5.5L3 4.5Z" />
-        </svg>
-        Filter
-        {#if activeFilterCount > 0}
-          <span
-            class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-card-bg bg-danger"
-            aria-hidden="true"
-            data-testid="journal-filter-active-dot"
-          ></span>
-        {/if}
-      </button>
-    </div>
-  </header>
-
-  {#if deletionAccountId && accountDeletion}
-    <div
-      class="mb-4 rounded-lg border border-border-default bg-page-bg p-4 text-sm text-text-default"
-      role="status"
-      data-testid="account-deletion-guidance"
-    >
-      <p class="font-semibold">
-        Penghapusan akun {accountDeletion.account.code} — {accountDeletion.account.name}
-      </p>
-      {#if accountDeletion.journal_count > 0}
-        <p class="mt-1">
-          Terdapat {accountDeletion.journal_count} jurnal yang menggunakan akun ini. Ganti akun pada jurnal
-          di periode aktif, satu per satu atau sekaligus. Soft delete hanya tersedia setelah seluruh referensi
-          yang tersisa berada pada periode nonaktif atau ditutup.
-        </p>
-        {#if accountDeletion.unresolved_period_count > 0}
-          <p class="mt-2 text-xs text-danger">
-            Periode untuk {accountDeletion.unresolved_period_count} jurnal belum dapat diverifikasi. Periksa
-            datanya sebelum menghapus akun.
-          </p>
-        {/if}
-        <p class="mt-2 text-xs text-text-muted">
-          {accountDeletion.fiscal_only
-            ? 'Jumlah hanya mencakup buku Fiskal sesuai hak akses Anda.'
-            : 'Jumlah mencakup buku Intern dan Fiskal serta seluruh status jurnal.'} Gunakan tab status
-          dan halaman berikutnya untuk meninjau seluruh jurnal. Perubahan jurnal tetap mengikuti izin
-          pengguna dan aturan periode. Periode nonaktif atau ditutup harus diaktifkan kembali sebelum
-          edit.
-        </p>
-        {#if accountDeletion.trashed_count > 0}
-          <p class="mt-2 text-xs text-text-muted">
-            Termasuk {accountDeletion.trashed_count} jurnal di Trashed. Pulihkan jurnal tersebut sebagai
-            draft sebelum mengganti akunnya; memindahkan jurnal ke Trashed belum menghapus referensi akun.
-          </p>
-        {/if}
-      {:else}
-        <p class="mt-1">
-          Tidak ada lagi jurnal{accountDeletion.fiscal_only ? ' Fiskal' : ''} yang menggunakan akun ini.
-          Kembali ke Bagan Akun untuk melakukan soft delete. Riwayat jurnal dan laporan tetap tersimpan.
-        </p>
-      {/if}
-      {#if accountDeletion.other_blockers.length > 0}
-        <p class="mt-2 text-xs text-text-muted">
-          Referensi lain yang tetap tersimpan: {accountDeletion.other_blockers
-            .map((blocker) => `${blocker.count} ${blocker.label}`)
-            .join(', ')}.
-        </p>
-      {/if}
-      {#if accountDeletion.is_system}<p class="mt-2 text-xs text-text-muted">
-          Akun wajib sistem tidak dapat dihapus.
-        </p>{/if}
-      <a
-        href={`/akun?review_account_id=${encodeURIComponent(accountDeletion.account.id)}`}
-        class="mt-3 inline-flex rounded-md border border-border-default bg-card-bg px-3 py-2 font-semibold text-primary hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >Kembali ke Bagan Akun</a
-      >
-    </div>
-  {/if}
-
-  {#if deletionAccountId && accountDeletion}
-    <nav
-      aria-label="Kategori periode jurnal"
-      class="mb-4 flex gap-1 overflow-x-auto rounded-lg border border-border-default bg-card-bg p-1"
-    >
-      {#each [{ value: 'active' as const, label: 'Periode aktif', count: accountDeletion.active_period_count }, { value: 'inactive' as const, label: 'Periode tidak aktif', count: accountDeletion.inactive_period_count + accountDeletion.unresolved_period_count }] as tab}
-        <button
-          type="button"
-          class="whitespace-nowrap rounded-md px-4 py-2 text-sm font-semibold {periodStatus ===
-          tab.value
-            ? 'bg-primary-light text-primary'
-            : 'text-text-muted hover:text-primary'}"
-          aria-current={periodStatus === tab.value ? 'page' : undefined}
-          onclick={async () => {
-            periodStatus = tab.value;
-            appliedFilters.period_id = '';
-            draftFilters.period_id = '';
-            statusTab = 'all';
-            await goto(
-              `/journals?delete_account_id=${encodeURIComponent(deletionAccountId!)}&period_status=${periodStatus}`,
-              { replaceState: true, noScroll: true, keepFocus: true },
-            );
-            await load();
-          }}>{tab.label} <span class="ml-1 text-xs">({tab.count})</span></button
-        >
-      {/each}
-    </nav>
-    {#if periodStatus === 'inactive'}
-      <p class="mb-4 text-sm text-text-muted">
-        Termasuk periode yang ditutup. Jurnal hanya dapat diubah setelah periodenya diaktifkan
-        kembali. Referensi ini dapat dipertahankan melalui soft delete akun jika tidak ada referensi
-        periode aktif.
-      </p>
-    {/if}
-  {/if}
-
-  <nav
-    class="mb-4 flex gap-1 overflow-x-auto rounded-lg border border-border-default bg-card-bg p-1"
-  >
-    {#each statusTabs as tab}
-      <button
-        type="button"
-        class="whitespace-nowrap rounded-md px-4 py-2 text-sm font-semibold {tab.value === 'trashed'
-          ? 'ml-auto'
-          : ''} {statusTab === tab.value ? 'text-primary' : 'text-text-muted hover:text-primary'}"
-        aria-current={statusTab === tab.value ? 'page' : undefined}
-        onclick={() => {
-          statusTab = tab.value;
-          void load();
-        }}
-      >
-        {tab.label}
-        {#if (tab.value === 'all' ? filteredJournalCount : tab.value === 'trashed' ? trashedCount : statusCounts[tab.value]) > 0}
-          <span
-            class="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-border-soft bg-page-bg px-1.5 text-[11px] font-semibold leading-none text-text-muted"
-            >{tab.value === 'all'
-              ? filteredJournalCount
-              : tab.value === 'trashed'
-                ? trashedCount
-                : statusCounts[tab.value]}</span
-          >
-        {/if}
-      </button>
-    {/each}
-  </nav>
-
-  {#if canApproveBatch}
-    <div
-      class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border-default bg-card-bg p-3 text-sm"
-      data-testid="bulk-approval-toolbar"
-    >
-      <div>
-        <p class="font-semibold" aria-live="polite">
-          {#if approvalSelecting}Memeriksa jurnal lintas halaman…
-          {:else if approvalAllMatching}Semua {approvalSelection.length} jurnal yang dapat disetujui dipilih.
-          {:else}{approvalSelection.length} jurnal dipilih untuk approval.{/if}
-        </p>
-        <p class="mt-1 text-xs text-text-muted">
-          Pilihan mengikuti buku dan filter saat ini. Hanya jurnal Di review pada periode terbuka
-          yang dapat disetujui.
-        </p>
-        {#if approvalAllMatching && approvalSkipped > 0}
-          <p class="mt-1 text-xs text-text-muted">
-            {approvalSkipped} jurnal dilewati karena tidak memenuhi syarat.
-          </p>
-        {/if}
-        <div class="mt-2 flex gap-4">
-          <button
-            type="button"
-            class="font-semibold text-primary hover:underline disabled:opacity-50"
-            disabled={loading || approvalSelecting || approvalBusy || total === 0}
-            onclick={selectAllForApproval}
-            data-testid="bulk-approval-select-all">Pilih semua yang dapat disetujui</button
-          >
-          {#if approvalSelection.length > 0}
             <button
               type="button"
-              class="text-text-muted hover:underline"
-              disabled={approvalBusy}
-              onclick={clearApprovalSelection}>Batalkan pilihan</button
+              class="rounded-full px-3 py-1 font-medium {journalMode === 'fiscal'
+                ? 'bg-[#facc15] text-[#5a4300]'
+                : 'text-text-muted'}"
+              onclick={() => {
+                journalMode = 'fiscal';
+                void loadFilterOptions();
+                void load();
+              }}>Fiskal</button
+            >
+          </div>
+          {#if can('journal.create')}
+            <a
+              href="/journals/new"
+              class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active"
+              data-testid="create-journal">+ Buat Jurnal</a
             >
           {/if}
-        </div>
+        {/if}
+        <Collapsible.Trigger
+          class="relative inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary {filtersOpen ||
+          activeFilterCount > 0
+            ? 'border-primary/40 bg-primary-light text-primary'
+            : 'border-border-default bg-card-bg text-text-default hover:bg-page-bg'}"
+          aria-label={activeFilterCount > 0
+            ? `Filter, ${activeFilterCount} aktif`
+            : 'Filter jurnal'}
+          onclick={() => (draftFilters = { ...appliedFilters })}
+          data-testid="journal-filter-button"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="none"
+            class="h-4 w-4"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 4.5h14l-5.5 6v4.2l-3 1.3v-5.5L3 4.5Z" />
+          </svg>
+          Filter
+          {#if activeFilterCount > 0}
+            <span
+              class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-card-bg bg-danger"
+              aria-hidden="true"
+              data-testid="journal-filter-active-dot"
+            ></span>
+          {/if}
+        </Collapsible.Trigger>
       </div>
-      <button
-        type="button"
-        class="rounded-md bg-primary px-3 py-2 font-semibold text-white disabled:opacity-50"
-        disabled={approvalSelection.length === 0 || approvalSelecting || approvalBusy || loading}
-        onclick={approveSelected}
-        data-testid="bulk-approval-submit"
-      >
-        {approvalBusy ? 'Memproses…' : `Setujui dan Posting (${approvalSelection.length})`}
-      </button>
-    </div>
-  {/if}
-  {#if approvalError}<p
-      class="mb-4 rounded-md border border-danger/30 bg-danger-light p-3 text-sm text-danger"
-      role="alert"
-      data-testid="bulk-approval-error"
-    >
-      {approvalError}
-    </p>{/if}
-  {#if approvalMessage}<p
-      class="mb-4 rounded-md border border-border-default bg-page-bg p-3 text-sm"
-      role="status"
-      data-testid="bulk-approval-result"
-    >
-      {approvalMessage}
-    </p>{/if}
+    </header>
 
-  {#if canBatchReplace && accountDeletion && accountDeletion.journal_count > 0}
-    <div
-      class="mb-4 flex flex-col items-stretch gap-3 rounded-md border border-border-default bg-card-bg p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
-      data-testid="batch-account-toolbar"
-    >
-      <div class="min-w-0 flex-1" aria-live="polite">
-        <p class="font-semibold text-text-default" data-testid="batch-selection-summary">
-          {#if selectingAll}Memeriksa jurnal lintas halaman…
-          {:else if allMatchingSelected && selectedJournals.length > 0}
-            Semua {selectedJournals.length} jurnal yang bisa diedit telah dipilih.
-          {:else if allMatchingSelected}Tidak ada jurnal yang bisa diedit pada daftar ini.
-          {:else}{selectedJournals.length} jurnal dipilih.{/if}
+    {#if deletionAccountId && accountDeletion}
+      <div
+        class="mb-4 rounded-lg border border-border-default bg-page-bg p-4 text-sm text-text-default"
+        role="status"
+        data-testid="account-deletion-guidance"
+      >
+        <p class="font-semibold">
+          Penghapusan akun {accountDeletion.account.code} — {accountDeletion.account.name}
         </p>
-        <p class="mt-1 text-xs text-text-muted">
-          Pilihan mengikuti tab dan filter saat ini. Tampilan daftar tetap per halaman.
-        </p>
-        {#if allMatchingSelected && selectionSkipped > 0}
-          <p class="mt-1 text-xs text-text-muted" data-testid="batch-selection-skipped">
-            {selectionSkipped} jurnal dilewati karena status, periode, atau hak akses tidak mengizinkan
+        {#if accountDeletion.journal_count > 0}
+          <p class="mt-1">
+            Terdapat {accountDeletion.journal_count} jurnal yang menggunakan akun ini. Ganti akun pada
+            jurnal di periode aktif, satu per satu atau sekaligus. Soft delete hanya tersedia setelah
+            seluruh referensi yang tersisa berada pada periode nonaktif atau ditutup.
+          </p>
+          {#if accountDeletion.unresolved_period_count > 0}
+            <p class="mt-2 text-xs text-danger">
+              Periode untuk {accountDeletion.unresolved_period_count} jurnal belum dapat diverifikasi.
+              Periksa datanya sebelum menghapus akun.
+            </p>
+          {/if}
+          <p class="mt-2 text-xs text-text-muted">
+            {accountDeletion.fiscal_only
+              ? 'Jumlah hanya mencakup buku Fiskal sesuai hak akses Anda.'
+              : 'Jumlah mencakup buku Intern dan Fiskal serta seluruh status jurnal.'} Gunakan tab status
+            dan halaman berikutnya untuk meninjau seluruh jurnal. Perubahan jurnal tetap mengikuti izin
+            pengguna dan aturan periode. Periode nonaktif atau ditutup harus diaktifkan kembali sebelum
             edit.
           </p>
+          {#if accountDeletion.trashed_count > 0}
+            <p class="mt-2 text-xs text-text-muted">
+              Termasuk {accountDeletion.trashed_count} jurnal di Trashed. Pulihkan jurnal tersebut sebagai
+              draft sebelum mengganti akunnya; memindahkan jurnal ke Trashed belum menghapus referensi
+              akun.
+            </p>
+          {/if}
+        {:else}
+          <p class="mt-1">
+            Tidak ada lagi jurnal{accountDeletion.fiscal_only ? ' Fiskal' : ''} yang menggunakan akun
+            ini. Kembali ke Bagan Akun untuk melakukan soft delete. Riwayat jurnal dan laporan tetap tersimpan.
+          </p>
         {/if}
-        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {#if !allMatchingSelected}
-            <button
-              type="button"
-              class="text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={loading || selectingAll || total === 0}
-              onclick={selectAllMatching}
-              data-testid="batch-select-all-matching">Pilih semua yang bisa diedit</button
-            >
-          {/if}
-          {#if selectedJournals.length > 0 || selectingAll || allMatchingSelected}
-            <button
-              type="button"
-              class="text-sm text-text-muted underline-offset-4 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              onclick={clearSelection}
-              data-testid="batch-clear-selection">Batalkan pilihan</button
-            >
-          {/if}
-        </div>
-        {#if !allMatchingSelected && unavailableOnPage > 0}<p
-            class="mt-2 text-xs text-text-muted"
-            data-testid="batch-unavailable-summary"
-          >
-            {unavailableOnPage} jurnal di halaman ini tidak dapat dipilih. Alasan tercantum di bawah kode
-            setiap jurnal.
+        {#if accountDeletion.other_blockers.length > 0}
+          <p class="mt-2 text-xs text-text-muted">
+            Referensi lain yang tetap tersimpan: {accountDeletion.other_blockers
+              .map((blocker) => `${blocker.count} ${blocker.label}`)
+              .join(', ')}.
+          </p>
+        {/if}
+        {#if accountDeletion.is_system}<p class="mt-2 text-xs text-text-muted">
+            Akun wajib sistem tidak dapat dihapus.
           </p>{/if}
+        <a
+          href={`/akun?review_account_id=${encodeURIComponent(accountDeletion.account.id)}`}
+          class="mt-3 inline-flex rounded-md border border-border-default bg-card-bg px-3 py-2 font-semibold text-primary hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >Kembali ke Bagan Akun</a
+        >
       </div>
-      <button
-        type="button"
-        class="rounded-md bg-primary px-3 py-2 font-semibold text-white hover:bg-primary-active disabled:opacity-50"
-        disabled={selectedJournals.length === 0 || loading || selectingAll}
-        onclick={openBatchDialog}
-        data-testid="batch-account-open">Ganti Akun Sekaligus</button
+    {/if}
+
+    {#if deletionAccountId && accountDeletion}
+      <nav
+        aria-label="Kategori periode jurnal"
+        class="mb-4 flex gap-1 overflow-x-auto rounded-lg border border-border-default bg-card-bg p-1"
       >
-    </div>
-  {/if}
-  {#if selectionError}
-    <p
-      class="mb-4 rounded-md border border-danger/30 bg-danger-light p-3 text-sm text-danger"
-      role="alert"
-      data-testid="batch-selection-error"
-    >
-      {selectionError} Coba pilih semua kembali.
-    </p>
-  {/if}
-  {#if batchMessage}
-    <p
-      class="mb-4 rounded-md border border-border-default bg-page-bg p-3 text-sm text-text-default"
-      role="status"
-      data-testid="batch-account-result"
-    >
-      {batchMessage}
-    </p>
-  {/if}
+        {#each [{ value: 'active' as const, label: 'Periode aktif', count: accountDeletion.active_period_count }, { value: 'inactive' as const, label: 'Periode tidak aktif', count: accountDeletion.inactive_period_count + accountDeletion.unresolved_period_count }] as tab}
+          <button
+            type="button"
+            class="whitespace-nowrap rounded-md px-4 py-2 text-sm font-semibold {periodStatus ===
+            tab.value
+              ? 'bg-primary-light text-primary'
+              : 'text-text-muted hover:text-primary'}"
+            aria-current={periodStatus === tab.value ? 'page' : undefined}
+            onclick={async () => {
+              periodStatus = tab.value;
+              appliedFilters.period_id = '';
+              draftFilters.period_id = '';
+              statusTab = 'all';
+              await goto(
+                `/journals?delete_account_id=${encodeURIComponent(deletionAccountId!)}&period_status=${periodStatus}`,
+                { replaceState: true, noScroll: true, keepFocus: true },
+              );
+              await load();
+            }}>{tab.label} <span class="ml-1 text-xs">({tab.count})</span></button
+          >
+        {/each}
+      </nav>
+      {#if periodStatus === 'inactive'}
+        <p class="mb-4 text-sm text-text-muted">
+          Termasuk periode yang ditutup. Jurnal hanya dapat diubah setelah periodenya diaktifkan
+          kembali. Referensi ini dapat dipertahankan melalui soft delete akun jika tidak ada
+          referensi periode aktif.
+        </p>
+      {/if}
+    {/if}
 
-  {#if filtersOpen}
-    <section
-      id="journal-filter-panel"
-      class="mb-4 rounded-lg border border-border-default bg-card-bg p-4 shadow-xs"
-      aria-label="Filter daftar jurnal"
-      data-testid="journal-filter-panel"
+    <nav
+      class="mb-4 flex gap-1 overflow-x-auto rounded-lg border border-border-default bg-card-bg p-1"
     >
-      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <label class="block text-xs font-semibold text-text-muted">
-          Periode
-          <div class="mt-1.5">
-            <Combobox
-              options={periodOptions}
-              value={draftFilters.period_id}
-              onSelect={(id) => (draftFilters.period_id = id)}
-              placeholder="Semua periode"
-              emptyText="Periode tidak ditemukan."
-              testId="journal-filter-period"
-            />
+      {#each statusTabs as tab}
+        <button
+          type="button"
+          class="whitespace-nowrap rounded-md px-4 py-2 text-sm font-semibold {tab.value ===
+          'trashed'
+            ? 'ml-auto'
+            : ''} {statusTab === tab.value ? 'text-primary' : 'text-text-muted hover:text-primary'}"
+          aria-current={statusTab === tab.value ? 'page' : undefined}
+          onclick={() => {
+            statusTab = tab.value;
+            void load();
+          }}
+        >
+          {tab.label}
+          {#if (tab.value === 'all' ? filteredJournalCount : tab.value === 'trashed' ? trashedCount : statusCounts[tab.value]) > 0}
+            <span
+              class="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-border-soft bg-page-bg px-1.5 text-[11px] font-semibold leading-none text-text-muted"
+              >{tab.value === 'all'
+                ? filteredJournalCount
+                : tab.value === 'trashed'
+                  ? trashedCount
+                  : statusCounts[tab.value]}</span
+            >
+          {/if}
+        </button>
+      {/each}
+    </nav>
+
+    {#if canApproveBatch}
+      <div
+        class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border-default bg-card-bg p-3 text-sm"
+        data-testid="bulk-approval-toolbar"
+      >
+        <div>
+          <p class="font-semibold" aria-live="polite">
+            {#if approvalSelecting}Memeriksa jurnal lintas halaman…
+            {:else if approvalAllMatching}Semua {approvalSelection.length} jurnal yang dapat disetujui
+              dipilih.
+            {:else}{approvalSelection.length} jurnal dipilih untuk approval.{/if}
+          </p>
+          <p class="mt-1 text-xs text-text-muted">
+            Pilihan mengikuti buku dan filter saat ini. Hanya jurnal Di review pada periode terbuka
+            yang dapat disetujui.
+          </p>
+          {#if approvalAllMatching && approvalSkipped > 0}
+            <p class="mt-1 text-xs text-text-muted">
+              {approvalSkipped} jurnal dilewati karena tidak memenuhi syarat.
+            </p>
+          {/if}
+          <div class="mt-2 flex gap-4">
+            <button
+              type="button"
+              class="font-semibold text-primary hover:underline disabled:opacity-50"
+              disabled={loading || approvalSelecting || approvalBusy || total === 0}
+              onclick={selectAllForApproval}
+              data-testid="bulk-approval-select-all">Pilih semua yang dapat disetujui</button
+            >
+            {#if approvalSelection.length > 0}
+              <button
+                type="button"
+                class="text-text-muted hover:underline"
+                disabled={approvalBusy}
+                onclick={clearApprovalSelection}>Batalkan pilihan</button
+              >
+            {/if}
           </div>
-        </label>
-
-        <label class="block text-xs font-semibold text-text-muted">
-          Akun
-          <select
-            bind:value={draftFilters.account_id}
-            disabled={Boolean(deletionAccountId)}
-            class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            data-testid="journal-filter-account"
-          >
-            <option value="">Semua akun</option>
-            {#each accounts as account (account.id)}
-              <option value={account.id}>{account.code} – {account.name}</option>
-            {/each}
-          </select>
-        </label>
-
-        <label class="block text-xs font-semibold text-text-muted">
-          Jenis jurnal
-          <select
-            bind:value={draftFilters.type}
-            class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            data-testid="journal-filter-type"
-          >
-            <option value="">Semua jenis</option>
-            <option value="general">Umum</option>
-            <option value="adjustment">Penyesuaian</option>
-            <option value="reversing">Pembalik</option>
-            <option value="closing">Penutup</option>
-            <option value="opening">Pembukaan</option>
-          </select>
-        </label>
-
-        <label class="block text-xs font-semibold text-text-muted">
-          Tanggal mulai
-          <input
-            type="date"
-            bind:value={draftFilters.date_from}
-            class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            data-testid="journal-filter-date-from"
-          />
-        </label>
-
-        <label class="block text-xs font-semibold text-text-muted">
-          Tanggal akhir
-          <input
-            type="date"
-            bind:value={draftFilters.date_to}
-            class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            data-testid="journal-filter-date-to"
-          />
-        </label>
-
-        <label class="block text-xs font-semibold text-text-muted">
-          Kata kunci
-          <input
-            type="search"
-            bind:value={draftFilters.search}
-            placeholder="Nomor, kode, bukti, atau keterangan"
-            class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            data-testid="journal-filter-search"
-          />
-        </label>
-      </div>
-      <div class="mt-4 flex flex-wrap justify-end gap-2 border-t border-border-soft pt-3">
+        </div>
         <button
           type="button"
-          class="rounded-md px-3 py-2 text-sm font-semibold text-text-muted hover:bg-page-bg hover:text-text-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          onclick={clearFilters}
-          data-testid="journal-filter-clear"
+          class="rounded-md bg-primary px-3 py-2 font-semibold text-white disabled:opacity-50"
+          disabled={approvalSelection.length === 0 || approvalSelecting || approvalBusy || loading}
+          onclick={approveSelected}
+          data-testid="bulk-approval-submit"
         >
-          Hapus filter
-        </button>
-        <button
-          type="button"
-          class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          onclick={applyFilters}
-          data-testid="journal-filter-apply"
-        >
-          Terapkan filter
+          {approvalBusy ? 'Memproses…' : `Setujui dan Posting (${approvalSelection.length})`}
         </button>
       </div>
-    </section>
-  {/if}
+    {/if}
+    {#if approvalError}<p
+        class="mb-4 rounded-md border border-danger/30 bg-danger-light p-3 text-sm text-danger"
+        role="alert"
+        data-testid="bulk-approval-error"
+      >
+        {approvalError}
+      </p>{/if}
+    {#if approvalMessage}<p
+        class="mb-4 rounded-md border border-border-default bg-page-bg p-3 text-sm"
+        role="status"
+        data-testid="bulk-approval-result"
+      >
+        {approvalMessage}
+      </p>{/if}
+
+    {#if canBatchReplace && accountDeletion && accountDeletion.journal_count > 0}
+      <div
+        class="mb-4 flex flex-col items-stretch gap-3 rounded-md border border-border-default bg-card-bg p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+        data-testid="batch-account-toolbar"
+      >
+        <div class="min-w-0 flex-1" aria-live="polite">
+          <p class="font-semibold text-text-default" data-testid="batch-selection-summary">
+            {#if selectingAll}Memeriksa jurnal lintas halaman…
+            {:else if allMatchingSelected && selectedJournals.length > 0}
+              Semua {selectedJournals.length} jurnal yang bisa diedit telah dipilih.
+            {:else if allMatchingSelected}Tidak ada jurnal yang bisa diedit pada daftar ini.
+            {:else}{selectedJournals.length} jurnal dipilih.{/if}
+          </p>
+          <p class="mt-1 text-xs text-text-muted">
+            Pilihan mengikuti tab dan filter saat ini. Tampilan daftar tetap per halaman.
+          </p>
+          {#if allMatchingSelected && selectionSkipped > 0}
+            <p class="mt-1 text-xs text-text-muted" data-testid="batch-selection-skipped">
+              {selectionSkipped} jurnal dilewati karena status, periode, atau hak akses tidak mengizinkan
+              edit.
+            </p>
+          {/if}
+          <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {#if !allMatchingSelected}
+              <button
+                type="button"
+                class="text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={loading || selectingAll || total === 0}
+                onclick={selectAllMatching}
+                data-testid="batch-select-all-matching">Pilih semua yang bisa diedit</button
+              >
+            {/if}
+            {#if selectedJournals.length > 0 || selectingAll || allMatchingSelected}
+              <button
+                type="button"
+                class="text-sm text-text-muted underline-offset-4 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                onclick={clearSelection}
+                data-testid="batch-clear-selection">Batalkan pilihan</button
+              >
+            {/if}
+          </div>
+          {#if !allMatchingSelected && unavailableOnPage > 0}<p
+              class="mt-2 text-xs text-text-muted"
+              data-testid="batch-unavailable-summary"
+            >
+              {unavailableOnPage} jurnal di halaman ini tidak dapat dipilih. Alasan tercantum di bawah
+              kode setiap jurnal.
+            </p>{/if}
+        </div>
+        <button
+          type="button"
+          class="rounded-md bg-primary px-3 py-2 font-semibold text-white hover:bg-primary-active disabled:opacity-50"
+          disabled={selectedJournals.length === 0 || loading || selectingAll}
+          onclick={openBatchDialog}
+          data-testid="batch-account-open">Ganti Akun Sekaligus</button
+        >
+      </div>
+    {/if}
+    {#if selectionError}
+      <p
+        class="mb-4 rounded-md border border-danger/30 bg-danger-light p-3 text-sm text-danger"
+        role="alert"
+        data-testid="batch-selection-error"
+      >
+        {selectionError} Coba pilih semua kembali.
+      </p>
+    {/if}
+    {#if batchMessage}
+      <p
+        class="mb-4 rounded-md border border-border-default bg-page-bg p-3 text-sm text-text-default"
+        role="status"
+        data-testid="batch-account-result"
+      >
+        {batchMessage}
+      </p>
+    {/if}
+
+    <Collapsible.Content id="journal-filter-panel">
+      {#snippet child({ props, open })}
+        {#if open}
+          <section
+            {...props}
+            class="mb-4 rounded-lg border border-border-default bg-card-bg p-4 shadow-xs"
+            aria-label="Filter daftar jurnal"
+            data-testid="journal-filter-panel"
+          >
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <label class="block text-xs font-semibold text-text-muted">
+                Periode
+                <div class="mt-1.5">
+                  <Combobox
+                    options={periodOptions}
+                    value={draftFilters.period_id}
+                    onSelect={(id) => (draftFilters.period_id = id)}
+                    placeholder="Semua periode"
+                    emptyText="Periode tidak ditemukan."
+                    testId="journal-filter-period"
+                  />
+                </div>
+              </label>
+
+              <label class="block text-xs font-semibold text-text-muted">
+                Akun
+                <Select
+                  bind:value={draftFilters.account_id}
+                  options={[
+                    { value: '', label: 'Semua akun' },
+                    ...accounts.map((account) => ({
+                      value: account.id,
+                      label: `${account.code} – ${account.name}`,
+                    })),
+                  ]}
+                  disabled={Boolean(deletionAccountId)}
+                  class="mt-1.5 w-full font-normal"
+                  ariaLabel="Akun"
+                  testId="journal-filter-account"
+                />
+              </label>
+
+              <label class="block text-xs font-semibold text-text-muted">
+                Jenis jurnal
+                <Select
+                  bind:value={draftFilters.type}
+                  options={[
+                    { value: '', label: 'Semua jenis' },
+                    { value: 'general', label: 'Umum' },
+                    { value: 'adjustment', label: 'Penyesuaian' },
+                    { value: 'reversing', label: 'Pembalik' },
+                    { value: 'closing', label: 'Penutup' },
+                    { value: 'opening', label: 'Pembukaan' },
+                  ]}
+                  class="mt-1.5 w-full font-normal"
+                  ariaLabel="Jenis jurnal"
+                  testId="journal-filter-type"
+                />
+              </label>
+
+              <label class="block text-xs font-semibold text-text-muted">
+                Tanggal mulai
+                <input
+                  type="date"
+                  bind:value={draftFilters.date_from}
+                  class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  data-testid="journal-filter-date-from"
+                />
+              </label>
+
+              <label class="block text-xs font-semibold text-text-muted">
+                Tanggal akhir
+                <input
+                  type="date"
+                  bind:value={draftFilters.date_to}
+                  class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  data-testid="journal-filter-date-to"
+                />
+              </label>
+
+              <label class="block text-xs font-semibold text-text-muted">
+                Kata kunci
+                <input
+                  type="search"
+                  bind:value={draftFilters.search}
+                  placeholder="Nomor, kode, bukti, atau keterangan"
+                  class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  data-testid="journal-filter-search"
+                />
+              </label>
+            </div>
+            <div class="mt-4 flex flex-wrap justify-end gap-2 border-t border-border-soft pt-3">
+              <button
+                type="button"
+                class="rounded-md px-3 py-2 text-sm font-semibold text-text-muted hover:bg-page-bg hover:text-text-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                onclick={clearFilters}
+                data-testid="journal-filter-clear"
+              >
+                Hapus filter
+              </button>
+              <button
+                type="button"
+                class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                onclick={applyFilters}
+                data-testid="journal-filter-apply"
+              >
+                Terapkan filter
+              </button>
+            </div>
+          </section>
+        {/if}
+      {/snippet}
+    </Collapsible.Content>
+  </Collapsible.Root>
 
   {#if previewError}
     <p class="mb-3 text-sm text-danger" role="alert" data-testid="journal-attachment-preview-error">
@@ -1171,38 +1216,73 @@
           <tr>
             {#if canBatchReplace || canApproveBatch}
               <th class="w-12 px-3 py-3 text-left"
-                ><input
-                  type="checkbox"
-                  class="accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                ><Checkbox
                   checked={canApproveBatch ? approvalPageSelected : allPageSelected}
+                  indeterminate={canApproveBatch
+                    ? !approvalPageSelected &&
+                      approvalPage.some((journal) => approvalIds.has(journal.id))
+                    : !allPageSelected &&
+                      selectablePage.some((journal) => selectedIds.has(journal.id))}
                   disabled={canApproveBatch
                     ? approvalPage.length === 0 || approvalSelecting || approvalBusy
                     : selectablePage.length === 0 || selectingAll}
-                  onchange={(event) =>
+                  onCheckedChange={(checked) =>
                     canApproveBatch
-                      ? approvalPage.forEach((journal) =>
-                          selectApproval(journal, event.currentTarget.checked),
-                        )
-                      : selectPage(event.currentTarget.checked)}
-                  aria-label={canApproveBatch
+                      ? approvalPage.forEach((journal) => selectApproval(journal, checked))
+                      : selectPage(checked)}
+                  ariaLabel={canApproveBatch
                     ? 'Pilih jurnal di halaman ini untuk approval'
                     : 'Pilih semua jurnal yang dapat diedit di halaman ini'}
-                  data-testid={canApproveBatch ? 'bulk-approval-select-page' : 'batch-select-page'}
+                  testId={canApproveBatch ? 'bulk-approval-select-page' : 'batch-select-page'}
                 /></th
               >
             {/if}
-            <th class="px-4 py-3 text-left">Kode Jurnal</th>
-            <th class="px-4 py-3 text-left">No. Bukti</th>
-            <th class="px-4 py-3 text-left">Mode</th>
-            <th class="px-4 py-3 text-left">Tanggal</th>
-            <th class="px-4 py-3 text-left">Keterangan</th>
-            <th class="px-4 py-3 text-right">Total</th>
-            <th class="px-4 py-3 text-left">Status</th>
+            {#each sortableHeaders as { field, label, builder } (field)}
+              <th
+                class="px-4 py-3 {field === 'total' ? 'text-right' : 'text-left'}"
+                aria-sort={builder.direction === 'asc'
+                  ? 'ascending'
+                  : builder.direction === 'desc'
+                    ? 'descending'
+                    : 'none'}
+              >
+                <button
+                  type="button"
+                  class="relative w-full [text-align:inherit] [text-transform:inherit] tracking-[inherit] hover:text-text-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  onclick={() => {
+                    builder.set();
+                    void load(1, true);
+                  }}
+                >
+                  {label}
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 10 10"
+                    aria-hidden="true"
+                    class="absolute top-1/2 -translate-y-1/2 {field === 'total'
+                      ? '-right-3'
+                      : '-left-3'} {builder.isActive ? 'opacity-100' : 'opacity-30'}"
+                  >
+                    <path
+                      d="M5 1 8 4H2z"
+                      fill="currentColor"
+                      opacity={builder.direction === 'desc' ? 0.3 : 1}
+                    />
+                    <path
+                      d="M5 9 2 6h6z"
+                      fill="currentColor"
+                      opacity={builder.direction === 'asc' ? 0.3 : 1}
+                    />
+                  </svg>
+                </button>
+              </th>
+            {/each}
             <th class="px-4 py-3 text-left">Aksi</th>
           </tr>
         </thead>
         <tbody>
-          {#each items as j (j.id)}
+          {#each table.rows as j (j.id)}
             {@const selectionReason = canBatchReplace ? batchDisabledReason(j) : ''}
             <tr
               id={`journal-row-${j.id}`}
@@ -1218,9 +1298,7 @@
             >
               {#if canBatchReplace || canApproveBatch}
                 <td class="px-3 py-3">
-                  <input
-                    type="checkbox"
-                    class="accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  <Checkbox
                     checked={canApproveBatch ? approvalIds.has(j.id) : selectedIds.has(j.id)}
                     disabled={canApproveBatch
                       ? !approvalPage.some((item) => item.id === j.id) ||
@@ -1230,14 +1308,12 @@
                     title={canApproveBatch
                       ? 'Pilih jurnal untuk approval'
                       : selectionReason || 'Pilih jurnal untuk penggantian akun'}
-                    aria-label={`Pilih jurnal ${j.number}`}
+                    ariaLabel={`Pilih jurnal ${j.number}`}
                     aria-describedby={selectionReason ? `batch-reason-${j.id}` : undefined}
                     onclick={(event) => event.stopPropagation()}
-                    onchange={(event) =>
-                      canApproveBatch
-                        ? selectApproval(j, event.currentTarget.checked)
-                        : selectJournal(j, event.currentTarget.checked)}
-                    data-testid={canApproveBatch
+                    onCheckedChange={(checked) =>
+                      canApproveBatch ? selectApproval(j, checked) : selectJournal(j, checked)}
+                    testId={canApproveBatch
                       ? `bulk-approval-select-${j.id}`
                       : `batch-select-${j.id}`}
                   />
@@ -1324,7 +1400,7 @@
                     ? 'bg-danger-light text-danger'
                     : statusColor(j.status)}"
                 >
-                  {j.deleted_at ? 'Trashed' : statusLabel(j.status)}
+                  {j.deleted_at ? 'Terhapus' : statusLabel(j.status)}
                 </span>
               </td>
               <td class="px-4 py-3">
@@ -1382,37 +1458,36 @@
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
       <label class="flex items-center gap-2 text-text-muted">
         Per Page
-        <select
-          class="rounded-md border border-border-default bg-card-bg px-2 py-1.5 text-text-default"
-          value={String(perPage)}
-          onchange={(event) => {
-            perPage = Number(event.currentTarget.value);
+        <Select
+          value={table.rowsPerPage}
+          options={[10, 25, 50, 100].map((size) => ({ value: size, label: String(size) }))}
+          size="sm"
+          class="w-20"
+          ariaLabel="Per Page"
+          testId="journal-per-page"
+          onValueChange={(size) => {
+            table.rowsPerPage = size;
             void load(1);
           }}
-          data-testid="journal-per-page"
-        >
-          <option value="10">10</option>
-          <option value="25">25</option>
-          <option value="50">50</option>
-          <option value="100">100</option>
-        </select>
+        />
       </label>
       {#if lastPage > 1}
         <div class="flex items-center gap-3">
-          <span class="text-text-muted">Halaman {currentPage} dari {lastPage} · {total} jurnal</span
+          <span class="text-text-muted"
+            >Halaman {table.currentPage} dari {lastPage} · {total} jurnal</span
           >
           <div class="flex gap-2">
             <button
               type="button"
               class="rounded-md border border-border-default px-3 py-2 disabled:opacity-50"
-              disabled={currentPage <= 1 || loading}
-              onclick={() => void load(currentPage - 1, true)}>Sebelumnya</button
+              disabled={table.currentPage <= 1 || loading}
+              onclick={() => void load(table.currentPage - 1, true)}>Sebelumnya</button
             >
             <button
               type="button"
               class="rounded-md border border-border-default px-3 py-2 disabled:opacity-50"
-              disabled={currentPage >= lastPage || loading}
-              onclick={() => void load(currentPage + 1, true)}>Berikutnya</button
+              disabled={table.currentPage >= lastPage || loading}
+              onclick={() => void load(table.currentPage + 1, true)}>Berikutnya</button
             >
           </div>
         </div>
@@ -1421,27 +1496,23 @@
   {/if}
 
   {#if canBatchReplace && accountDeletion}
-    <dialog
-      bind:this={batchDialog}
-      class="w-[90vw] max-w-2xl max-h-[85vh] overflow-y-auto rounded-lg border border-border-default bg-card-bg p-0 text-text-default backdrop:bg-black/40"
-      aria-labelledby="batch-account-title"
-      oncancel={(event) => {
-        if (batchBusy) event.preventDefault();
-      }}
-      data-testid="batch-account-dialog"
+    <Dialog
+      open={batchOpen}
+      title="Ganti Akun Sekaligus"
+      closeOnOutsideClick={false}
+      description={`Akun sumber: ${accountDeletion.account.code} — ${accountDeletion.account.name}`}
+      size="lg"
+      dismissible={!batchBusy}
+      testId="batch-account-dialog"
+      class="max-h-[85vh]"
+      onClose={() => (batchOpen = false)}
     >
-      <div class="flex items-start justify-between gap-3 border-b border-border-soft p-4">
-        <div>
-          <h2 id="batch-account-title" class="text-lg font-bold">Ganti Akun Sekaligus</h2>
-          <p class="mt-1 text-sm text-text-muted">
-            Akun sumber: {accountDeletion.account.code} — {accountDeletion.account.name}
-          </p>
-        </div>
+      {#snippet actions()}
         <button
           type="button"
           class="rounded-md p-2 hover:bg-page-bg disabled:opacity-50"
           disabled={batchBusy}
-          onclick={() => batchDialog?.close()}
+          onclick={() => (batchOpen = false)}
           aria-label="Tutup penggantian akun"
           ><svg
             class="h-4 w-4"
@@ -1452,8 +1523,8 @@
             aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg
           ></button
         >
-      </div>
-      <div class="space-y-4 p-4">
+      {/snippet}
+      <div class="space-y-4">
         <p class="text-sm">
           Semua baris debit/kredit yang memakai akun sumber pada jurnal terpilih akan diganti.
           Nominal, status, dan buku jurnal tetap dipertahankan.
@@ -1518,14 +1589,12 @@
             {batchError} Tinjau ulang ringkasan atau muat ulang daftar sebelum melanjutkan.
           </p>{/if}
       </div>
-      <div
-        class="sticky bottom-0 flex justify-end gap-2 border-t border-border-soft bg-card-bg p-4"
-      >
+      {#snippet footer()}
         <button
           type="button"
           class="rounded-md border border-border-default px-3 py-2 text-sm font-semibold disabled:opacity-50"
           disabled={batchBusy}
-          onclick={() => batchDialog?.close()}>Batal</button
+          onclick={() => (batchOpen = false)}>Batal</button
         >
         {#if batchPreview}<button
             type="button"
@@ -1543,8 +1612,8 @@
             data-testid="batch-account-review"
             >{batchBusy ? 'Menyiapkan…' : 'Tinjau Perubahan'}</button
           >{/if}
-      </div>
-    </dialog>
+      {/snippet}
+    </Dialog>
   {/if}
 </div>
 

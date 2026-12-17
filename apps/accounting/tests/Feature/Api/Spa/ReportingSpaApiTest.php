@@ -146,3 +146,59 @@ it('rejects general ledger without required params with 422', function () {
         ->getJson('/api/v1/spa/reports/general-ledger')
         ->assertStatus(422);
 });
+
+it('downloads the income statement for the chosen range as xlsx', function () {
+    $res = $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->get('/api/v1/spa/reports/income-statement/export?period_start=2026-04-01&period_end=2026-04-30');
+
+    $res->assertOk();
+    expect($res->headers->get('Content-Type'))->toContain('spreadsheetml')
+        ->and($res->headers->get('Content-Disposition'))->toContain('laba-rugi-internal-2026-04-01_2026-04-30.xlsx');
+    $rows = readXlsxResponse($res)['Laba Rugi Intern'];
+    expect(xlsxValueAfter($rows, 'Total Pendapatan'))->toEqual(500000)
+        ->and(xlsxValueAfter($rows, 'Total Beban Operasional'))->toEqual(200000)
+        ->and(xlsxValueAfter($rows, 'Laba Bersih'))->toEqual(300000);
+
+    // A range that excludes the April journals exports zero.
+    $empty = $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->get('/api/v1/spa/reports/income-statement/export?period_start=2026-05-01&period_end=2026-05-31');
+    expect(xlsxValueAfter(readXlsxResponse($empty)['Laba Rugi Intern'], 'Laba Bersih'))->toEqual(0);
+});
+
+it('downloads the income statement as pdf when format=pdf', function () {
+    $res = $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->get('/api/v1/spa/reports/income-statement/export?period_start=2026-04-01&period_end=2026-04-30&format=pdf');
+
+    $res->assertOk();
+    expect($res->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($res->headers->get('Content-Disposition'))->toContain('laba-rugi-internal-2026-04-01_2026-04-30.pdf')
+        ->and(substr((string) $res->getContent(), 0, 5))->toBe('%PDF-');
+
+    $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->getJson('/api/v1/spa/reports/income-statement/export?period_start=2026-04-01&period_end=2026-04-30&format=csv')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('format');
+});
+
+it('validates the range and permission for the income statement download', function () {
+    $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->getJson('/api/v1/spa/reports/income-statement/export?period_start=2026-04-30&period_end=2026-04-01')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('period_end');
+
+    $other = User::create(['name' => 'No report', 'email' => 'norpt-'.uniqid().'@example.test', 'password_hash' => bcrypt('x')]);
+    $app = RbacApp::query()->where('code', 'accounting')->firstOrFail();
+    $role = Role::create(['code' => 'rpt-none-'.uniqid(), 'name' => 'None', 'is_preset' => false]);
+    grantSpaPermissionsForTest($role, $app, ['journal.read']);
+    $other->assignments()->create(['entity_id' => $this->entity->id, 'app_id' => $app->id, 'role_id' => $role->id]);
+
+    $this->actingAs($other)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->getJson('/api/v1/spa/reports/income-statement/export?period_start=2026-04-01&period_end=2026-04-30')
+        ->assertForbidden();
+});

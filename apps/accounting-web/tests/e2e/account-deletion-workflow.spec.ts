@@ -614,14 +614,12 @@ for (const viewport of [
       );
       await expect(page.locator('.ak-journal-shell')).toHaveCount(1);
       await expect(
-        page
-          .getByTestId('journal-mode-toggle')
-          .getByRole('button', { name: 'Intern', exact: true }),
-      ).toHaveAttribute('aria-pressed', 'true');
+        page.getByTestId('journal-mode-toggle').getByRole('radio', { name: 'Intern', exact: true }),
+      ).toHaveAttribute('aria-checked', 'true');
       await expect(
         page
           .getByTestId('journal-mode-toggle')
-          .getByRole('button', { name: 'Intern & Fiskal', exact: true }),
+          .getByRole('radio', { name: 'Intern & Fiskal', exact: true }),
       ).toBeDisabled();
       await expect(page.getByTestId('recorded-journal-lock')).toHaveCount(0);
       await expect(page.getByTestId('demo-journal-sandbox').getByRole('link')).toHaveAttribute(

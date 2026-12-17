@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\Spa\Concerns\ResolvesTenant;
 use App\Http\Controllers\Controller;
 use App\Models\Journal;
 use App\Services\Reporting\BalanceSheetService;
+use App\Services\Reporting\Export\PdfExporter;
+use App\Services\Reporting\Export\XlsxExporter;
 use App\Services\Reporting\FiscalReconciliationService;
 use App\Services\Reporting\GeneralLedgerService;
 use App\Services\Reporting\IncomeStatementService;
@@ -18,6 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReportingController extends Controller
 {
@@ -105,6 +108,32 @@ class ReportingController extends Controller
 
     public function incomeStatement(Request $request): JsonResponse
     {
+        [$report, $entity] = $this->incomeStatementReport($request);
+
+        return response()->json([
+            'data' => $report,
+            'meta' => [
+                'entity_id' => $entity->id,
+                'entity_name' => $entity->name,
+                'generated_at' => now()->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /** Same range, book and authorization as incomeStatement(), as an xlsx (default) or pdf download. */
+    public function incomeStatementExport(Request $request, XlsxExporter $xlsx, PdfExporter $pdf): Response
+    {
+        $format = $request->validate(['format' => 'nullable|in:xlsx,pdf'])['format'] ?? 'xlsx';
+        [$report, $entity] = $this->incomeStatementReport($request);
+
+        return $format === 'pdf'
+            ? $pdf->exportIncomeStatement($report, $entity->name)
+            : $xlsx->exportIncomeStatement($report, $entity->name);
+    }
+
+    /** @return array{0: array<string, mixed>, 1: Entity} */
+    private function incomeStatementReport(Request $request): array
+    {
         $entity = $this->resolveEntity($request);
         $data = $request->validate([
             'period_start' => 'required|date_format:Y-m-d',
@@ -127,6 +156,7 @@ class ReportingController extends Controller
             $data['period_end'],
             $primaryMode,
         );
+        $report['journal_mode'] = $primaryMode;
         if ($mode === 'both') {
             $report['fiscal'] = $this->incomeStatement->compute(
                 $entity->id,
@@ -134,16 +164,10 @@ class ReportingController extends Controller
                 $data['period_end'],
                 Journal::MODE_FISCAL,
             );
+            $report['fiscal']['journal_mode'] = Journal::MODE_FISCAL;
         }
 
-        return response()->json([
-            'data' => $report,
-            'meta' => [
-                'entity_id' => $entity->id,
-                'entity_name' => $entity->name,
-                'generated_at' => now()->toIso8601String(),
-            ],
-        ]);
+        return [$report, $entity];
     }
 
     public function generalLedger(Request $request): JsonResponse

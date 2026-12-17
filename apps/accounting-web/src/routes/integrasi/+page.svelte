@@ -1,4 +1,11 @@
 <script lang="ts">
+  import Dialog from '$lib/components/ui/Dialog.svelte';
+  import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import { useDataTable } from '$lib/components/datatable/table.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
@@ -11,17 +18,19 @@
     type WebhookDeliveryLog,
   } from '$lib/api/webhook.js';
   import { ApiError } from '$lib/api/client.js';
-
-  const ICON: Record<string, string> = {
-    sales: '🛒',
-    buy: '📦',
-    inventory: '📦',
-    payroll: '👥',
-    invoice: '🧾',
-    tax: '⚖',
-    bank: '🏦',
-    app: '◎',
-  };
+  import {
+    ArrowLeftRight,
+    BookOpen,
+    Building2,
+    Ellipsis,
+    ExternalLink,
+    Link,
+    List,
+    RefreshCw,
+    Webhook,
+    Zap,
+  } from '@lucide/svelte';
+  import { ecosystemIcon } from '$lib/config/page-icons.js';
 
   const WEBHOOK_EVENTS = ['journal.posted', 'journal.voided', 'journal.*', '*'];
 
@@ -58,6 +67,9 @@
   let selectedWebhookLogs = $state<WebhookDeliveryLog[]>([]);
   let selectedLogsLoading = $state(false);
   let selectedLogsError = $state<string | null>(null);
+  const webhooksTable = useDataTable(() => webhooks);
+  const selectedLogsTable = useDataTable(() => selectedWebhookLogs, { rowsPerPage: 10 });
+  const deliveryLogsTable = useDataTable(() => deliveryLogs);
 
   async function loadWebhooks() {
     webhooksLoading = true;
@@ -84,6 +96,10 @@
   }
 
   async function selectSection(section: 'webhooks' | 'logs' | 'docs') {
+    if (activeSection !== section) {
+      webhooksTable.clearSearch();
+      deliveryLogsTable.clearSearch();
+    }
     activeSection = section;
     if (section === 'logs') await loadDeliveryLogs();
   }
@@ -93,6 +109,7 @@
       selectedWebhookId = null;
       return;
     }
+    selectedLogsTable.setPage(1);
     selectedWebhookId = webhook.id;
     selectedLogsLoading = true;
     selectedLogsError = null;
@@ -286,13 +303,13 @@
           class="hover:text-primary hover:underline"
           onclick={() => goto('/journals')}>Jurnal</button
         >
-        <span aria-hidden="true">›</span>
+        <span aria-hidden="true">/</span>
         <button
           type="button"
           class="hover:text-primary hover:underline"
           onclick={() => goto('/auto-mapping')}>Auto Mapping</button
         >
-        <span aria-hidden="true">›</span>
+        <span aria-hidden="true">/</span>
         <span class="text-text-default">Integrasi</span>
       </div>
       <h1 class="text-2xl font-bold">Integrasi Ekosistem</h1>
@@ -304,7 +321,13 @@
         onclick={() => ecosystem.refresh()}
         disabled={ecosystem.loading}
       >
-        {ecosystem.loading ? 'Memuat…' : '↻ Refresh semua'}
+        {#if ecosystem.loading}
+          Memuat…
+        {:else}
+          <span class="inline-flex items-center gap-1.5"
+            ><RefreshCw class="h-3.5 w-3.5" aria-hidden="true" /> Refresh semua</span
+          >
+        {/if}
       </button>
     </div>
   </header>
@@ -326,7 +349,7 @@
           onclick={() => selectSection('webhooks')}
           aria-current={activeSection === 'webhooks' ? 'page' : undefined}
         >
-          <span aria-hidden="true">↔</span> WebHook link
+          <ArrowLeftRight class="h-4 w-4 shrink-0" aria-hidden="true" /> WebHook link
         </button>
         <button
           type="button"
@@ -337,7 +360,7 @@
           onclick={() => selectSection('logs')}
           aria-current={activeSection === 'logs' ? 'page' : undefined}
         >
-          <span aria-hidden="true">▤</span> Log history
+          <List class="h-4 w-4 shrink-0" aria-hidden="true" /> Log history
         </button>
         <button
           type="button"
@@ -348,7 +371,7 @@
           onclick={() => selectSection('docs')}
           aria-current={activeSection === 'docs' ? 'page' : undefined}
         >
-          <span aria-hidden="true">?</span> Dokumentasi
+          <BookOpen class="h-4 w-4 shrink-0" aria-hidden="true" /> Dokumentasi
         </button>
       </nav>
     </aside>
@@ -417,10 +440,11 @@
             <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {#each apps as app (app.slug)}
                 {@const tone = HEALTH_TONE[app.status]}
+                {@const AppIcon = ecosystemIcon(app.icon_key)}
                 <article class="ak-integrasi-card">
                   <header class="flex items-center gap-3">
                     <span class="ak-integrasi-icon {tone.bg} {tone.fg}" aria-hidden="true">
-                      {ICON[app.icon_key] ?? ICON.app}
+                      <AppIcon class="h-5 w-5" />
                     </span>
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-2">
@@ -442,7 +466,7 @@
                       onclick={() => openExternal(app)}
                       title={app.url ?? 'Buka aplikasi'}
                     >
-                      ⋯
+                      <Ellipsis class="h-4 w-4" aria-hidden="true" />
                     </button>
                   </header>
 
@@ -458,7 +482,10 @@
                   </dl>
 
                   {#if app.note}
-                    <p class="ak-integrasi-note">⚡ {app.note}</p>
+                    <p class="ak-integrasi-note">
+                      <Zap class="inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
+                      {app.note}
+                    </p>
                   {/if}
 
                   <footer class="ak-integrasi-footer">
@@ -477,7 +504,9 @@
                         class="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-active"
                         onclick={() => openExternal(app)}
                       >
-                        🔗 Hubungkan
+                        <span class="inline-flex items-center gap-1"
+                          ><Link class="h-3.5 w-3.5" aria-hidden="true" /> Hubungkan</span
+                        >
                       </button>
                     {:else}
                       <button
@@ -486,7 +515,10 @@
                         onclick={() => syncNow(app)}
                         disabled={busy[app.slug]}
                       >
-                        ↻ {busy[app.slug] ? 'Sync…' : 'Sync sekarang'}
+                        <span class="inline-flex items-center gap-1"
+                          ><RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
+                          {busy[app.slug] ? 'Sync…' : 'Sync sekarang'}</span
+                        >
                       </button>
                     {/if}
                   </footer>
@@ -505,6 +537,7 @@
                 Buat URL webhook untuk menerima payload dari aplikasi eksternal.
               </p>
             </div>
+            <TableSearch table={webhooksTable} placeholder="Cari webhook…" />
             <button
               type="button"
               class="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-active"
@@ -533,16 +566,29 @@
               <table class="w-full text-sm">
                 <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
                   <tr>
-                    <th class="px-4 py-2 text-left">Event</th>
-                    <th class="px-4 py-2 text-left">URL Tujuan</th>
-                    <th class="px-4 py-2 text-left">Description</th>
-                    <th class="px-4 py-2 text-left" title="Is Active">Status</th>
-                    <th class="px-4 py-2 text-left">Last used</th>
+                    <SortTh table={webhooksTable} field="event" class="px-4 py-2 text-left"
+                      >Event</SortTh
+                    >
+                    <SortTh table={webhooksTable} field="url" class="px-4 py-2 text-left"
+                      >URL Tujuan</SortTh
+                    >
+                    <SortTh table={webhooksTable} field="description" class="px-4 py-2 text-left"
+                      >Description</SortTh
+                    >
+                    <SortTh
+                      table={webhooksTable}
+                      field="is_active"
+                      class="px-4 py-2 text-left"
+                      title="Is Active">Status</SortTh
+                    >
+                    <SortTh table={webhooksTable} field="last_used_at" class="px-4 py-2 text-left"
+                      >Last used</SortTh
+                    >
                     <th class="px-4 py-2 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {#each webhooks as w (w.id)}
+                  {#each webhooksTable.rows as w (w.id)}
                     <tr
                       class="cursor-pointer border-t border-border-soft hover:bg-page-bg"
                       class:bg-page-bg={selectedWebhookId === w.id}
@@ -618,14 +664,27 @@
                                   class="bg-page-bg text-left uppercase tracking-wider text-text-muted"
                                 >
                                   <tr
-                                    ><th class="px-3 py-2">Waktu</th><th class="px-3 py-2">Event</th
-                                    ><th class="px-3 py-2">Status</th><th class="px-3 py-2"
-                                      >Response</th
+                                    ><SortTh
+                                      table={selectedLogsTable}
+                                      field="created_at"
+                                      class="px-3 py-2">Waktu</SortTh
+                                    ><SortTh
+                                      table={selectedLogsTable}
+                                      field="event"
+                                      class="px-3 py-2">Event</SortTh
+                                    ><SortTh
+                                      table={selectedLogsTable}
+                                      field="status"
+                                      class="px-3 py-2">Status</SortTh
+                                    ><SortTh
+                                      table={selectedLogsTable}
+                                      field="response_code"
+                                      class="px-3 py-2">Response</SortTh
                                     ></tr
                                   >
                                 </thead>
                                 <tbody>
-                                  {#each selectedWebhookLogs as log (log.id)}
+                                  {#each selectedLogsTable.rows as log (log.id)}
                                     {@const detailStatus = logStatus(log)}
                                     <tr class="border-t border-border-soft">
                                       <td class="px-3 py-2 text-text-muted"
@@ -644,6 +703,11 @@
                                   {/each}
                                 </tbody>
                               </table>
+                              <TablePager
+                                table={selectedLogsTable}
+                                label="Navigasi halaman log koneksi webhook"
+                                perPage={false}
+                              />
                             </div>
                           {/if}
                         </td>
@@ -652,6 +716,7 @@
                   {/each}
                 </tbody>
               </table>
+              <TablePager table={webhooksTable} label="Navigasi halaman webhook" />
             </div>
           {/if}
         </section>
@@ -667,13 +732,24 @@
                 selama 12 bulan.
               </p>
             </div>
+            <TableSearch
+              table={deliveryLogsTable}
+              placeholder="Cari log webhook…"
+              class="sm:max-w-40"
+            />
             <button
               type="button"
               class="rounded-md border border-border-default bg-card-bg px-3 py-1.5 text-xs font-medium text-text-default hover:border-primary disabled:opacity-50"
               onclick={loadDeliveryLogs}
               disabled={logsLoading}
             >
-              {logsLoading ? 'Memuat…' : '↻ Refresh'}
+              {#if logsLoading}
+                Memuat…
+              {:else}
+                <span class="inline-flex items-center gap-1"
+                  ><RefreshCw class="h-3.5 w-3.5" aria-hidden="true" /> Refresh</span
+                >
+              {/if}
             </button>
           </header>
 
@@ -696,16 +772,26 @@
                   class="bg-page-bg text-left text-xs uppercase tracking-wider text-text-muted"
                 >
                   <tr>
-                    <th class="px-5 py-3">Waktu</th>
-                    <th class="px-3 py-3">Description</th>
-                    <th class="px-3 py-3">Event</th>
-                    <th class="px-3 py-3">Status</th>
-                    <th class="px-3 py-3">Response</th>
-                    <th class="px-5 py-3 text-right">Percobaan</th>
+                    <SortTh table={deliveryLogsTable} field="created_at" class="px-5 py-3"
+                      >Waktu</SortTh
+                    >
+                    <SortTh table={deliveryLogsTable} field="description" class="px-3 py-3"
+                      >Description</SortTh
+                    >
+                    <SortTh table={deliveryLogsTable} field="event" class="px-3 py-3">Event</SortTh>
+                    <SortTh table={deliveryLogsTable} field="status" class="px-3 py-3"
+                      >Status</SortTh
+                    >
+                    <SortTh table={deliveryLogsTable} field="response_code" class="px-3 py-3"
+                      >Response</SortTh
+                    >
+                    <SortTh table={deliveryLogsTable} field="attempts" class="px-5 py-3 text-right"
+                      >Percobaan</SortTh
+                    >
                   </tr>
                 </thead>
                 <tbody>
-                  {#each deliveryLogs as log (log.id)}
+                  {#each deliveryLogsTable.rows as log (log.id)}
                     {@const status = logStatus(log)}
                     <tr class="border-t border-border-soft align-top">
                       <td class="whitespace-nowrap px-5 py-3 text-xs text-text-muted"
@@ -739,6 +825,10 @@
                   {/each}
                 </tbody>
               </table>
+              <TablePager
+                table={deliveryLogsTable}
+                label="Navigasi halaman log pengiriman webhook"
+              />
             </div>
           {/if}
         </section>
@@ -819,159 +909,151 @@
   </div>
 </div>
 
-<!-- Tambah integrasi: chooser modal -->
 {#if showAddModal}
-  <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4"
-    onclick={() => (showAddModal = false)}
-    role="presentation"
+  <Dialog
+    open
+    title={revealedWebhook
+      ? 'URL webhook siap ✓'
+      : addType === null
+        ? 'Tambah integrasi'
+        : 'Tambah WebHook link'}
+    description={revealedWebhook
+      ? 'Salin URL lengkap ini dan gunakan sebagai endpoint POST di aplikasi pengirim.'
+      : addType === null
+        ? 'Pilih jenis integrasi yang ingin ditambahkan.'
+        : 'Pilih event yang boleh diterima melalui URL webhook yang dibuat Akunta.'}
+    size="lg"
+    onClose={() => (showAddModal = false)}
   >
-    <div
-      class="w-full max-w-2xl rounded-lg bg-card-bg p-6 shadow-lg"
-      onclick={(e) => e.stopPropagation()}
-      role="dialog"
-      aria-modal="true"
-    >
-      {#if revealedWebhook}
-        <h2 class="mb-2 text-lg font-bold">URL webhook siap ✓</h2>
-        <p class="mb-2 text-sm text-text-muted">
-          Salin URL lengkap ini dan gunakan sebagai endpoint POST di aplikasi pengirim.
-        </p>
-        <div class="flex items-center gap-2 rounded-md border border-border-default bg-page-bg p-3">
-          <span class="min-w-0 flex-1 break-all font-mono text-xs">{revealedWebhook.url}</span>
-          <button
-            type="button"
-            class="shrink-0 rounded-md p-1.5 text-text-muted hover:bg-card-bg hover:text-primary"
-            onclick={() => copyWebhook(revealedWebhook!.url)}
-            aria-label="Salin webhook URL"
-            title="Salin webhook URL"
+    {#if revealedWebhook}
+      <div class="flex items-center gap-2 rounded-md border border-border-default bg-page-bg p-3">
+        <span class="min-w-0 flex-1 break-all font-mono text-xs">{revealedWebhook.url}</span>
+        <button
+          type="button"
+          class="shrink-0 rounded-md p-1.5 text-text-muted hover:bg-card-bg hover:text-primary"
+          onclick={() => copyWebhook(revealedWebhook!.url)}
+          aria-label="Salin webhook URL"
+          title="Salin webhook URL"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            class="h-4 w-4"
+            aria-hidden="true"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              class="h-4 w-4"
-              aria-hidden="true"
+            <rect width="13" height="13" x="9" y="9" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+        </button>
+      </div>
+    {:else if addType === null}
+      <div class="grid grid-cols-1 gap-2">
+        <button
+          type="button"
+          class="flex items-start gap-3 rounded-md border border-border-default p-3 text-left hover:border-primary"
+          onclick={() => pickType('sister')}
+        >
+          <Building2 class="h-6 w-6 shrink-0 text-text-muted" aria-hidden="true" />
+          <span class="flex-1">
+            <span class="flex items-center gap-1 text-sm font-semibold"
+              >Sister app via Ecopa <ExternalLink class="h-3.5 w-3.5" aria-hidden="true" /></span
             >
-              <rect width="13" height="13" x="9" y="9" rx="2" ry="2" />
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
-          </button>
+            <span class="block text-xs text-text-muted"
+              >POSO, Payroll, Inventory, dst — registrasi di Ecopa Apps Management. Akan dibuka di
+              tab baru.</span
+            >
+          </span>
+        </button>
+        <button
+          type="button"
+          class="flex items-start gap-3 rounded-md border border-border-default p-3 text-left hover:border-primary"
+          onclick={() => pickType('webhook')}
+        >
+          <Webhook class="h-6 w-6 shrink-0 text-text-muted" aria-hidden="true" />
+          <span class="flex-1">
+            <span class="block text-sm font-semibold">Webhook custom</span>
+            <span class="block text-xs text-text-muted"
+              >Outbound delivery ke endpoint non-Ecopa saat event Akunta terjadi.</span
+            >
+          </span>
+        </button>
+      </div>
+      <div class="mt-4 flex justify-end">
+        <button
+          type="button"
+          class="rounded-md border border-border-default px-3 py-1.5 text-sm"
+          onclick={() => (showAddModal = false)}>Batal</button
+        >
+      </div>
+    {:else}
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div>
+          <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+            Event list
+          </p>
+          <SegmentedControl
+            value={webhookForm.event}
+            options={WEBHOOK_EVENTS.map((event) => ({ value: event, label: event }))}
+            ariaLabel="Event list"
+            onValueChange={(event) => (webhookForm.event = event)}
+            class="flex flex-wrap gap-2"
+            itemClass={(_, active) =>
+              `rounded-full border px-3 py-1.5 font-mono text-xs font-semibold transition ${
+                active
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-border-default bg-card-bg text-text-muted hover:border-primary hover:text-primary'
+              }`}
+          />
+          {#if fieldErr('event')}<span class="mt-2 block text-xs text-danger"
+              >{fieldErr('event')}</span
+            >{/if}
         </div>
-      {:else if addType === null}
-        <h2 class="mb-1 text-lg font-bold">Tambah integrasi</h2>
-        <p class="mb-4 text-sm text-text-muted">Pilih jenis integrasi yang ingin ditambahkan.</p>
-        <div class="grid grid-cols-1 gap-2">
-          <button
-            type="button"
-            class="flex items-start gap-3 rounded-md border border-border-default p-3 text-left hover:border-primary"
-            onclick={() => pickType('sister')}
-          >
-            <span class="text-xl">🏢</span>
-            <span class="flex-1">
-              <span class="block text-sm font-semibold">Sister app via Ecopa ↗</span>
-              <span class="block text-xs text-text-muted"
-                >POSO, Payroll, Inventory, dst — registrasi di Ecopa Apps Management. Akan dibuka di
-                tab baru.</span
-              >
-            </span>
-          </button>
-          <button
-            type="button"
-            class="flex items-start gap-3 rounded-md border border-border-default p-3 text-left hover:border-primary"
-            onclick={() => pickType('webhook')}
-          >
-            <span class="text-xl">🪝</span>
-            <span class="flex-1">
-              <span class="block text-sm font-semibold">Webhook custom</span>
-              <span class="block text-xs text-text-muted"
-                >Outbound delivery ke endpoint non-Ecopa saat event Akunta terjadi.</span
-              >
-            </span>
-          </button>
+        <div class="rounded-md border border-border-default bg-page-bg p-4">
+          <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+            Informasi event
+          </p>
+          <p class="font-mono text-sm font-semibold text-text-default">{webhookForm.event}</p>
+          <p class="mt-2 text-sm leading-6 text-text-muted">
+            {WEBHOOK_EVENT_INFO[webhookForm.event] ?? 'Event webhook dari Akunta.'}
+          </p>
         </div>
-        <div class="mt-4 flex justify-end">
-          <button
-            type="button"
-            class="rounded-md border border-border-default px-3 py-1.5 text-sm"
-            onclick={() => (showAddModal = false)}>Batal</button
-          >
-        </div>
-      {:else}
-        <h2 class="mb-1 text-lg font-bold">Tambah WebHook link</h2>
-        <p class="mb-4 text-sm text-text-muted">
-          Pilih event yang boleh diterima melalui URL webhook yang dibuat Akunta.
-        </p>
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <div>
-            <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Event list
-            </p>
-            <div class="flex flex-wrap gap-2">
-              {#each WEBHOOK_EVENTS as event}
-                <button
-                  type="button"
-                  class="rounded-full border px-3 py-1.5 font-mono text-xs font-semibold transition {webhookForm.event ===
-                  event
-                    ? 'border-primary bg-primary text-white'
-                    : 'border-border-default bg-card-bg text-text-muted hover:border-primary hover:text-primary'}"
-                  onclick={() => (webhookForm.event = event)}
-                  aria-pressed={webhookForm.event === event}
-                >
-                  {event}
-                </button>
-              {/each}
-            </div>
-            {#if fieldErr('event')}<span class="mt-2 block text-xs text-danger"
-                >{fieldErr('event')}</span
-              >{/if}
-          </div>
-          <div class="rounded-md border border-border-default bg-page-bg p-4">
-            <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Informasi event
-            </p>
-            <p class="font-mono text-sm font-semibold text-text-default">{webhookForm.event}</p>
-            <p class="mt-2 text-sm leading-6 text-text-muted">
-              {WEBHOOK_EVENT_INFO[webhookForm.event] ?? 'Event webhook dari Akunta.'}
-            </p>
-          </div>
-        </div>
-        <div class="mt-5 space-y-3 text-sm">
-          <label class="block">
-            <span class="mb-1 block font-medium">Description (opsional)</span>
-            <textarea
-              class="w-full rounded-md border border-border-default px-2 py-1.5"
-              rows="2"
-              maxlength="500"
-              bind:value={webhookForm.description}
-              placeholder="Contoh: Webhook untuk aplikasi POSO"
-            ></textarea>
-          </label>
-          <label class="flex items-center gap-2">
-            <input type="checkbox" bind:checked={webhookForm.is_active} />
-            <span class="text-sm">Aktif sekarang</span>
-          </label>
-          {#if fieldErr('_')}<div class="text-xs text-danger">{fieldErr('_')}</div>{/if}
-        </div>
-        <div class="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            class="rounded-md border border-border-default px-3 py-1.5 text-sm"
-            onclick={() => (showAddModal = false)}
-            disabled={saving}>Batal</button
-          >
-          <button
-            type="button"
-            class="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"
-            onclick={submitWebhook}
-            disabled={saving || !webhookForm.event}
-          >
-            {saving ? 'Menyimpan…' : 'Simpan webhook'}
-          </button>
-        </div>
-      {/if}
-    </div>
-  </div>
+      </div>
+      <div class="mt-5 space-y-3 text-sm">
+        <label class="block">
+          <span class="mb-1 block font-medium">Description (opsional)</span>
+          <textarea
+            class="w-full rounded-md border border-border-default px-2 py-1.5"
+            rows="2"
+            maxlength="500"
+            bind:value={webhookForm.description}
+            placeholder="Contoh: Webhook untuk aplikasi POSO"
+          ></textarea>
+        </label>
+        <label class="flex items-center gap-2">
+          <Checkbox bind:checked={webhookForm.is_active} />
+          <span class="text-sm">Aktif sekarang</span>
+        </label>
+        {#if fieldErr('_')}<div class="text-xs text-danger">{fieldErr('_')}</div>{/if}
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button
+          type="button"
+          class="rounded-md border border-border-default px-3 py-1.5 text-sm"
+          onclick={() => (showAddModal = false)}
+          disabled={saving}>Batal</button
+        >
+        <button
+          type="button"
+          class="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"
+          onclick={submitWebhook}
+          disabled={saving || !webhookForm.event}
+        >
+          {saving ? 'Menyimpan…' : 'Simpan webhook'}
+        </button>
+      </div>
+    {/if}
+  </Dialog>
 {/if}

@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { Tabs } from 'bits-ui';
+  import { Check } from '@lucide/svelte';
+  import Dialog from '$lib/components/ui/Dialog.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
+  import { Toggle } from 'bits-ui';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -15,6 +20,14 @@
   import { accountApi, type Account } from '$lib/api/account.js';
   import { ApiError } from '$lib/api/client.js';
   import AccountCombobox from '$lib/components/ui/AccountCombobox.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TablePager from '$lib/components/datatable/TablePager.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useDataTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import {
     notifyPermissionDenied,
     permissionDeniedMessage,
@@ -241,11 +254,17 @@
   function fieldErr(name: string): string | null {
     return formErrors?.[name]?.[0] ?? null;
   }
-  const listReturn = createListReturn(
+  const table = useDataTable(() => visibleItems);
+  const listReturn = createListReturn<{
+    activeTab: typeof activeTab;
+    searchQuery: string;
+    table?: TableState;
+  }>(
     'templates',
-    () => ({ activeTab, searchQuery }),
+    () => ({ activeTab, searchQuery, table: tableState(table) }),
     (saved) => {
       ({ activeTab, searchQuery } = saved);
+      restoreTableState(table, saved.table);
     },
     () => !loading,
   );
@@ -254,9 +273,9 @@
 <div class="px-6 py-6">
   <header class="mb-5 flex items-center justify-between">
     <div>
-      <p class="text-xs font-medium text-text-muted">Master / Template Jurnal</p>
+      <p class="text-xs font-medium text-text-muted">Jurnal / Template Jurnal</p>
       <h1 class="text-2xl font-bold">Template Jurnal</h1>
-      <p class="text-sm text-text-muted">{items.length} template</p>
+      <p class="mt-1 text-sm text-text-muted">{items.length} template</p>
     </div>
     {#if can('template.create')}
       <button
@@ -278,29 +297,28 @@
   {:else}
     <div class="mb-4 flex items-end gap-3 border-b border-border-default">
       <div class="min-w-0 flex-1 overflow-x-auto">
-        <div class="flex min-w-max gap-1" role="tablist" aria-label="Filter mode template jurnal">
-          {#each templateTabs as tab}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.key}
-              class="inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors {activeTab ===
-              tab.key
-                ? 'border-primary text-primary'
-                : 'border-transparent text-text-muted hover:border-border-default hover:text-text-default'}"
-              onclick={() => (activeTab = tab.key)}
-            >
-              <span>{tab.label}</span>
-              <span
-                class="rounded-full px-2 py-0.5 text-xs {activeTab === tab.key
-                  ? 'bg-primary-light text-primary'
-                  : 'bg-page-bg text-text-muted'}"
+        <Tabs.Root value={activeTab} onValueChange={(tab) => (activeTab = tab as TemplateTab)}>
+          <Tabs.List class="flex min-w-max gap-1" aria-label="Filter mode template jurnal">
+            {#each templateTabs as tab}
+              <Tabs.Trigger
+                value={tab.key}
+                class="inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors {activeTab ===
+                tab.key
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-text-muted hover:border-border-default hover:text-text-default'}"
               >
-                {templateCounts[tab.key]}
-              </span>
-            </button>
-          {/each}
-        </div>
+                <span>{tab.label}</span>
+                <span
+                  class="rounded-full px-2 py-0.5 text-xs {activeTab === tab.key
+                    ? 'bg-primary-light text-primary'
+                    : 'bg-page-bg text-text-muted'}"
+                >
+                  {templateCounts[tab.key]}
+                </span>
+              </Tabs.Trigger>
+            {/each}
+          </Tabs.List>
+        </Tabs.Root>
       </div>
       <label class="mb-2 flex shrink-0 items-center gap-2 text-sm">
         <span class="sr-only">Cari template jurnal</span>
@@ -318,30 +336,33 @@
         <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
           <tr>
             <th class="w-12 px-4 py-3 text-center">#</th>
-            <th class="px-4 py-3 text-left">Nama</th>
-            <th class="w-44 min-w-[10rem] whitespace-nowrap px-4 py-3 text-center">Mode</th>
-            <th class="px-4 py-3 text-left">Deskripsi</th>
-            <th class="px-4 py-3 text-center">Baris</th>
-            <th class="px-4 py-3 text-center">Aktif</th>
+            <SortTh {table} field="name" class="px-4 py-3 text-left">Nama</SortTh>
+            <SortTh
+              {table}
+              field="journal_mode"
+              class="w-44 min-w-[10rem] whitespace-nowrap px-4 py-3 text-center">Mode</SortTh
+            >
+            <SortTh {table} field="description" class="px-4 py-3 text-left">Deskripsi</SortTh>
+            <SortTh {table} field="lines_count" class="px-4 py-3 text-center">Baris</SortTh>
+            <SortTh {table} field="is_active" class="px-4 py-3 text-center">Aktif</SortTh>
           </tr>
         </thead>
         <tbody>
-          {#each visibleItems as t, i (t.id)}
+          {#each table.rows as t, i (t.id)}
             <tr
               class="border-t border-border-soft hover:bg-page-bg cursor-pointer"
               data-return-row={`templates:${t.id}`}
               onclick={() => openEdit(t)}
             >
-              <td class="px-4 py-2 text-center text-text-muted">{i + 1}</td>
+              <td class="px-4 py-2 text-center text-text-muted">{table.rowCount.start + i}</td>
               <td class="px-4 py-2 font-medium">
                 <span class="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <Toggle.Root
                     class="shrink-0 rounded p-1 transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-60 {t.is_bookmarked
                       ? 'text-primary'
                       : 'text-text-muted hover:text-primary'}"
                     aria-label={t.is_bookmarked ? `Hapus bookmark ${t.name}` : `Bookmark ${t.name}`}
-                    aria-pressed={t.is_bookmarked === true}
+                    bind:pressed={() => t.is_bookmarked === true, () => {}}
                     aria-disabled={!can('template.bookmark')}
                     title={!can('template.bookmark')
                       ? 'Anda belum memiliki izin mengubah bookmark'
@@ -366,7 +387,7 @@
                         stroke-linejoin="round"
                       />
                     </svg>
-                  </button>
+                  </Toggle.Root>
                   <span>{t.name}</span>
                 </span>
               </td>
@@ -388,7 +409,11 @@
               </td>
               <td class="px-4 py-2 text-text-muted">{t.description ?? '—'}</td>
               <td class="px-4 py-2 text-center">{t.lines_count}</td>
-              <td class="px-4 py-2 text-center">{t.is_active ? '✓' : '—'}</td>
+              <td class="px-4 py-2 text-center"
+                >{#if t.is_active}<Check class="mx-auto h-3.5 w-3.5" aria-hidden="true" /><span
+                    class="sr-only">Ya</span
+                  >{:else}—{/if}</td
+              >
             </tr>
           {:else}
             <tr
@@ -399,120 +424,121 @@
           {/each}
         </tbody>
       </table>
+      <TablePager {table} label="Navigasi halaman template" testid="template-per-page" />
     </div>
   {/if}
 </div>
 
 {#if creating || editing}
-  <div
-    class="fixed inset-0 z-30 flex items-center justify-center bg-black/30 p-4"
-    onclick={closeForm}
+  <Dialog
+    open
+    title={editing ? `Edit ${editing.name}` : 'Template Baru'}
+    size="xl"
+    onClose={closeForm}
   >
-    <div
-      class="w-full max-w-3xl rounded-lg bg-card-bg p-6 shadow-lg"
-      onclick={(e) => e.stopPropagation()}
-      role="dialog"
-    >
-      <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-bold">{editing ? `Edit ${editing.name}` : 'Template Baru'}</h2>
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
-          onclick={() => changeMode(form.journal_mode === 'fiscal' ? 'internal' : 'fiscal')}
-          aria-label="Ubah mode template jurnal"
-          aria-pressed={form.journal_mode === 'fiscal'}
-          data-testid="template-journal-mode-toggle"
+    {#snippet actions()}
+      <Toggle.Root
+        class="inline-flex items-center gap-2 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
+        bind:pressed={
+          () => form.journal_mode === 'fiscal',
+          (fiscal) => changeMode(fiscal ? 'fiscal' : 'internal')
+        }
+        aria-label="Ubah mode template jurnal"
+        data-testid="template-journal-mode-toggle"
+      >
+        <span
+          class="rounded-full px-3 py-1 font-medium {form.journal_mode === 'internal'
+            ? 'bg-primary text-white'
+            : 'text-text-muted'}">Intern</span
         >
-          <span
-            class="rounded-full px-3 py-1 font-medium {form.journal_mode === 'internal'
-              ? 'bg-primary text-white'
-              : 'text-text-muted'}">Intern</span
-          >
-          <span
-            class="rounded-full px-3 py-1 font-medium {form.journal_mode === 'fiscal'
-              ? 'bg-warning text-white'
-              : 'text-text-muted'}">Fiskal</span
-          >
-        </button>
-      </div>
-
-      <div class="grid grid-cols-3 gap-3 text-sm">
-        <label class="col-span-1">
-          <span class="block font-medium mb-1">Kode <span class="text-danger">*</span></span>
-          <input
-            class="w-full rounded-md border border-border-default px-2 py-1.5"
-            bind:value={form.code}
-          />
-          {#if fieldErr('code')}<span class="text-xs text-danger">{fieldErr('code')}</span>{/if}
-        </label>
-        <label class="col-span-2">
-          <span class="block font-medium mb-1">Nama <span class="text-danger">*</span></span>
-          <input
-            class="w-full rounded-md border border-border-default px-2 py-1.5"
-            bind:value={form.name}
-          />
-          {#if fieldErr('name')}<span class="text-xs text-danger">{fieldErr('name')}</span>{/if}
-        </label>
-        <label class="col-span-3">
-          <span class="block font-medium mb-1">Deskripsi</span>
-          <textarea
-            class="w-full rounded-md border border-border-default px-2 py-1.5"
-            rows="2"
-            bind:value={form.description}
-          ></textarea>
-        </label>
-      </div>
-
-      <h3 class="mt-5 mb-2 text-sm font-bold uppercase tracking-wider text-text-muted">
-        Baris Template
-      </h3>
-      <div class="space-y-2">
-        {#each form.lines as line, i (i)}
-          <div class="grid grid-cols-[1.5rem_5fr_2fr_3fr_3fr_2rem] items-center gap-2 text-sm">
-            <span class="text-xs text-text-muted text-center">{i + 1}</span>
-            <AccountCombobox
-              accounts={visibleAccounts}
-              value={line.account_id}
-              onSelect={(id) => (line.account_id = id)}
-            />
-            <select
-              class="rounded-md border border-border-default px-2 py-1.5"
-              bind:value={line.side}
-            >
-              <option value="debit">Debit</option>
-              <option value="credit">Credit</option>
-            </select>
-            <input
-              class="rounded-md border border-border-default px-2 py-1.5 text-right font-mono tabnum"
-              type="number"
-              min="0"
-              step="0.01"
-              bind:value={line.amount}
-              placeholder="0"
-            />
-            <input
-              class="rounded-md border border-border-default px-2 py-1.5"
-              placeholder="Memo (opsional)"
-              bind:value={line.memo}
-            />
-            <button
-              type="button"
-              class="text-text-muted hover:text-danger"
-              onclick={() => removeLine(i)}
-              title="Hapus">×</button
-            >
-          </div>
-        {/each}
-        <button
-          type="button"
-          class="mt-2 rounded-md border border-dashed border-border-default w-full py-2 text-sm font-semibold text-text-muted hover:border-primary hover:text-primary"
-          onclick={addLine}
+        <span
+          class="rounded-full px-3 py-1 font-medium {form.journal_mode === 'fiscal'
+            ? 'bg-warning text-white'
+            : 'text-text-muted'}">Fiskal</span
         >
-          + Tambah baris
-        </button>
-      </div>
+      </Toggle.Root>
+    {/snippet}
 
-      <div class="mt-5 flex items-center justify-between gap-2">
+    <div class="grid grid-cols-3 gap-3 text-sm">
+      <label class="col-span-1">
+        <span class="block font-medium mb-1">Kode <span class="text-danger">*</span></span>
+        <input
+          class="w-full rounded-md border border-border-default px-2 py-1.5"
+          bind:value={form.code}
+        />
+        {#if fieldErr('code')}<span class="text-xs text-danger">{fieldErr('code')}</span>{/if}
+      </label>
+      <label class="col-span-2">
+        <span class="block font-medium mb-1">Nama <span class="text-danger">*</span></span>
+        <input
+          class="w-full rounded-md border border-border-default px-2 py-1.5"
+          bind:value={form.name}
+        />
+        {#if fieldErr('name')}<span class="text-xs text-danger">{fieldErr('name')}</span>{/if}
+      </label>
+      <label class="col-span-3">
+        <span class="block font-medium mb-1">Deskripsi</span>
+        <textarea
+          class="w-full rounded-md border border-border-default px-2 py-1.5"
+          rows="2"
+          bind:value={form.description}
+        ></textarea>
+      </label>
+    </div>
+
+    <h3 class="mt-5 mb-2 text-sm font-bold uppercase tracking-wider text-text-muted">
+      Baris Template
+    </h3>
+    <div class="space-y-2">
+      {#each form.lines as line, i (i)}
+        <div class="grid grid-cols-[1.5rem_5fr_2fr_3fr_3fr_2rem] items-center gap-2 text-sm">
+          <span class="text-xs text-text-muted text-center">{i + 1}</span>
+          <AccountCombobox
+            accounts={visibleAccounts}
+            value={line.account_id}
+            onSelect={(id) => (line.account_id = id)}
+          />
+          <Select
+            bind:value={line.side}
+            options={[
+              { value: 'debit', label: 'Debit' },
+              { value: 'credit', label: 'Credit' },
+            ]}
+            size="sm"
+            ariaLabel="Sisi"
+          />
+          <input
+            class="rounded-md border border-border-default px-2 py-1.5 text-right font-mono tabnum"
+            type="number"
+            min="0"
+            step="0.01"
+            bind:value={line.amount}
+            placeholder="0"
+          />
+          <input
+            class="rounded-md border border-border-default px-2 py-1.5"
+            placeholder="Memo (opsional)"
+            bind:value={line.memo}
+          />
+          <button
+            type="button"
+            class="text-text-muted hover:text-danger"
+            onclick={() => removeLine(i)}
+            title="Hapus">×</button
+          >
+        </div>
+      {/each}
+      <button
+        type="button"
+        class="mt-2 rounded-md border border-dashed border-border-default w-full py-2 text-sm font-semibold text-text-muted hover:border-primary hover:text-primary"
+        onclick={addLine}
+      >
+        + Tambah baris
+      </button>
+    </div>
+
+    {#snippet footer()}
+      <div class="flex w-full items-center justify-between gap-2">
         <div>
           {#if editing}
             <button
@@ -541,6 +567,6 @@
           </button>
         </div>
       </div>
-    </div>
-  </div>
+    {/snippet}
+  </Dialog>
 {/if}

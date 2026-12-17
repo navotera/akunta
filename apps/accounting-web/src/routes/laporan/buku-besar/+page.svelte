@@ -1,4 +1,15 @@
 <script lang="ts">
+  import Select from '$lib/components/ui/Select.svelte';
+  import type { TableHandler } from '@vincjo/datatables';
+  import ReportFilterNote from '$lib/components/datatable/ReportFilterNote.svelte';
+  import SortTh from '$lib/components/datatable/SortTh.svelte';
+  import TableSearch from '$lib/components/datatable/TableSearch.svelte';
+  import {
+    restoreTableState,
+    tableState,
+    useStaticTable,
+    type TableState,
+  } from '$lib/components/datatable/table.svelte';
   import { createListReturn } from '$lib/utils/list-return.svelte.js';
 
   import { onMount } from 'svelte';
@@ -17,7 +28,10 @@
   import AccountCombobox from '$lib/components/ui/AccountCombobox.svelte';
   import ReportRunButton from '$lib/components/reporting/ReportRunButton.svelte';
   import ReportRangeFilter from '$lib/components/reporting/ReportRangeFilter.svelte';
-  import { createReportRange } from '$lib/components/reporting/report-range.svelte.js';
+  import {
+    createReportRange,
+    type ReportRangeSnapshot,
+  } from '$lib/components/reporting/report-range.svelte.js';
 
   let accounts = $state<AccountOption[]>([]);
   let accountId = $state('');
@@ -125,11 +139,41 @@
         book: 'fiscal' as const,
         line,
       })),
-    ].sort(
-      (a, b) =>
-        a.line.date.localeCompare(b.line.date) || a.line.number.localeCompare(b.line.number),
-    );
+    ]
+      .sort(
+        (a, b) =>
+          a.line.date.localeCompare(b.line.date) || a.line.number.localeCompare(b.line.number),
+      )
+      .map((item, dateOrder) => {
+        const { book, line } = item;
+        return {
+          ...item,
+          dateOrder,
+          number: line.number,
+          line_memo: line.line_memo,
+          journal_memo: line.journal_memo,
+          description: line.line_memo ?? line.journal_memo ?? '',
+          source: fmtSourceCell(line),
+          internal_debit: book === 'internal' ? Number(line.debit) : 0,
+          fiscal_debit: book === 'fiscal' ? Number(line.debit) : 0,
+          internal_credit: book === 'internal' ? Number(line.credit) : 0,
+          fiscal_credit: book === 'fiscal' ? Number(line.credit) : 0,
+          internal_balance: book === 'internal' ? Number(line.balance) : 0,
+          fiscal_balance: book === 'fiscal' ? Number(line.balance) : 0,
+        };
+      });
   }
+
+  const comparedLines = $derived(report?.fiscal ? comparisonLines(report, report.fiscal) : []);
+  const comparisonTable = useStaticTable(() => comparedLines);
+  const ledgerTable = useStaticTable(() =>
+    (report?.lines ?? []).map((line, dateOrder) => ({ ...line, dateOrder })),
+  );
+  const tables: TableHandler<any>[] = [comparisonTable, ledgerTable];
+  const activeTable = $derived(
+    journalMode === 'both' && report?.fiscal ? comparisonTable : ledgerTable,
+  );
+  let query = $state('');
 
   async function deriveKnownPairs(): Promise<void> {
     // One unfiltered list — small (max 200 rows). Distinct on the fly.
@@ -183,7 +227,16 @@
     if (line.source_ref_id) return `${line.source_ref_type}:${line.source_ref_id}`;
     return '—';
   }
-  const listReturn = createListReturn(
+  const listReturn = createListReturn<{
+    accountId: string;
+    range: ReportRangeSnapshot;
+    journalMode: BookToggleValue;
+    sourcePair: string;
+    sourceRefId: string;
+    sourceRefQuery: string;
+    query?: string;
+    table?: TableState;
+  }>(
     'general-ledger',
     () => ({
       accountId,
@@ -192,10 +245,14 @@
       sourcePair,
       sourceRefId,
       sourceRefQuery,
+      query,
+      table: tableState(activeTable),
     }),
     (saved) => {
       ({ accountId, journalMode, sourcePair, sourceRefId, sourceRefQuery } = saved);
       range.restore(saved.range);
+      query = saved.query ?? '';
+      for (const table of tables) restoreTableState(table, saved.table);
     },
     () => !loading && Boolean(report),
   );
@@ -243,19 +300,16 @@
     {#if knownPairs.length}
       <label class="text-sm">
         <span class="block font-medium mb-1">Sumber</span>
-        <select
-          class="rounded-md border border-border-default px-3 py-2 text-sm"
+        <Select
           bind:value={sourcePair}
-          onchange={() => {
+          options={[{ value: '', label: 'Semua' }, ...knownPairs]}
+          class="w-auto min-w-48"
+          ariaLabel="Sumber"
+          onValueChange={() => {
             clearSourceFilter();
             reloadSuggestions();
           }}
-        >
-          <option value="">Semua</option>
-          {#each knownPairs as p (p.value)}
-            <option value={p.value}>{p.label}</option>
-          {/each}
-        </select>
+        />
       </label>
     {/if}
 
@@ -318,6 +372,13 @@
     {/if}
 
     <ReportRunButton onclick={load} {loading} disabled={!accountId} testId="report-run" />
+    <TableSearch
+      table={tables}
+      bind:value={query}
+      scope={['number', 'line_memo', 'journal_memo']}
+      placeholder="Cari nomor jurnal atau keterangan…"
+      testid="report-search"
+    />
   {/snippet}
 
   {#if error}
@@ -326,26 +387,42 @@
     <div class="p-6 text-center text-text-muted">Pilih akun dan rentang tanggal.</div>
   {:else if journalMode === 'both' && report.fiscal}
     {@const fiscal = report.fiscal}
+    <ReportFilterNote tables={[activeTable]} {query} unit="baris" />
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
-          <th class="px-4 py-3 text-left" rowspan="2">Tanggal</th>
-          <th class="px-4 py-3 text-left" rowspan="2">No. Jurnal</th>
-          <th class="px-4 py-3 text-left" rowspan="2">Keterangan</th>
-          <th class="px-4 py-3 text-left" rowspan="2">Sumber</th>
+          <SortTh table={comparisonTable} field="dateOrder" class="px-4 py-3 text-left" rowspan="2"
+            >Tanggal</SortTh
+          >
+          <SortTh table={comparisonTable} field="number" class="px-4 py-3 text-left" rowspan="2"
+            >No. Jurnal</SortTh
+          >
+          <SortTh
+            table={comparisonTable}
+            field="description"
+            class="px-4 py-3 text-left"
+            rowspan="2">Keterangan</SortTh
+          >
+          <SortTh table={comparisonTable} field="source" class="px-4 py-3 text-left" rowspan="2"
+            >Sumber</SortTh
+          >
           <th class="px-4 py-2 text-center text-[#16a34a]" colspan="2">Debit</th>
           <th class="px-4 py-2 text-center text-[#f87171]" colspan="2">Kredit</th>
           <th class="px-4 py-2 text-center" colspan="2">Saldo</th>
         </tr>
         <tr>
-          {#each ['Debit', 'Kredit', 'Saldo'] as group (group)}
-            <th
+          {#each ['debit', 'credit', 'balance'] as const as field (field)}
+            <SortTh
+              table={comparisonTable}
+              field={`internal_${field}`}
               class="bg-gradient-to-r from-[#f0fdf4] to-[#dcfce7] px-4 py-2 text-center text-[#166534]"
-              >Intern</th
+              >Intern</SortTh
             >
-            <th
+            <SortTh
+              table={comparisonTable}
+              field={`fiscal_${field}`}
               class="bg-gradient-to-r from-[#fffbeb] to-[#fef9c3] px-4 py-2 text-center text-[#854d0e]"
-              >Fiskal</th
+              >Fiskal</SortTh
             >
           {/each}
         </tr>
@@ -356,7 +433,7 @@
           <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(report.opening)}</td>
           <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(fiscal.opening)}</td>
         </tr>
-        {#each comparisonLines(report, fiscal) as item (item.key)}
+        {#each comparisonTable.rows as item (item.key)}
           <tr
             class="border-t border-border-soft {can('journal.read')
               ? 'cursor-pointer hover:bg-page-bg'
@@ -397,7 +474,9 @@
         {:else}
           <tr
             ><td colspan="10" class="px-4 py-10 text-center text-text-muted"
-              >Tidak ada transaksi pada rentang ini.</td
+              >{query.trim()
+                ? 'Tidak ada baris yang cocok.'
+                : 'Tidak ada transaksi pada rentang ini.'}</td
             ></tr
           >
         {/each}
@@ -415,16 +494,42 @@
       </tfoot>
     </table>
   {:else}
+    <ReportFilterNote tables={[activeTable]} {query} unit="baris" />
     <table class="w-full text-sm">
       <thead class="bg-page-bg text-xs uppercase tracking-wider text-text-muted">
         <tr>
-          <th class="px-4 py-3 text-left">Tanggal</th>
-          <th class="px-4 py-3 text-left">No. Jurnal</th>
-          <th class="px-4 py-3 text-left">Keterangan</th>
-          <th class="px-4 py-3 text-left">Sumber</th>
-          <th class="px-4 py-3 text-right text-[#16a34a]">Debit</th>
-          <th class="px-4 py-3 text-right text-[#f87171]">Kredit</th>
-          <th class="px-4 py-3 text-right">Saldo</th>
+          <SortTh table={ledgerTable} field="dateOrder" class="px-4 py-3 text-left">Tanggal</SortTh>
+          <SortTh table={ledgerTable} field="number" class="px-4 py-3 text-left">No. Jurnal</SortTh>
+          <SortTh
+            table={ledgerTable}
+            field={(r) => r.line_memo ?? r.journal_memo ?? ''}
+            name="description"
+            class="px-4 py-3 text-left">Keterangan</SortTh
+          >
+          <SortTh
+            table={ledgerTable}
+            field={fmtSourceCell}
+            name="source"
+            class="px-4 py-3 text-left">Sumber</SortTh
+          >
+          <SortTh
+            table={ledgerTable}
+            field={(r) => Number(r.debit)}
+            name="debit"
+            class="px-4 py-3 text-right text-[#16a34a]">Debit</SortTh
+          >
+          <SortTh
+            table={ledgerTable}
+            field={(r) => Number(r.credit)}
+            name="credit"
+            class="px-4 py-3 text-right text-[#f87171]">Kredit</SortTh
+          >
+          <SortTh
+            table={ledgerTable}
+            field={(r) => Number(r.balance)}
+            name="balance"
+            class="px-4 py-3 text-right">Saldo</SortTh
+          >
         </tr>
       </thead>
       <tbody>
@@ -432,7 +537,7 @@
           <td class="px-4 py-2" colspan="6">Saldo Awal ({formatDate(report.period_start)})</td>
           <td class="px-4 py-2 text-right font-mono tabnum">{fmtAmount(report.opening)}</td>
         </tr>
-        {#each report.lines as l (l.line_id)}
+        {#each ledgerTable.rows as l (l.line_id)}
           <tr
             class="border-t border-border-soft {can('journal.read')
               ? 'cursor-pointer hover:bg-page-bg'
@@ -462,7 +567,9 @@
         {:else}
           <tr
             ><td colspan="7" class="px-4 py-10 text-center text-text-muted"
-              >Tidak ada transaksi pada rentang ini.</td
+              >{query.trim()
+                ? 'Tidak ada baris yang cocok.'
+                : 'Tidak ada transaksi pada rentang ini.'}</td
             ></tr
           >
         {/each}
@@ -480,5 +587,13 @@
         </tfoot>
       {/if}
     </table>
+  {/if}
+  {#if report && !error}
+    {@const sort = tableState(activeTable).sort}
+    {#if sort && (sort.name !== 'dateOrder' || sort.direction !== 'asc')}
+      <p class="px-4 py-2 text-xs text-text-muted">
+        Saldo berjalan dihitung menurut urutan tanggal.
+      </p>
+    {/if}
   {/if}
 </ReportShell>

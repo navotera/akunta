@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { JournalStatus } from '../../src/lib/api/journal.js';
+import { chooseOption } from './support/select';
 
 const ENTITY = '01J00000000000000000000871';
 const PERIOD = '01J00000000000000000000872';
@@ -232,6 +233,11 @@ async function mockJournals(
           },
         });
       } else {
+        if (
+          url.searchParams.get('sort') === 'number' &&
+          url.searchParams.get('direction') === 'desc'
+        )
+          visible.reverse();
         await route.fulfill({
           json: {
             data: attachmentCase ? visible : visible.slice(requestedPage - 1, requestedPage),
@@ -270,7 +276,7 @@ test('shows a thumbnail, a count, or an icon in journal descriptions', async ({ 
     true,
   );
   await page.goto('/journals');
-  await page.getByRole('button', { name: /In Review/ }).click();
+  await page.getByRole('button', { name: /Di review/ }).click();
   await expect(page.getByTestId(`journal-attachment-thumbnail-${IDS[0]}`)).toBeVisible();
   await expect(page.getByTestId(`journal-attachment-indicator-${IDS[1]}`)).toContainText(
     '3 Lampiran',
@@ -307,7 +313,7 @@ test('resubmits a changed revision for review even when the user can post', asyn
   await resubmit.click();
   await expect(page).toHaveURL(/\/journals\?[^#]*status=rejected/);
   await expect(page.getByTestId(`journal-row-${IDS[0]}`)).toHaveCount(0);
-  await page.getByRole('button', { name: /In Review/ }).click();
+  await page.getByRole('button', { name: /Di review/ }).click();
   await expect(page.getByTestId(`journal-row-${IDS[0]}`)).toBeVisible();
   expect(mutations).toEqual(['submit', 'save', 'submit']);
 });
@@ -353,7 +359,7 @@ for (const status of ['draft', 'rejected'] as const) {
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByTestId('delete-journal').click();
     await expect(page).toHaveURL(/\/journals\?[^#]*status=/);
-    await page.getByRole('button', { name: /Trashed/ }).click();
+    await page.getByRole('button', { name: /Terhapus/ }).click();
     await expect(page.getByTestId(`journal-row-${IDS[0]}`)).toBeVisible();
     expect(mutations).toEqual(['delete']);
   });
@@ -374,7 +380,7 @@ for (const role of ['operator', 'reviewer']) {
       role,
     );
     await page.goto('/journals');
-    await page.getByRole('button', { name: /In Review/ }).click();
+    await page.getByRole('button', { name: /Di review/ }).click();
     const thumbnail = page.getByTestId(`journal-attachment-thumbnail-${IDS[0]}`);
     const box = await thumbnail.boundingBox();
     expect(box).not.toBeNull();
@@ -430,7 +436,7 @@ test('explains the upload lock and lets an operator withdraw a journal from revi
   );
   page.on('dialog', (dialog) => dialog.accept());
   await page.goto(`/journals/${IDS[0]}`);
-  await expect(page.getByTestId('journal-attachments-review-lock')).toContainText('In Review');
+  await expect(page.getByTestId('journal-attachments-review-lock')).toContainText('Di review');
   await expect(page.getByTestId('journal-attachments-picker')).toHaveCount(0);
   await page.getByTestId('journal-attachments-withdraw-link').click();
   await expect(page.getByTestId('journal-attachments-review-lock')).toHaveCount(0);
@@ -483,11 +489,11 @@ test('opens a gallery with multiple images and a PDF from the journal list', asy
     'operator',
   );
   await page.goto('/journals');
-  await page.getByRole('button', { name: /In Review/ }).click();
+  await page.getByRole('button', { name: /Di review/ }).click();
   await page.getByTestId(`journal-attachment-indicator-${IDS[1]}`).click();
   await expect(page).toHaveURL(/\/journals(?:\?|$)/);
   await expect(page.getByTestId('attachment-gallery')).toBeVisible();
-  await expect(page.getByTestId('attachment-gallery').getByRole('button')).toHaveCount(3);
+  await expect(page.getByTestId('attachment-gallery').getByRole('radio')).toHaveCount(3);
   await expect(page.getByTestId('saved-attachment-preview-image')).toHaveAttribute(
     'alt',
     'bukti.webp',
@@ -514,16 +520,16 @@ test('saves the icon-only journal attachment preference in Settings', async ({ p
   );
   await page.goto('/settings?section=appearance');
   await expect(page.getByTestId('journal-attachment-view-thumbnail')).toHaveAttribute(
-    'aria-pressed',
+    'aria-checked',
     'true',
   );
   await page.getByTestId('journal-attachment-view-icon').click();
   await expect(page.getByTestId('journal-attachment-view-icon')).toHaveAttribute(
-    'aria-pressed',
+    'aria-checked',
     'true',
   );
   await page.goto('/journals');
-  await page.getByRole('button', { name: /In Review/ }).click();
+  await page.getByRole('button', { name: /Di review/ }).click();
   await expect(page.getByTestId(`journal-attachment-thumbnail-${IDS[0]}`)).toHaveCount(0);
   await page.getByTestId(`journal-attachment-indicator-${IDS[0]}`).click();
   await expect(page.getByTestId('saved-attachment-preview-image')).toBeVisible();
@@ -545,7 +551,7 @@ test('restores page two and the horizontal column position after going back from
   await page.addStyleTag({
     content: '[data-testid="journal-table-scroll"] table { min-width: 1200px; }',
   });
-  await page.getByRole('button', { name: /In Review/ }).click();
+  await page.getByRole('button', { name: /Di review/ }).click();
   await page.getByRole('button', { name: 'Berikutnya' }).click();
   await expect(page.getByText('Halaman 2 dari 2')).toBeVisible();
   const tableScroll = page.getByTestId('journal-table-scroll');
@@ -599,9 +605,40 @@ test('changes journal page size from the list footer', async ({ page }) => {
       pageSizes.push(url.searchParams.get('per_page') ?? '');
   });
   await page.goto('/journals');
-  await expect(page.getByTestId('journal-per-page')).toHaveValue('50');
-  await page.getByTestId('journal-per-page').selectOption('25');
+  await expect(page.getByTestId('journal-per-page')).toHaveText('50');
+  await chooseOption(page.getByTestId('journal-per-page'), '25');
   await expect.poll(() => pageSizes.at(-1)).toBe('25');
+});
+
+test('sorts journals on the server and restores the sorted page after opening a row', async ({
+  page,
+}) => {
+  await mockJournals(page, ['journal.read', 'period.read', 'account.read']);
+  await page.goto('/journals?status=submitted&page=2');
+  await expect(page.getByTestId(`journal-row-${IDS[1]}`)).toBeVisible();
+
+  const header = page.getByRole('columnheader', { name: 'Kode Jurnal' });
+  const sortButton = header.getByRole('button');
+  await sortButton.click();
+  await expect(page).toHaveURL(/sort=number&direction=asc/);
+  await expect(header).toHaveAttribute('aria-sort', 'ascending');
+  await expect(page.getByTestId(`journal-row-${IDS[0]}`)).toBeVisible();
+
+  await sortButton.click();
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.getByTestId(`journal-row-${IDS[1]}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Berikutnya' }).click();
+  const secondRow = page.getByTestId(`journal-row-${IDS[0]}`);
+  await secondRow.click();
+  await expect(page).toHaveURL(
+    new RegExp(`/journals/${IDS[0]}\\?.*page=2.*sort=number&direction=desc`),
+  );
+
+  await page.getByTestId('cancel').click();
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect(secondRow).toBeVisible();
+  await expect(page.getByText('Halaman 2 dari 2')).toBeVisible();
+  await expect(page.getByTestId('journal-return-highlight')).toBeVisible();
 });
 
 test('keeps the selected year and period after opening and returning from a journal', async ({
@@ -616,7 +653,7 @@ test('keeps the selected year and period after opening and returning from a jour
   });
 
   await page.goto('/journals');
-  await page.getByRole('button', { name: /In Review/ }).click();
+  await page.getByRole('button', { name: /Di review/ }).click();
   await page.getByTestId('journal-filter-button').click();
   await page.getByTestId('journal-filter-period').click();
   await page.getByRole('option', { name: /Mei 2022/ }).click();

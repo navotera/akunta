@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
+  import Dialog from '$lib/components/ui/Dialog.svelte';
   import {
     buildReportPdf,
     buildReportPreview,
@@ -171,185 +173,149 @@
       downloading = false;
     }
   }
-
-  function onKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape' && !downloading) onClose();
-  }
 </script>
 
-<svelte:window onkeydown={onKeydown} />
-
-<div
-  class="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-3 sm:p-6"
-  role="presentation"
-  onmousedown={(e) => {
-    if (e.target === e.currentTarget && !downloading) onClose();
-  }}
+<Dialog
+  open
+  title="Pratinjau & Unduh PDF"
+  size="2xl"
+  dismissible={!downloading}
+  testId="report-pdf-dialog"
+  class="h-[92vh]"
+  {onClose}
 >
-  <div
-    class="flex h-full max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-card-bg shadow-lg"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="report-pdf-title"
-    data-testid="report-pdf-dialog"
-  >
-    <header
-      class="flex items-center justify-between gap-3 border-b border-border-default px-5 py-3"
+  {#snippet actions()}
+    <button
+      type="button"
+      class="rounded-md border border-border-default px-4 py-2 text-sm font-semibold hover:bg-page-bg disabled:opacity-50"
+      onclick={onClose}
+      disabled={downloading}
+      data-testid="report-pdf-cancel">Tutup</button
     >
-      <div class="min-w-0">
-        <h2 id="report-pdf-title" class="text-lg font-bold">Pratinjau &amp; Unduh PDF</h2>
-        <p class="truncate text-sm text-text-muted">
-          {reportTitle} &middot; Header: {ctx.workspaceName}{#if pageCount}
-            &middot; {pageCount} halaman{/if}
-        </p>
-      </div>
-      <div class="flex shrink-0 items-center gap-2">
-        <button
-          type="button"
-          class="rounded-md border border-border-default px-4 py-2 text-sm font-semibold hover:bg-page-bg disabled:opacity-50"
-          onclick={onClose}
-          disabled={downloading}
-          data-testid="report-pdf-cancel">Tutup</button
-        >
-        <button
-          type="button"
-          class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"
-          onclick={download}
-          disabled={downloading}
-          data-testid="report-pdf-confirm">{downloading ? 'Mengunduh…' : 'Unduh PDF'}</button
-        >
-      </div>
-    </header>
-
-    <div class="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[20rem_1fr]">
-      <form
-        class="space-y-4 overflow-y-auto border-b border-border-default p-5 text-sm lg:border-b-0 lg:border-r"
-        onsubmit={(e) => {
-          e.preventDefault();
-          void download();
-        }}
-      >
-        <fieldset class="space-y-2">
-          <legend class="mb-1 font-medium">Tampilkan</legend>
-          <label class="flex items-center gap-2">
-            <input type="checkbox" bind:checked={thousands} data-testid="pdf-opt-thousands" />
-            Dalam ribuan (hilangkan tiga angka terakhir)
-          </label>
-          {#if compareAvailable}
-            <label class="flex items-center gap-2">
-              <input type="checkbox" bind:checked={compare} data-testid="pdf-opt-compare" />
-              Bandingkan periode sebelumnya
-            </label>
-          {/if}
-          <label class="flex items-center gap-2">
-            <input
-              type="checkbox"
-              bind:checked={showAddress}
-              disabled={!hasAddress}
-              data-testid="pdf-opt-address"
-            />
-            <span>
-              Alamat workspace
-              {#if !hasAddress}
-                <span class="block text-xs text-text-muted">Belum diisi di Entity Profile.</span>
-              {/if}
-            </span>
-          </label>
-          <label class="flex items-center gap-2">
-            <input
-              type="checkbox"
-              bind:checked={showGeneratedAt}
-              data-testid="pdf-opt-generated-at"
-            />
-            Tanggal dan jam dibuat
-          </label>
-          <label class="flex items-center gap-2">
-            <input
-              type="checkbox"
-              bind:checked={showGeneratedBy}
-              data-testid="pdf-opt-generated-by"
-            />
-            Nama pembuat laporan
-          </label>
-          <label class="flex items-center gap-2">
-            <input
-              type="checkbox"
-              bind:checked={showPageNumbers}
-              data-testid="pdf-opt-page-numbers"
-            />
-            Nomor halaman
-          </label>
-        </fieldset>
-
-        <label class="block">
-          <span class="mb-1 block font-medium">Catatan kaki (opsional)</span>
-          <textarea
-            class="w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm"
-            rows="4"
-            maxlength={FOOTNOTE_MAX}
-            placeholder="Teks yang dicetak di bagian bawah setiap halaman"
-            bind:value={footnote}
-            data-testid="pdf-opt-footnote"
-          ></textarea>
-          <span class="mt-0.5 block text-right text-xs text-text-muted"
-            >{footnote.length}/{FOOTNOTE_MAX}</span
-          >
+    <button
+      type="button"
+      class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-active disabled:opacity-50"
+      onclick={download}
+      disabled={downloading}
+      data-testid="report-pdf-confirm">{downloading ? 'Mengunduh…' : 'Unduh PDF'}</button
+    >
+  {/snippet}
+  <p class="-mt-2 mb-3 truncate text-sm text-text-muted">
+    {reportTitle} &middot; Header: {ctx.workspaceName}{#if pageCount}
+      &middot; {pageCount} halaman{/if}
+  </p>
+  <div
+    class="-mx-6 -mb-4 grid h-[calc(100%-2rem)] min-h-0 grid-cols-1 border-t border-border-default lg:grid-cols-[20rem_1fr]"
+  >
+    <form
+      class="space-y-4 overflow-y-auto border-b border-border-default p-5 text-sm lg:border-b-0 lg:border-r"
+      onsubmit={(e) => {
+        e.preventDefault();
+        void download();
+      }}
+    >
+      <fieldset class="space-y-2">
+        <legend class="mb-1 font-medium">Tampilkan</legend>
+        <label class="flex items-center gap-2">
+          <Checkbox bind:checked={thousands} testId="pdf-opt-thousands" />
+          Dalam ribuan (hilangkan tiga angka terakhir)
         </label>
-
-        <fieldset>
-          <legend class="mb-1 font-medium">Orientasi kertas (A4)</legend>
-          <div class="flex gap-4">
-            <label class="flex items-center gap-2">
-              <input
-                type="radio"
-                name="pdf-orientation"
-                value={false}
-                bind:group={landscape}
-                onchange={() => (landscapeTouched = true)}
-              />
-              Potret
-            </label>
-            <label class="flex items-center gap-2">
-              <input
-                type="radio"
-                name="pdf-orientation"
-                value={true}
-                bind:group={landscape}
-                onchange={() => (landscapeTouched = true)}
-                data-testid="pdf-opt-landscape"
-              />
-              Lanskap
-            </label>
-          </div>
-        </fieldset>
-
-        {#if error}
-          <p class="text-danger" role="alert" data-testid="report-pdf-error">{error}</p>
+        {#if compareAvailable}
+          <label class="flex items-center gap-2">
+            <Checkbox bind:checked={compare} testId="pdf-opt-compare" />
+            Bandingkan periode sebelumnya
+          </label>
         {/if}
-      </form>
+        <label class="flex items-center gap-2">
+          <Checkbox bind:checked={showAddress} disabled={!hasAddress} testId="pdf-opt-address" />
+          <span>
+            Alamat workspace
+            {#if !hasAddress}
+              <span class="block text-xs text-text-muted">Belum diisi di Entity Profile.</span>
+            {/if}
+          </span>
+        </label>
+        <label class="flex items-center gap-2">
+          <Checkbox bind:checked={showGeneratedAt} testId="pdf-opt-generated-at" />
+          Tanggal dan jam dibuat
+        </label>
+        <label class="flex items-center gap-2">
+          <Checkbox bind:checked={showGeneratedBy} testId="pdf-opt-generated-by" />
+          Nama pembuat laporan
+        </label>
+        <label class="flex items-center gap-2">
+          <Checkbox bind:checked={showPageNumbers} testId="pdf-opt-page-numbers" />
+          Nomor halaman
+        </label>
+      </fieldset>
 
-      <div class="relative min-h-[18rem] bg-page-bg">
-        {#if frameSrcdoc !== null}
-          <iframe
-            bind:this={frame}
-            title="Pratinjau {reportTitle}"
-            srcdoc={frameSrcdoc}
-            sandbox="allow-same-origin"
-            onload={onFrameLoad}
-            class="h-full w-full border-0"
-            data-testid="report-pdf-preview"
-          ></iframe>
-        {/if}
-        {#if generating && frameSrcdoc === null}
-          <div
-            class="absolute inset-0 flex items-center justify-center text-sm text-text-muted"
-            role="status"
-            data-testid="report-pdf-generating"
-          >
-            Membuat pratinjau…
-          </div>
-        {/if}
-      </div>
+      <label class="block">
+        <span class="mb-1 block font-medium">Catatan kaki (opsional)</span>
+        <textarea
+          class="w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm"
+          rows="4"
+          maxlength={FOOTNOTE_MAX}
+          placeholder="Teks yang dicetak di bagian bawah setiap halaman"
+          bind:value={footnote}
+          data-testid="pdf-opt-footnote"
+        ></textarea>
+        <span class="mt-0.5 block text-right text-xs text-text-muted"
+          >{footnote.length}/{FOOTNOTE_MAX}</span
+        >
+      </label>
+
+      <fieldset>
+        <legend class="mb-1 font-medium">Orientasi kertas (A4)</legend>
+        <div class="flex gap-4">
+          <label class="flex items-center gap-2">
+            <input
+              type="radio"
+              name="pdf-orientation"
+              value={false}
+              bind:group={landscape}
+              onchange={() => (landscapeTouched = true)}
+            />
+            Potret
+          </label>
+          <label class="flex items-center gap-2">
+            <input
+              type="radio"
+              name="pdf-orientation"
+              value={true}
+              bind:group={landscape}
+              onchange={() => (landscapeTouched = true)}
+              data-testid="pdf-opt-landscape"
+            />
+            Lanskap
+          </label>
+        </div>
+      </fieldset>
+
+      {#if error}
+        <p class="text-danger" role="alert" data-testid="report-pdf-error">{error}</p>
+      {/if}
+    </form>
+    <div class="relative min-h-[18rem] bg-page-bg">
+      {#if frameSrcdoc !== null}
+        <iframe
+          bind:this={frame}
+          title="Pratinjau {reportTitle}"
+          srcdoc={frameSrcdoc}
+          sandbox="allow-same-origin"
+          onload={onFrameLoad}
+          class="h-full w-full border-0"
+          data-testid="report-pdf-preview"
+        ></iframe>
+      {/if}
+      {#if generating && frameSrcdoc === null}
+        <div
+          class="absolute inset-0 flex items-center justify-center text-sm text-text-muted"
+          role="status"
+          data-testid="report-pdf-generating"
+        >
+          Membuat pratinjau…
+        </div>
+      {/if}
     </div>
   </div>
-</div>
+</Dialog>

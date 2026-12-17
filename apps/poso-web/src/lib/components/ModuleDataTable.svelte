@@ -1,4 +1,7 @@
 <script lang="ts">
+  import SortTh from './datatable/SortTh.svelte';
+  import TablePager from './datatable/TablePager.svelte';
+  import { useDataTable } from './datatable/table.svelte';
   import Icon from './Icon.svelte';
   import { formatRupiah } from '$lib/data/fixtures';
 
@@ -25,6 +28,8 @@
       return columns.some((column) => rowValue(row, column).toLowerCase().includes(needle));
     })
   );
+
+  const table = useDataTable(() => filteredRows);
 
   function rowValue(row: Row, key: string): string {
     const value = row[key];
@@ -59,8 +64,13 @@
     <table class="w-full min-w-[860px] text-sm">
       <thead class="bg-soft text-left text-[11px] font-bold uppercase tracking-[0.02em] text-muted">
         <tr>
-          {#each columns as column}
-            <th class="px-4 py-3">{column.replaceAll('_', ' ')}</th>
+          {#each columns as column (column)}
+            <SortTh
+              {table}
+              field={moneyColumns.includes(column) ? (row) => Number(row[column] ?? 0) : column}
+              name={column}
+              class="px-4 py-3"
+            >{column.replaceAll('_', ' ')}</SortTh>
           {/each}
           <th class="w-12 px-4 py-3"></th>
         </tr>
@@ -73,7 +83,7 @@
             </td>
           </tr>
         {:else}
-          {#each filteredRows as row}
+          {#each table.rows as row}
             <tr class="hover:bg-soft/70">
               {#each columns as column}
                 <td class="max-w-[260px] truncate px-4 py-3 text-ink">
@@ -98,7 +108,8 @@
     </table>
   </div>
 
+  <TablePager {table} label={`Navigasi halaman ${title}`} />
   <div class="border-t border-line px-5 py-3 text-xs font-semibold text-muted">
-    Menampilkan {filteredRows.length} dari {rows.length} data
+    Menampilkan {table.rows.length} dari {rows.length} data
   </div>
 </section>

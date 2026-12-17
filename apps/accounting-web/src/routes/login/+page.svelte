@@ -1,8 +1,11 @@
 <script lang="ts">
+  import Dialog from '$lib/components/ui/Dialog.svelte';
+  import Checkbox from '$lib/components/ui/Checkbox.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
+  import { RESUME_HREF } from '$lib/stores/workspace.svelte.js';
   import { branding } from '$lib/stores/branding.svelte.js';
   import { redirectToEcopaLogin } from '$lib/api/client.js';
   import { ecopaIntegrationApi } from '$lib/api/ecopa-integration.js';
@@ -57,7 +60,7 @@
     formError = null;
     try {
       await auth.localLogin();
-      goto('/dashboard', { replaceState: true });
+      goto(RESUME_HREF, { replaceState: true });
     } catch (err) {
       formError = err instanceof Error ? err.message : String(err);
     } finally {
@@ -86,7 +89,7 @@
     formError = null;
     try {
       await auth.login(email, password, remember);
-      goto('/dashboard');
+      goto(RESUME_HREF);
     } catch (err) {
       formError = err instanceof Error ? err.message : String(err);
     } finally {
@@ -96,26 +99,24 @@
 </script>
 
 {#if !integrationChecked}
-  <div
-    class="fixed inset-0 z-50 flex min-h-screen items-center justify-center bg-slate-950/40 px-4"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="login-integration-loading-title"
-    data-testid="integration-loading"
+  <Dialog
+    open
+    title="Memeriksa integrasi"
+    size="sm"
+    dismissible={false}
+    hideTitle
+    testId="integration-loading"
+    onClose={() => {}}
   >
-    <div
-      class="w-full max-w-sm rounded-xl border border-border-default bg-card-bg p-6 text-center shadow-xl"
-    >
+    <div class="py-2 text-center">
       <div
         class="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-border-default border-t-primary"
         aria-hidden="true"
       ></div>
-      <h1 id="login-integration-loading-title" class="font-semibold text-text-strong">
-        Memeriksa integrasi
-      </h1>
+      <p class="font-semibold text-text-strong" aria-hidden="true">Memeriksa integrasi</p>
       <p class="mt-2 text-sm text-text-muted">Mohon tunggu sebentar…</p>
     </div>
-  </div>
+  </Dialog>
 {:else if integrationError}
   <div class="flex min-h-screen items-center justify-center px-4">
     <div
@@ -225,7 +226,7 @@
       </label>
 
       <label class="mb-4 flex items-center gap-2 text-sm">
-        <input type="checkbox" bind:checked={remember} />
+        <Checkbox bind:checked={remember} />
         <span>Ingat saya</span>
       </label>
 
