@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAGE_ICONS } from '$lib/config/page-icons.js';
 import {
+  closeWorkspaceTabs,
   ensureWorkspaceTab,
+  hasRecentlyClosedTab,
+  moveWorkspaceTab,
+  setWorkspaceTabPinned,
+  takeRecentlyClosedTab,
   getWorkspaceTab,
   getPersistedWorkspaceHref,
   initializeWorkspace,
@@ -218,5 +223,75 @@ describe('workspace tab limit', () => {
     expect(workspace.tabs.map((tab) => tab.href)).toEqual(['/akun']);
     initializeWorkspace('/periode', scope, () => true, 8);
     expect(workspace.tabs.map((tab) => tab.href)).toEqual(['/dashboard', '/journals', '/periode']);
+  });
+});
+
+describe('workspace tab context menu actions', () => {
+  const scope = { userId: 'user-1', entityId: 'entity-a' };
+  const hrefs = () => workspace.tabs.map((tab) => tab.href);
+
+  function openTabs() {
+    initializeWorkspace('/dashboard', scope);
+    ensureWorkspaceTab('/journals');
+    ensureWorkspaceTab('/periode');
+    ensureWorkspaceTab('/akun');
+  }
+
+  it('moves a tab one step left or right', () => {
+    openTabs();
+    moveWorkspaceTab('/periode', -1);
+    expect(hrefs()).toEqual(['/dashboard', '/periode', '/journals', '/akun']);
+    moveWorkspaceTab('/dashboard', -1);
+    expect(hrefs()).toEqual(['/dashboard', '/periode', '/journals', '/akun']);
+    moveWorkspaceTab('/journals', 1);
+    expect(hrefs()).toEqual(['/dashboard', '/periode', '/akun', '/journals']);
+  });
+
+  it('keeps pinned tabs first, never across the pin boundary, and across reloads', () => {
+    openTabs();
+    setWorkspaceTabPinned('/akun', true);
+    expect(hrefs()).toEqual(['/akun', '/dashboard', '/journals', '/periode']);
+    moveWorkspaceTab('/dashboard', -1);
+    expect(hrefs()).toEqual(['/akun', '/dashboard', '/journals', '/periode']);
+
+    resetWorkspace();
+    initializeWorkspace('/journals', scope);
+    expect(getWorkspaceTab('/akun')?.pinned).toBe(true);
+    expect(hrefs()[0]).toBe('/akun');
+
+    setWorkspaceTabPinned('/akun', false);
+    expect(getWorkspaceTab('/akun')?.pinned).toBe(false);
+  });
+
+  it('never evicts a pinned tab when the limit is reached', () => {
+    initializeWorkspace('/dashboard', scope, () => true, 3);
+    ensureWorkspaceTab('/journals');
+    ensureWorkspaceTab('/periode');
+    setWorkspaceTabPinned('/periode', true);
+    persistWorkspace('/journals');
+    ensureWorkspaceTab('/akun');
+    expect(hrefs()).toHaveLength(3);
+    expect(getWorkspaceTab('/periode')?.pinned).toBe(true);
+    expect(getWorkspaceTab('/akun')).not.toBeNull();
+    expect(getWorkspaceTab('/journals')).not.toBeNull();
+  });
+
+  it('reopens closed tabs newest first, skipping tabs that are open again', () => {
+    openTabs();
+    closeWorkspaceTabs(['/journals']);
+    closeWorkspaceTabs(['/periode', '/akun']);
+    expect(hrefs()).toEqual(['/dashboard']);
+    expect(takeRecentlyClosedTab()).toBe('/akun');
+    ensureWorkspaceTab('/periode');
+    expect(takeRecentlyClosedTab()).toBe('/journals');
+    expect(hasRecentlyClosedTab()).toBe(false);
+    expect(takeRecentlyClosedTab()).toBeNull();
+  });
+
+  it('forgets closed tabs when the workspace switches entity', () => {
+    openTabs();
+    closeWorkspaceTabs(['/journals']);
+    initializeWorkspace('/dashboard', { userId: 'user-1', entityId: 'entity-b' });
+    expect(hasRecentlyClosedTab()).toBe(false);
   });
 });

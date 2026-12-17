@@ -950,6 +950,13 @@ berpindah dari entity A ke B, aplikasi memulihkan daftar tab serta URL halaman
 terakhir milik B; kembali ke A memulihkan riwayat A. Entity yang belum mempunyai
 riwayat membuka halaman awal yang sesuai permission. Refresh mempertahankan
 riwayat entity aktif. Menutup satu/semua tab hanya mengubah riwayat entity itu.
+Klik kanan sebuah tab membuka menu konteks ala editor: tutup, tutup lainnya,
+tutup tab di kiri/kanan, tutup semua, pindah ke kiri/kanan, buka lagi tab yang
+ditutup, sematkan/lepas sematan, salin tautan, dan buka di tab browser baru.
+Klik tengah menutup tab. Tab yang disematkan tetap di awal bar, tersimpan dalam
+riwayat entity, tidak tergusur batas jumlah tab, dan tidak ikut ditutup oleh
+aksi tutup massal. Daftar tab yang baru ditutup hanya berlaku pada sesi dan
+entity aktif. Menu ini hanya navigasi; akses halaman tetap mengikuti permission.
 Halaman detail beserta query navigasinya tetap terkait entity asal, dan tab
 tersimpan yang izinnya telah dicabut tidak dipulihkan. Inspector tetap tidak
 dapat memulihkan Dashboard. Riwayat global lama tanpa identitas entity tidak
