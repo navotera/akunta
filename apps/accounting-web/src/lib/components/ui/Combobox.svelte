@@ -149,7 +149,7 @@
             query = e.currentTarget.value;
             onSearch?.(query);
           }}
-          class="h-8 w-full rounded-md border border-border-default bg-card-bg px-2 text-sm text-text-default focus:border-primary focus:outline-none"
+          class="h-9 w-full rounded-md border border-border-default bg-card-bg px-2 text-sm text-text-default focus:border-primary focus:outline-none"
         />
       </div>
       <Combobox.Viewport class="overflow-y-auto py-1">

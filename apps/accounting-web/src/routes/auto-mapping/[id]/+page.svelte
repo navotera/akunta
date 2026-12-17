@@ -1035,7 +1035,7 @@
                   <label class="block text-xs font-semibold text-gray-600">
                     Nama Rule
                     <input
-                      class="mt-1 h-10 w-full flex-1 rounded-md border border-border-default px-2 text-sm font-normal text-text-default outline-none placeholder:text-gray-400 focus:border-primary"
+                      class="mt-1 h-9 w-full flex-1 rounded-md border border-border-default px-2 text-sm font-normal text-text-default outline-none placeholder:text-gray-400 focus:border-primary"
                       bind:value={name}
                       placeholder="Masukkan nama rule..."
                     />
@@ -1278,7 +1278,7 @@
                 <div class="mt-1 flex items-center justify-end gap-2">
                   <span class="text-xs font-semibold text-text-muted">More row</span>
                   <input
-                    class="h-8 w-14 rounded-md border border-gray-300 bg-white px-2 text-center text-xs text-text-default outline-none focus:border-primary"
+                    class="h-9 w-14 rounded-md border border-gray-300 bg-white px-2 text-center text-xs text-text-default outline-none focus:border-primary"
                     type="number"
                     min="1"
                     max="20"

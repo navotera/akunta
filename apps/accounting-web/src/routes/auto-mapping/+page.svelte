@@ -296,7 +296,7 @@
           <label class="flex min-w-[260px] flex-1 flex-col gap-1 text-sm font-medium text-gray-600">
             ID entitas di aplikasi sumber
             <input
-              class="h-10 rounded-md border border-border-default px-3 font-mono"
+              class="h-9 rounded-md border border-border-default px-3 font-mono"
               bind:value={sourceEntityId}
               maxlength="160"
               placeholder="UUID dari Asseto, POSO, atau aplikasi lain"
@@ -358,7 +358,7 @@
             aria-hidden="true"
           />
           <input
-            class="h-10 w-full rounded-md border border-border-default bg-white pl-9 pr-3 text-sm outline-none placeholder:text-gray-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
+            class="h-9 w-full rounded-md border border-border-default bg-white pl-9 pr-3 text-sm outline-none placeholder:text-gray-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
             bind:value={search}
             placeholder="Cari berdasarkan source, referensi, atau jurnal..."
           />
@@ -381,12 +381,12 @@
             { value: 'pending', label: 'Menunggu' },
             { value: 'failed', label: 'Gagal' },
           ]}
-          class="h-10 w-auto min-w-[145px]"
+          class="h-9 w-auto min-w-[145px]"
           ariaLabel="Filter status"
         />
         <input
           type="date"
-          class="h-10 rounded-md border border-border-default bg-white px-3 text-sm text-gray-600 outline-none focus:border-primary"
+          class="h-9 rounded-md border border-border-default bg-white px-3 text-sm text-gray-600 outline-none focus:border-primary"
           bind:value={dateFilter}
           aria-label="Filter tanggal"
         />
