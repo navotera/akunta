@@ -306,7 +306,7 @@ it('returns every revenue account by month for the dashboard PDF', function () {
         ->assertJsonPath('data.revenue_by_month.rows.0.amounts.'.($other->month - 1), '300000.00');
 });
 
-it('has no server-side dashboard PDF that would bypass report.export_pdf', function () {
+it('has no server-side dashboard PDF', function () {
     $this->actingAs($this->user)
         ->withHeader('X-Tenant-Slug', $this->entity->id)
         ->getJson('/api/v1/spa/widgets/financial-pulse/export?format=pdf&year='.now()->year)

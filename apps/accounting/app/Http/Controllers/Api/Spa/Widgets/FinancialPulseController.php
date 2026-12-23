@@ -31,7 +31,7 @@ class FinancialPulseController extends Controller
 
     public function export(Request $request, XlsxExporter $xlsx): Response
     {
-        // The PDF is built in the browser from the `show` payload, behind `report.export_pdf`.
+        // The PDF is built in the browser from the `show` payload.
         $request->validate(['format' => ['nullable', 'in:xlsx']]);
         $summary = $this->summary($request);
 

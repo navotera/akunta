@@ -6,7 +6,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
-  import { canCompareReports, isFiscalInspector } from '$lib/stores/permissions.svelte.js';
+  import { isFiscalInspector } from '$lib/stores/permissions.svelte.js';
   import {
     reportingApi,
     type IncomeStatementData,
@@ -39,7 +39,6 @@
   // Range the screen was loaded for, so a PDF comparison always matches what is displayed.
   let loadedPrevious: { start: string; end: string } | null = null;
   let pdfPrevious: IncomeStatementData | null = null;
-  const comparable = $derived(canCompareReports());
   let loading = $state(false);
   let error = $state<string | null>(null);
   let journalMode = $state<BookToggleValue>('internal');
@@ -66,7 +65,7 @@
     loading = true;
     error = null;
     try {
-      const comparing = comparable && range.compare && journalMode !== 'both';
+      const comparing = range.compare && journalMode !== 'both';
       const prev = range.previous;
       const [res, prevRes] = await Promise.all([
         reportingApi.incomeStatement(range.start, range.end, journalMode),
@@ -202,7 +201,7 @@
   title="Laba Rugi"
   excel={report && !loading ? excel : null}
   pdf={report && !loading ? pdfSpec : null}
-  pdfCompareAvailable={comparable && journalMode !== 'both'}
+  pdfCompareAvailable={journalMode !== 'both'}
   pdfCompareInitial={previousReport !== null}
   subtitle={report
     ? `${formatDate(report.period_start)} s/d ${formatDate(report.period_end)}`
@@ -225,7 +224,7 @@
     <ReportRangeFilter
       {range}
       disabled={loading}
-      {comparable}
+      comparable
       compareDisabledReason={journalMode === 'both'
         ? 'Tidak tersedia pada mode Intern & Fiskal'
         : null}

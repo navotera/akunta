@@ -155,18 +155,14 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
   expect(exportQueries[0]).toContain('year=2026');
   expect(exportQueries[0]).toContain('month=3');
 
-  // Without report.export_pdf the PDF choice is off, as on the report pages.
-  await page.getByRole('button', { name: 'Download', exact: true }).click();
-  await expect(page.getByTestId('download-format-pdf')).toBeDisabled();
-  await expect(page.getByTestId('download-format-pdf')).toContainText('Perlu izin Unduh PDF');
-
   // Esc closes the picker without downloading.
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  await expect(page.getByTestId('download-format-modal')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('download-format-modal')).toHaveCount(0);
   expect(exportQueries).toHaveLength(1);
 
-  // With it, PDF opens the shared preview dialog and the file is built in the browser.
-  permissions.push('report.export_pdf');
+  // PDF opens the shared preview dialog and the file is built in the browser.
   await page.reload();
   await page.getByRole('button', { name: 'Download', exact: true }).click();
   await page.getByTestId('download-format-pdf').click();

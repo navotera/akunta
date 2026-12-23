@@ -15,7 +15,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
-  import { canCompareReports, isFiscalInspector } from '$lib/stores/permissions.svelte.js';
+  import { isFiscalInspector } from '$lib/stores/permissions.svelte.js';
   import { reportingApi, type TrialBalanceData } from '$lib/api/reporting.js';
   import { fmtAmount } from '$lib/stores/report-display.svelte.js';
   import {
@@ -45,7 +45,6 @@
   // Date the screen was loaded for, so a PDF comparison always matches what is displayed.
   let loadedPreviousEnd: string | null = null;
   let pdfPrevious: TrialBalanceData | null = null;
-  const comparable = $derived(canCompareReports());
   let loading = $state(false);
   let error = $state<string | null>(null);
   let journalMode = $state<BookToggleValue>('internal');
@@ -110,7 +109,7 @@
     loading = true;
     error = null;
     try {
-      const comparing = comparable && range.compare && journalMode !== 'both';
+      const comparing = range.compare && journalMode !== 'both';
       const prevEnd = range.previous.end;
       const [res, prevRes] = await Promise.all([
         reportingApi.trialBalance(range.end, journalMode),
@@ -187,7 +186,7 @@
   title="Neraca Saldo"
   excel={report && !loading ? loadedExcel : null}
   pdf={report && !loading ? pdfSpec : null}
-  pdfCompareAvailable={comparable && journalMode !== 'both'}
+  pdfCompareAvailable={journalMode !== 'both'}
   pdfCompareInitial={previousReport !== null}
   subtitle={report ? `Per ${formatDate(report.as_of)}` : null}
 >
@@ -209,7 +208,7 @@
       {range}
       asOfOnly
       disabled={loading}
-      {comparable}
+      comparable
       compareDisabledReason={journalMode === 'both'
         ? 'Tidak tersedia pada mode Intern & Fiskal'
         : null}

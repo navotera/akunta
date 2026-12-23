@@ -290,41 +290,19 @@ menggantikan pembatasan profil Inspector pada UI.
 
 ### Unduh PDF dan pembanding periode laporan
 
-Dua izin baru pada kelompok **Dashboard dan Laporan**, keduanya bergantung pada
-`report.read`:
+**Unduhan (PDF dan Excel) dan pembanding periode tidak memerlukan izin tersendiri.**
+Siapa pun yang dapat membuka laporan (`report.read`) dapat mengunduhnya dan mencentang
+**Bandingkan periode sebelumnya**; ringkasan Dashboard dapat diunduh dengan
+`dashboard.read`. Inspector Fiskal termasuk, hanya untuk buku Fiskal. Izin lama
+`report.export_pdf` dan `report.compare` dihapus dari katalog; kode yang masih tersimpan
+pada override atau custom role diabaikan.
 
-| Kode | Fungsi | Supervisor | Operator | Inspector Fiskal |
-|---|---|---|---|---|
-| `report.export_pdf` | Pilihan **PDF** (popup pratinjau) pada tombol **Download** Neraca, Laba Rugi, Neraca Saldo, Buku Besar, Buku Pembantu, dan ringkasan Dashboard | bawaan | tidak | tidak pernah |
-| `report.compare` | Centang **Bandingkan periode sebelumnya** pada tiga laporan (layar dan PDF) | bawaan | tidak | tidak pernah |
-
-Tidak ada kode lain yang berubah dan tidak ada perubahan default role lainnya.
-Profil Inspector (termasuk salinannya) tidak memiliki kedua izin: backend menolak
-`PUT permission-management` yang mencoba memberikannya dan `allows()` menolaknya
-sebelum role dihitung. Karena pembanding memerlukan akses ke kedua buku, UI juga
-menyembunyikannya bagi profil Inspector walau kodenya ikut tercentang. Seperti izin baru
-lain, keduanya tidak otomatis diberikan pada custom role atau override yang sudah
-tersimpan; admin menambahkannya lewat Role Management, dan **Restore to Default**
-memulihkan bawaan Supervisor.
-
-Batas keamanan: PDF dibuat di browser dan pembanding hanya memanggil endpoint
-laporan yang sama dengan tanggal periode sebelumnya, keduanya melalui `report.read`
-dan pembatasan buku Fiskal untuk Inspector yang sudah ditegakkan backend. Tidak ada endpoint
-backend baru, sehingga kedua izin ini mengatur kemampuan di UI (tombol, centang, popup)
-berdasarkan izin efektif workspace aktif, bukan melindungi data tambahan. Pembaca laporan
-tanpa izin ini tetap dapat membaca data yang sama dari laporan di layar.
-
-Pilihan **Excel** pada tombol **Download** tidak memakai izin baru: kelima endpoint
-`.../export` (Laba Rugi, Neraca Saldo, Neraca, Buku Besar, Buku Pembantu) adalah jalur
-`ReportingController`/`SourceRefController` yang dipaksa `report.read` oleh
-`EnforceSpaPermissions`, memakai validasi dan pembatasan buku yang sama dengan laporan JSON
-(Inspector hanya Fiskal; `both` memerlukan akses kedua buku). Karena Excel memuat data yang
-sama dengan laporan di layar, `report.read` adalah wewenang yang setara. Konsekuensinya, PDF
-server Laba Rugi tidak lagi dipanggil dari layar laporan: PDF selalu lewat popup dan
-memerlukan `report.export_pdf`. Ringkasan Dashboard mengikuti aturan yang sama: PDF lewat
-popup dengan `report.export_pdf`, sedangkan Excel cukup `dashboard.read`. Karena
-`report.export_pdf` bawaan Supervisor, Operator tidak lagi dapat mengunduh PDF dashboard
-kecuali diberi izin itu. `format=pdf` pada endpoint export dashboard ditolak (422).
+Batas keamanan: PDF dibuat di browser dari data yang sudah tampil, dan pembanding hanya
+memanggil endpoint laporan yang sama dengan tanggal periode sebelumnya. Kelima endpoint
+Excel `.../export` (Laba Rugi, Neraca Saldo, Neraca, Buku Besar, Buku Pembantu) dipaksa
+`report.read` oleh `EnforceSpaPermissions`, dengan validasi dan pembatasan buku yang sama
+dengan laporan JSON (Inspector hanya Fiskal; `both` memerlukan akses kedua buku). Excel
+dashboard memerlukan `dashboard.read`; `format=pdf` pada endpoint itu ditolak (422).
 
 Grant dari assignment aplikasi selain Accounting tidak memberikan permission
 Accounting, sekalipun kode permission-nya sama. Tidak ada permission baru atau

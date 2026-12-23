@@ -3,7 +3,6 @@
   import { auth } from '$lib/stores/auth.svelte.js';
   import { tenant } from '$lib/stores/tenant.svelte.js';
   import { toast } from '$lib/stores/toast.svelte.js';
-  import { canExportReportPdf } from '$lib/stores/permissions.svelte.js';
   import { reportDisplay } from '$lib/stores/report-display.svelte.js';
   import {
     DEFAULT_REPORT_PDF_OPTIONS,
@@ -41,11 +40,9 @@
   const unavailable = $derived({
     ...(pdf === undefined
       ? { pdf: 'Belum tersedia untuk laporan ini' }
-      : !canExportReportPdf()
-        ? { pdf: 'Perlu izin Unduh PDF' }
-        : !pdf
-          ? { pdf: 'Laporan belum dimuat' }
-          : {}),
+      : !pdf
+        ? { pdf: 'Laporan belum dimuat' }
+        : {}),
     ...(excel === undefined
       ? { xlsx: 'Belum tersedia untuk laporan ini' }
       : !excel
@@ -121,7 +118,7 @@
   }
 
   async function openPdf() {
-    if (!pdf || !canExportReportPdf()) return;
+    if (!pdf) return;
     const compareInitial = pdfCompareAvailable && pdfCompareInitial;
     let spec: ReportPdfSpec;
     try {
