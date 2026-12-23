@@ -115,6 +115,11 @@ test('jumps to a month from the calendar heading', async ({ page }, testInfo) =>
   const date = page.getByTestId('journal-date');
   await date.click();
   const picker = page.getByTestId('date-picker');
+  // Today is selected here: its number must stay readable on the filled background.
+  await expect(picker.getByRole('button', { name: /\b20 Mei 2026/ })).toHaveCSS(
+    'color',
+    'rgb(255, 255, 255)',
+  );
   const dayView = (await picker.boundingBox())!;
   await picker.getByRole('button', { name: 'Mei 2026', exact: true }).click();
   const months = picker.getByRole('group', { name: 'Pilih bulan' });

@@ -200,7 +200,7 @@
                         {#each week as date (date.toString())}
                           <DatePicker.Cell {date} month={grid.value} class="p-0">
                             <DatePicker.Day
-                              class="grid h-9 w-9 cursor-pointer select-none place-items-center rounded-md hover:bg-page-bg focus-visible:outline-2 focus-visible:outline-primary data-[outside-month]:pointer-events-none data-[outside-month]:opacity-35 data-[today]:font-bold data-[today]:text-primary data-[selected]:bg-primary data-[selected]:font-semibold data-[selected]:text-white"
+                              class="grid h-9 w-9 cursor-pointer select-none place-items-center rounded-md hover:bg-page-bg focus-visible:outline-2 focus-visible:outline-primary data-[outside-month]:pointer-events-none data-[outside-month]:opacity-35 data-[today]:font-bold [&[data-today]:not([data-selected])]:text-primary data-[selected]:bg-primary data-[selected]:font-semibold data-[selected]:text-white"
                             />
                           </DatePicker.Cell>
                         {/each}
