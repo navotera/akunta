@@ -117,8 +117,8 @@ test('maps an Asseto UUID in the existing Auto Mapping page', async ({ page }) =
     .fill('550e8400-e29b-41d4-a716-446655440000');
   await page.getByRole('button', { name: 'Simpan Pemetaan' }).click();
   await expect(page.getByText('550e8400-e29b-41d4-a716-446655440000')).toBeVisible();
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Hapus' }).click();
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(page.getByText('550e8400-e29b-41d4-a716-446655440000')).toHaveCount(0);
   expect(writes).toEqual(['POST', 'DELETE']);
 });

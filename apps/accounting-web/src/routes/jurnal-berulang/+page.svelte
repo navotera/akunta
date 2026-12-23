@@ -30,6 +30,7 @@
   import { formatDate, getTodayIso } from '$lib/utils/date.js';
   import PermissionNotice from '$lib/components/ui/PermissionNotice.svelte';
   import { notifyPermissionDenied, readOnlyNotice } from '$lib/utils/permission-feedback.js';
+  import { alertDialog, confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   const AUTO_POST_DENIED =
     'Jadwal ini memakai posting otomatis. Menjalankan, melanjutkan, atau menyimpannya memerlukan izin menyetujui dan menyimpan jurnal. Hubungi admin workspace untuk meminta akses.';
@@ -148,7 +149,7 @@
       closeForm();
       await load();
     } catch (e) {
-      alert(e instanceof Error ? e.message : String(e));
+      void alertDialog(e instanceof Error ? e.message : String(e));
     }
   }
   async function resume(r: RecurringJournal) {
@@ -157,11 +158,18 @@
       closeForm();
       await load();
     } catch (e) {
-      alert(e instanceof Error ? e.message : String(e));
+      void alertDialog(e instanceof Error ? e.message : String(e));
     }
   }
   async function run(r: RecurringJournal) {
-    if (!confirm(`Jalankan ${r.name} sekarang?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Jalankan jurnal berulang?',
+        message: `${r.name} akan dijalankan sekarang.`,
+        confirmLabel: 'Jalankan',
+      }))
+    )
+      return;
     try {
       const res = await recurringApi.run(r.id);
       closeForm();
@@ -171,19 +179,28 @@
         void goto(
           `/journals/${res.journal_id}?return_to=${encodeURIComponent('/jurnal-berulang')}`,
         );
-      } else if (!res.journal_id) alert('Tidak ada jurnal yang dibuat (cek tanggal next_run).');
+      } else if (!res.journal_id)
+        void alertDialog('Cek tanggal next_run.', 'Tidak ada jurnal yang dibuat');
     } catch (e) {
-      alert(e instanceof Error ? e.message : String(e));
+      void alertDialog(e instanceof Error ? e.message : String(e));
     }
   }
   async function destroy(r: RecurringJournal) {
-    if (!confirm(`Hapus ${r.name}?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Hapus jurnal berulang?',
+        message: `${r.name} akan dihapus.`,
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
     try {
       await recurringApi.destroy(r.id);
       closeForm();
       await load();
     } catch (e) {
-      alert(e instanceof Error ? e.message : String(e));
+      void alertDialog(e instanceof Error ? e.message : String(e));
     }
   }
 

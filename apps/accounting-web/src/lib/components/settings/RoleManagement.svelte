@@ -10,6 +10,7 @@
   import { tenant } from '$lib/stores/tenant.svelte.js';
   import { auth } from '$lib/stores/auth.svelte.js';
   import { canManagePermissions } from '$lib/stores/permissions.svelte.js';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   let data = $state<PermissionManagementData | null>(null);
   let drafts = $state<Record<string, string[]>>({});
@@ -197,11 +198,13 @@
     const code = selected.code;
     if (
       reset &&
-      !window.confirm(
-        'Pulihkan izin bawaan ' +
-          selected.name +
-          ' pada workspace ini? Perubahan izin yang belum disimpan untuk role ini akan dibuang.',
-      )
+      !(await confirmDialog({
+        title: `Pulihkan izin bawaan ${selected.name}?`,
+        message:
+          'Izin role pada workspace ini kembali ke bawaan. Perubahan yang belum disimpan untuk role ini akan dibuang.',
+        confirmLabel: 'Pulihkan',
+        danger: true,
+      }))
     )
       return;
     await mutate(
@@ -249,7 +252,14 @@
   async function removeRole() {
     if (!selected || selected.is_preset !== false) return;
     const code = selected.code;
-    if (!window.confirm('Hapus role ' + selected.name + '? Role harus tidak memiliki anggota.'))
+    if (
+      !(await confirmDialog({
+        title: `Hapus role ${selected.name}?`,
+        message: 'Role harus tidak memiliki anggota.',
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
       return;
     await mutate(
       (id, revision) => permissionsApi.removeRole(id, code, revision),

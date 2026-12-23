@@ -31,6 +31,7 @@
     Zap,
   } from '@lucide/svelte';
   import { ecosystemIcon } from '$lib/config/page-icons.js';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   const WEBHOOK_EVENTS = ['journal.posted', 'journal.voided', 'journal.*', '*'];
 
@@ -193,7 +194,15 @@
   }
 
   async function deleteWebhook(w: WebhookSubscription) {
-    if (!confirm(`Hapus webhook ${w.event} → ${w.url}?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Hapus webhook?',
+        message: `${w.event} → ${w.url}`,
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
     try {
       await webhookApi.destroy(w.id);
       await loadWebhooks();
@@ -203,7 +212,15 @@
   }
 
   async function regenerateWebhookUrl(w: WebhookSubscription) {
-    if (!confirm('Buat URL webhook baru? URL lama akan langsung tidak berlaku.')) return;
+    if (
+      !(await confirmDialog({
+        title: 'Buat URL webhook baru?',
+        message: 'URL lama akan langsung tidak berlaku.',
+        confirmLabel: 'Buat URL Baru',
+        danger: true,
+      }))
+    )
+      return;
     try {
       const res = await webhookApi.regenerateUrl(w.id);
       revealedWebhook = { id: w.id, url: res.url };

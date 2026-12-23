@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import {
     ListIndentDecrease,
     ListIndentIncrease,
@@ -9,6 +9,7 @@
     TextAlignStart,
   } from '@lucide/svelte';
   import { markdownToHtml } from '$lib/utils/note-rich-text.js';
+  import { promptDialog } from '$lib/stores/dialogs.svelte.js';
 
   interface Props {
     value?: string;
@@ -82,9 +83,21 @@
     run(`justify${alignment[0].toUpperCase()}${alignment.slice(1)}`);
   }
 
-  function addLink(): void {
+  async function addLink(): Promise<void> {
     if (!editable) return;
-    const url = window.prompt('URL tautan');
+    const selection = window.getSelection();
+    const range = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+    const url = await promptDialog({
+      title: 'Sisipkan tautan',
+      label: 'URL tautan',
+      confirmLabel: 'Sisipkan',
+    });
+    if (!range || !editorElement) return;
+    // The dialog took focus, so put the caret back before running the command.
+    await tick();
+    editorElement.focus();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
     if (url?.trim()) run('createLink', url.trim());
   }
 

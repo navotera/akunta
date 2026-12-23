@@ -31,6 +31,7 @@
     notifyPermissionDenied,
     permissionDeniedMessage,
   } from '$lib/utils/permission-feedback.js';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   const table = new TableHandler<JournalSummary>([], { rowsPerPage: 50 });
   const sort = $derived(table.getState().sort);
@@ -308,7 +309,14 @@
   async function approveSelected() {
     if (!canApproveBatch || approvalBusy || approvalSelection.length === 0) return;
     const ids = approvalSelection.map((journal) => journal.id);
-    if (!window.confirm(`Setujui dan posting ${ids.length} jurnal yang dipilih?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Setujui dan posting jurnal?',
+        message: `${ids.length} jurnal yang dipilih akan disetujui dan diposting.`,
+        confirmLabel: 'Setujui & Posting',
+      }))
+    )
+      return;
     approvalBusy = true;
     approvalError = null;
     try {

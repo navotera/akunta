@@ -7,6 +7,7 @@
   import { onMount } from 'svelte';
   import { coaTemplateApi, type OrganizationCoaTemplate } from '$lib/api/coa-templates.js';
   import { onboardingApi, type CoaTemplate } from '$lib/api/onboarding.js';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   // Chart-of-Accounts templates of the organisation. Shown only to a user with
   // settings.coa_template.manage (the parent gates it; the backend enforces it).
@@ -64,9 +65,12 @@
   async function remove(template: OrganizationCoaTemplate) {
     if (
       busy ||
-      !window.confirm(
-        `Hapus template "${template.name}"? Workspace yang sudah memakainya tidak berubah.`,
-      )
+      !(await confirmDialog({
+        title: 'Hapus template?',
+        message: `Template "${template.name}" akan dihapus. Workspace yang sudah memakainya tidak berubah.`,
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
     )
       return;
     busy = true;

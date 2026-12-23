@@ -335,8 +335,8 @@ test('summarizes active permissions per category and preserves changes when coll
   await page.getByTestId('save-permissions-top-operator').click();
   await expect(page.getByRole('status')).toContainText('berhasil disimpan');
   await expect(page.getByText('Perubahan belum disimpan.')).toHaveCount(0);
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByTestId('reset-permissions-operator').click();
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(operatorCount).toHaveText('1/5 aktif');
   await expect(page.getByTestId('permission-group-1-operator-count')).toContainText('1/2 aktif');
   await category.click();
@@ -374,8 +374,8 @@ test('edits defaults, resolves dependencies, preserves unsaved changes in the ot
   await page.screenshot({ path: testInfo.outputPath('permission-matrix.png'), fullPage: true });
 
   await page.getByTestId('select-role-operator').click();
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByTestId('reset-permissions-operator').click();
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(operatorRename).not.toBeChecked();
   await expect(page.getByTestId('permission-operator-template.create')).not.toBeChecked();
 });
@@ -562,8 +562,8 @@ test('creates and renames a custom role, assigns multiple users, and prevents re
     page.getByRole('heading', { name: 'Anggota saat ini (2)', exact: true }),
   ).toBeVisible();
   await page.getByTestId('select-role-workspace_assistant').click();
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Hapus role', exact: true }).click();
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(page.getByTestId('select-role-workspace_assistant')).toHaveCount(0);
 });
 
@@ -591,12 +591,12 @@ for (const preset of [
       expect(
         Math.abs(buttonBox!.x + buttonBox!.width - tableBox!.x - tableBox!.width),
       ).toBeLessThan(2);
-      page.once('dialog', (dialog) => void dialog.dismiss());
       await restore.click();
+      await page.getByTestId('app-dialog-cancel').click();
       await expect(permission).toBeChecked({ checked: !preset.defaultChecked });
       expect(fixture.updates).toHaveLength(1);
-      page.once('dialog', (dialog) => void dialog.accept());
       await restore.click();
+      await page.getByTestId('app-dialog-confirm').click();
       await expect(page.getByRole('status')).toContainText('dikembalikan ke bawaan');
       await expect(permission).toBeChecked({ checked: preset.defaultChecked });
       expect(fixture.bulkUpdates).toHaveLength(0);
@@ -1028,8 +1028,8 @@ test.describe('mobile permission management', () => {
     await expect(page.getByTestId('permission-group-0-operator-count')).toHaveText('2/5 aktif');
     const restore = page.getByRole('button', { name: 'Restore to Default', exact: true });
     await expect(restore).toBeVisible();
-    page.once('dialog', (dialog) => void dialog.accept());
     await restore.click();
+    await page.getByTestId('app-dialog-confirm').click();
     await expect(checkbox).not.toBeChecked();
     await expect(page.getByTestId('permission-group-0-operator-count')).toHaveText('1/5 aktif');
     await page.screenshot({

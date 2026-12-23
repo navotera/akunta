@@ -347,8 +347,8 @@ for (const viewport of [
       const state = await mockDeletionWorkflow(page);
       await page.goto('/akun');
       await page.getByRole('row').filter({ hasText: 'Kas Lama' }).click();
-      page.once('dialog', (dialog) => void dialog.accept());
       await page.getByRole('button', { name: 'Hapus', exact: true }).click();
+      await page.getByTestId('app-dialog-confirm').click();
       await expect(page.getByTestId('account-delete-blocked')).toContainText('Terdapat 2 jurnal');
       await expect(page.getByTestId('account-delete-blocked')).toBeInViewport();
       await expect(page.getByTestId('account-soft-delete-inactive')).toHaveCount(0);
@@ -412,8 +412,8 @@ for (const viewport of [
 
       await page.getByRole('link', { name: 'Kembali ke Bagan Akun', exact: true }).click();
       await expect(page).toHaveURL(`/akun?review_account_id=${OLD_ID}`);
-      page.once('dialog', (dialog) => void dialog.accept());
       await page.getByRole('button', { name: 'Hapus', exact: true }).click();
+      await page.getByTestId('app-dialog-confirm').click();
       await expect(page.getByRole('row').filter({ hasText: 'Kas Lama' })).toHaveCount(0);
       expect(state.replacementRequests).toEqual(JOURNAL_IDS);
       expect(state.deleteRequests).toEqual([ENTITY_ID, ENTITY_ID]);

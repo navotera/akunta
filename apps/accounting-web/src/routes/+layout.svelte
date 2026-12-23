@@ -5,6 +5,7 @@
   import { goto } from '$app/navigation';
   import { auth } from '$lib/stores/auth.svelte.js';
   import AppShell from '$lib/components/shell/AppShell.svelte';
+  import AppDialog from '$lib/components/ui/AppDialog.svelte';
   import Toaster from '$lib/components/ui/Toaster.svelte';
   import CommandPalette from '$lib/components/ui/CommandPalette.svelte';
   import WorkspaceRouter from '$lib/components/shell/WorkspaceRouter.svelte';
@@ -97,6 +98,7 @@
   <CommandPalette bind:open={palette.open} />
 {/if}
 
+<AppDialog />
 <Toaster />
 <ZeroValueStyler />
 <OverflowTooltip />

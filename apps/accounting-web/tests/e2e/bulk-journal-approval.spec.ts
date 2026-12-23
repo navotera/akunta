@@ -216,13 +216,13 @@ test('approves all matching review journals across pages after confirmation', as
     'period.read',
     'account.read',
   ]);
-  page.on('dialog', (dialog) => void dialog.accept());
   await page.goto('/journals');
   await page.getByRole('button', { name: /Di review/ }).click();
   await expect(page.getByTestId('bulk-approval-toolbar')).toBeVisible();
   await page.getByTestId('bulk-approval-select-all').click();
   await expect(page.getByTestId('bulk-approval-submit')).toContainText('(2)');
   await page.getByTestId('bulk-approval-submit').click();
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(page.getByTestId('bulk-approval-result')).toContainText('2 jurnal berhasil');
   expect(requests).toEqual([IDS]);
 });

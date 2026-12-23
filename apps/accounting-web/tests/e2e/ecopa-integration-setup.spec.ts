@@ -42,8 +42,8 @@ test('cancels a pending registration so setup can start again', async ({ page })
   });
 
   await page.goto('/');
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByTestId('ecopa-registration-cancel').click();
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(page.getByTestId('ecopa-registration-token')).toBeVisible();
 });
 

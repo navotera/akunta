@@ -22,6 +22,7 @@
   import { tenant } from '$lib/stores/tenant.svelte.js';
   import { formatDate, formatDateTime, getTodayIso } from '$lib/utils/date.js';
   import { formatRupiah } from '@akunta/ui';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   const JOURNAL_MODE_OPTIONS: SegmentedOption<'internal' | 'fiscal'>[] = [
     { value: 'internal', label: 'Intern' },
@@ -471,7 +472,14 @@
   }
 
   async function reprocess() {
-    if (!raw?.rule || !window.confirm('Proses ulang semua raw data lama yang memakai pola ini?'))
+    if (
+      !raw?.rule ||
+      !(await confirmDialog({
+        title: 'Proses ulang raw data?',
+        message: 'Semua raw data lama yang memakai pola ini akan diproses ulang.',
+        confirmLabel: 'Proses Ulang',
+      }))
+    )
       return;
     try {
       const result = await autoMappingApi.reprocess(raw.rule.id, tenant.id);

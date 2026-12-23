@@ -25,6 +25,7 @@
   import { formatDate } from '$lib/utils/date.js';
   import PermissionNotice from '$lib/components/ui/PermissionNotice.svelte';
   import { readOnlyNotice } from '$lib/utils/permission-feedback.js';
+  import { alertDialog, confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   let items = $state<Period[]>([]);
   let loading = $state(true);
@@ -134,7 +135,11 @@
 
   async function close(p: Period) {
     if (
-      !confirm(`Tutup periode ${p.name}? Jurnal akan terkunci sampai periode diaktifkan kembali.`)
+      !(await confirmDialog({
+        title: `Tutup periode ${p.name}?`,
+        message: 'Jurnal akan terkunci sampai periode diaktifkan kembali.',
+        confirmLabel: 'Tutup Periode',
+      }))
     )
       return;
     try {
@@ -146,7 +151,7 @@
         e instanceof ApiError
           ? JSON.stringify((e.body as { errors?: unknown })?.errors ?? e.body)
           : (e as Error).message;
-      alert(msg);
+      void alertDialog(msg);
     }
   }
 
@@ -173,7 +178,13 @@
   }
 
   async function deactivate(p: Period) {
-    if (!confirm(`Nonaktifkan periode ${p.name}? Single edit dan batch jurnal akan dikunci.`))
+    if (
+      !(await confirmDialog({
+        title: `Nonaktifkan periode ${p.name}?`,
+        message: 'Single edit dan batch jurnal akan dikunci.',
+        confirmLabel: 'Nonaktifkan',
+      }))
+    )
       return;
     try {
       await periodApi.deactivate(p.id);
@@ -187,7 +198,15 @@
   }
 
   async function destroy(p: Period) {
-    if (!confirm(`Hapus periode ${p.name}?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Hapus periode?',
+        message: `Periode ${p.name} akan dihapus.`,
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
     try {
       await periodApi.destroy(p.id);
       closeForm();
@@ -197,7 +216,7 @@
         e instanceof ApiError
           ? JSON.stringify((e.body as { errors?: unknown })?.errors ?? e.body)
           : (e as Error).message;
-      alert(msg);
+      void alertDialog(msg);
     }
   }
 

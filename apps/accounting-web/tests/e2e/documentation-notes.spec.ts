@@ -226,6 +226,15 @@ test('admin uses Tutorial and Catatan tabs and manages note submenus', async ({ 
   await inlineEditor.press('Enter');
   await inlineEditor.pressSequentially('Deskripsi tambahan telah diperbarui admin.');
   await expect(inlineEditor.locator('h1')).toHaveCount(1);
+  // The link dialog takes focus; the selected text must still become the link.
+  await page.keyboard.press('Shift+Home');
+  const selectedText = await page.evaluate(() => window.getSelection()!.toString());
+  expect(selectedText).not.toBe('');
+  await page.getByRole('button', { name: 'Tautan' }).click();
+  await page.getByTestId('app-dialog-input').fill('https://example.test/sop');
+  await page.keyboard.press('Enter');
+  await expect(inlineEditor.locator('a[href="https://example.test/sop"]')).toHaveText(selectedText);
+  await expect(inlineEditor).toBeFocused();
   await page.getByRole('button', { name: 'Simpan konten' }).click();
 
   await expect(page.getByRole('heading', { name: 'Checklist Penutupan' })).toBeVisible();

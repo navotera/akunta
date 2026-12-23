@@ -370,8 +370,8 @@ for (const status of ['draft', 'rejected'] as const) {
     );
     await page.goto(`/journals/${IDS[0]}?status=${status}`);
     await expect(page.getByTestId('posting-jurnal')).toHaveCount(0);
-    page.once('dialog', (dialog) => dialog.accept());
     await page.getByTestId('delete-journal').click();
+    await page.getByTestId('app-dialog-confirm').click();
     await expect(page).toHaveURL(/\/journals\?[^#]*status=/);
     await page.getByRole('button', { name: /Terhapus/ }).click();
     await expect(page.getByTestId(`journal-row-${IDS[0]}`)).toBeVisible();
@@ -448,11 +448,11 @@ test('explains the upload lock and lets an operator withdraw a journal from revi
     true,
     'operator',
   );
-  page.on('dialog', (dialog) => dialog.accept());
   await page.goto(`/journals/${IDS[0]}`);
   await expect(page.getByTestId('journal-attachments-review-lock')).toContainText('Di review');
   await expect(page.getByTestId('journal-attachments-picker')).toHaveCount(0);
   await page.getByTestId('journal-attachments-withdraw-link').click();
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(page.getByTestId('journal-attachments-review-lock')).toHaveCount(0);
   await expect(page.getByTestId('journal-attachments-picker')).toBeEnabled();
 });
@@ -474,9 +474,9 @@ test('shows a helpful size limit error instead of silently ignoring an 11 MB att
     true,
     'operator',
   );
-  page.on('dialog', (dialog) => dialog.accept());
   await page.goto(`/journals/${IDS[0]}`);
   await page.getByTestId('journal-attachments-withdraw-link').click();
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(page.getByTestId('journal-attachments-picker')).toBeEnabled();
   await page.getByTestId('journal-attachments-input').setInputFiles({
     name: 'bukti-besar.pdf',
