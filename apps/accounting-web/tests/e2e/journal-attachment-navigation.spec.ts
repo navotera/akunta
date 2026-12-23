@@ -653,6 +653,16 @@ test('sorts journals on the server and restores the sorted page after opening a 
   await expect(secondRow).toBeVisible();
   await expect(page.getByText('Halaman 2 dari 2')).toBeVisible();
   await expect(page.getByTestId('journal-return-highlight')).toBeVisible();
+
+  // The third click asks the server for its default order again, from page 1.
+  await sortButton.click();
+  await expect(header).toHaveAttribute('aria-sort', 'none');
+  await expect(page).not.toHaveURL(/sort=|direction=|page=2/);
+  await expect(page.getByTestId(`journal-row-${IDS[0]}`)).toBeVisible();
+  await expect(page.getByText('Halaman 1 dari 2')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId(`journal-row-${IDS[0]}`)).toBeVisible();
+  await expect(header).toHaveAttribute('aria-sort', 'none');
 });
 
 test('keeps the selected year and period after opening and returning from a journal', async ({

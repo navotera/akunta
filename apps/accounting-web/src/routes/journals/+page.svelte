@@ -1260,7 +1260,9 @@
                   type="button"
                   class="relative w-full [text-align:inherit] [text-transform:inherit] tracking-[inherit] hover:text-text-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   onclick={() => {
-                    builder.set();
+                    // Ascending, descending, then back to the default order (newest date first).
+                    if (builder.direction === 'desc') table['sort'] = {} as never;
+                    else builder.set();
                     void load(1, true);
                   }}
                 >

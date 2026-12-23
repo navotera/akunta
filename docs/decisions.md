@@ -2029,6 +2029,9 @@ organisasi Ecopa). Semua data v1 menjadi milik organisasi default Ecopa.
    `bind:value` harus menunjuk array sumber, bukan snapshot baris library.
 5. Kolom nominal berupa string diurutkan lewat callback `Number(...)`; kode akun
    memakai kolasi numerik `id-ID` agar 1101 / 1101.10 / 12 berurutan benar.
+6. Klik header berputar tiga langkah: naik (asc), turun (desc), lalu urutan
+   bawaan dari halaman atau server, kembali ke halaman 1. Daftar jurnal
+   menghapus `sort` dan `direction` dari permintaan dan URL.
 
 ## Locked 2026-12-16 — primitif UI frontend memakai bits-ui (headless)
 

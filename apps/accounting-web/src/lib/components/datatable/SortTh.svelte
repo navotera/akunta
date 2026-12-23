@@ -1,7 +1,7 @@
 <script lang="ts" generics="T extends Record<string, any>">
   import { untrack, type Snippet } from 'svelte';
   import type { Field, TableHandler } from '@vincjo/datatables';
-  import { sorterFor } from './table.svelte';
+  import { resetSort, sorterFor } from './table.svelte';
 
   let {
     table,
@@ -21,13 +21,14 @@
     [key: string]: unknown;
   } = $props();
 
-  const sorts = untrack(() =>
-    (Array.isArray(table) ? table : [table]).map((t) => sorterFor(t, name, field)),
-  );
+  const tables = untrack(() => (Array.isArray(table) ? table : [table]));
+  const sorts = untrack(() => tables.map((t) => sorterFor(t, name, field)));
   const sort = sorts[0];
 
+  // Ascending, descending, then back to the default order.
   function toggle() {
-    const direction = sort.isActive && sort.direction === 'asc' ? 'desc' : 'asc';
+    if (sort.direction === 'desc') return tables.forEach(resetSort);
+    const direction = sort.direction === 'asc' ? 'desc' : 'asc';
     for (const s of sorts) s[direction]();
   }
 </script>

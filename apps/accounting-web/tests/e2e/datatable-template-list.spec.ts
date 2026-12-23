@@ -59,6 +59,7 @@ test('Template Jurnal pages, sorts by header and keeps both after opening a row'
   await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(50, { timeout: 20_000 });
   await expect(page.getByText('Halaman 1 dari 2')).toBeVisible();
 
+  const defaultOrder = await names(page);
   const nameHeader = page.getByRole('columnheader', { name: 'Nama' });
   await nameHeader.getByRole('button').click();
   await expect(nameHeader).toHaveAttribute('aria-sort', 'ascending');
@@ -66,6 +67,16 @@ test('Template Jurnal pages, sorts by header and keeps both after opening a row'
   await nameHeader.getByRole('button').click();
   await expect(nameHeader).toHaveAttribute('aria-sort', 'descending');
   expect((await names(page))[0]).toBe('Template 60');
+
+  // The third click returns to page 1 of the default order; a fourth starts over.
+  await page.getByRole('button', { name: 'Berikutnya' }).click();
+  await nameHeader.getByRole('button').click();
+  await expect(nameHeader).toHaveAttribute('aria-sort', 'none');
+  await expect(page.getByText('Halaman 1 dari 2')).toBeVisible();
+  expect(await names(page)).toEqual(defaultOrder);
+  await nameHeader.getByRole('button').click();
+  await expect(nameHeader).toHaveAttribute('aria-sort', 'ascending');
+  await nameHeader.getByRole('button').click();
 
   await page.getByRole('button', { name: 'Berikutnya' }).click();
   await expect(page.getByText('Halaman 2 dari 2')).toBeVisible();
