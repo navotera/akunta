@@ -34,6 +34,7 @@ class TaxReportService
             ->leftJoin('accounts as a', 'a.id', '=', 'je.account_id')
             ->where('j.entity_id', $entityId)
             ->where('j.status', Journal::STATUS_POSTED)
+            ->whereNull('j.deleted_at')
             ->where('j.journal_mode', $journalMode)
             ->whereBetween('j.date', [$periodStart, $periodEnd])
             ->whereNotNull('je.tax_code_id');

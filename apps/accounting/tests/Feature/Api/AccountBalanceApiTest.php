@@ -66,3 +66,12 @@ it('returns 404 for unknown account', function () {
 
     $res->assertStatus(404)->assertJsonPath('error', 'account_not_found');
 });
+
+it('leaves trashed journals out of the balance', function () {
+    Journal::where('number', 'GJ-B-1')->firstOrFail()->delete();
+
+    $this->withHeader('Authorization', 'Bearer '.$this->plain)
+        ->getJson("/api/v1/accounts/{$this->cash->id}/balance?as_of=2026-04-30")
+        ->assertOk()
+        ->assertJsonPath('balance', '0.00');
+});

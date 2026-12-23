@@ -45,6 +45,7 @@ class TrialBalanceService
             ->leftJoin('journals', function ($join) use ($asOfDate, $journalMode) {
                 $join->on('journals.id', '=', 'journal_entries.journal_id')
                     ->where('journals.status', Journal::STATUS_POSTED)
+                    ->whereNull('journals.deleted_at')
                     ->where('journals.journal_mode', $journalMode)
                     ->whereDate('journals.date', '<=', $asOfDate);
             })

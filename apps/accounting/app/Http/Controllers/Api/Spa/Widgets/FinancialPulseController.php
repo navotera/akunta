@@ -245,6 +245,7 @@ class FinancialPulseController extends Controller
             ->where('journals.entity_id', $entityId)
             ->where('accounts.entity_id', $entityId)
             ->where('journals.status', Journal::STATUS_POSTED)
+            ->whereNull('journals.deleted_at')
             ->where('journals.journal_mode', $journalMode);
     }
 
