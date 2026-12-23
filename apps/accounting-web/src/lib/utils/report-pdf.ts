@@ -1,5 +1,5 @@
 import type { jsPDF } from 'jspdf';
-import type { ReportPdfSpec } from '$lib/components/reporting/pdf-spec.js';
+import type { PdfTable, ReportPdfSpec } from '$lib/components/reporting/pdf-spec.js';
 import { formatDateTime } from '$lib/utils/date.js';
 import { renderPreviewBody, renderPreviewHtml, type PreviewOp } from '$lib/utils/report-preview.js';
 
@@ -39,6 +39,8 @@ const LINE = 4.2;
 /** Header spacing is 40% roomier than the first draft (6 / 4.6 mm line pitch, 3 mm gap). */
 const SPACING = 1.4;
 const HEADER_GAP = 3 * SPACING;
+/** Space between two tables of the same report, in mm. */
+const TABLE_GAP = 6;
 const PT_TO_MM = 25.4 / 72;
 /** Space between the difference amount and its "(percent)" in the PDF, in mm. */
 const PERCENT_GAP = 2;
@@ -248,102 +250,120 @@ export async function buildReportPdf(
     1 + footnoteLines.length + (generatedText || options.showPageNumbers ? 1 : 0);
   const footerHeight = footerLineCount * LINE + 3;
 
-  const columnStyles: Record<number, { cellWidth?: number; halign?: 'left' | 'right' | 'center' }> =
-    {};
-  spec.columns.forEach((c, i) => {
-    columnStyles[i] = { halign: c.align ?? 'left' };
-    if (c.width) columnStyles[i].cellWidth = c.width;
-  });
+  const tables: PdfTable[] = [spec, ...(spec.extraTables ?? [])];
+  let startY = headerBottom + HEADER_GAP;
+  tables.forEach((table, index) => {
+    const columnStyles: Record<
+      number,
+      { cellWidth?: number; halign?: 'left' | 'right' | 'center' }
+    > = {};
+    table.columns.forEach((c, i) => {
+      columnStyles[i] = { halign: c.align ?? 'left' };
+      if (c.width) columnStyles[i].cellWidth = c.width;
+    });
 
-  const kinds = spec.rows.map((r) => r.kind ?? 'normal');
-  const deltaParts = new Map<unknown, { amount: string; percent: string | null }>();
-  const columnCount = spec.columns.length;
+    const kinds = table.rows.map((r) => r.kind ?? 'normal');
+    const deltaParts = new Map<unknown, { amount: string; percent: string | null }>();
+    const columnCount = table.columns.length;
 
-  autoTable(doc, {
-    startY: headerBottom + HEADER_GAP,
-    margin: {
-      top: headerBottom + HEADER_GAP,
-      left: MARGIN_X,
-      right: MARGIN_X,
-      bottom: footerHeight + 8,
-    },
-    theme: 'grid',
-    head: [spec.columns.map((c) => safe(c.header))],
-    body: spec.rows.map((r) =>
-      r.kind === 'section'
-        ? [{ content: safe(r.cells[0] ?? ''), colSpan: columnCount }]
-        : r.cells.map(safe),
-    ),
-    columnStyles,
-    styles: { fontSize: 8, cellPadding: 1.6, lineColor: [210, 214, 220], lineWidth: 0.1 },
-    headStyles: { fillColor: [241, 243, 246], textColor: [60, 64, 72], fontStyle: 'bold' },
-    didDrawCell: (data) => {
-      const parts = data.section === 'body' ? deltaParts.get(data.cell) : undefined;
-      if (!parts) return;
-      const kind = kinds[data.row.index];
-      const size = data.cell.styles.fontSize;
-      const right = data.cell.x + data.cell.width - data.cell.padding('right');
-      const baseline = data.cell.y + data.cell.height / 2 + size * PT_TO_MM * 0.35;
-      let x = right;
-      if (parts.percent) {
-        const text = `(${parts.percent})`;
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(size * 0.85);
-        const [r, g, b] = parts.percent.startsWith('+')
-          ? SOFT_GREEN
-          : /^-\d/.test(parts.percent)
-            ? SOFT_RED
-            : GREY;
-        doc.setTextColor(r, g, b);
-        doc.text(text, right, baseline, { align: 'right' });
-        x = right - doc.getTextWidth(text) - PERCENT_GAP;
-      }
-      const bold = kind === 'subtotal' || kind === 'total';
-      doc.setFont('helvetica', bold ? 'bold' : kind === 'note' ? 'italic' : 'normal');
-      doc.setFontSize(size);
-      if (kind === 'note') doc.setTextColor(100, 106, 116);
-      else doc.setTextColor(25, 28, 34);
-      doc.text(parts.amount, x, baseline, { align: 'right' });
-    },
-    didParseCell: (data) => {
-      const column = spec.columns[data.column.index];
-      if (data.section === 'head') {
-        data.cell.styles.halign = column?.align ?? 'left';
-        if (column?.tone === 'current') {
-          data.cell.styles.fillColor = [232, 246, 236];
-          data.cell.styles.textColor = [22, 101, 52];
+    autoTable(doc, {
+      startY,
+      // An extra table that does not fit in the space left starts on a new page.
+      pageBreak: index === 0 ? 'auto' : 'avoid',
+      margin: {
+        top: headerBottom + HEADER_GAP,
+        left: MARGIN_X,
+        right: MARGIN_X,
+        bottom: footerHeight + 8,
+      },
+      theme: 'grid',
+      head: [
+        ...(table.heading ? [[{ content: safe(table.heading), colSpan: columnCount }]] : []),
+        table.columns.map((c) => safe(c.header)),
+      ],
+      body: table.rows.map((r) =>
+        r.kind === 'section'
+          ? [{ content: safe(r.cells[0] ?? ''), colSpan: columnCount }]
+          : r.cells.map(safe),
+      ),
+      columnStyles,
+      styles: {
+        fontSize: table.compact ? 6 : 8,
+        cellPadding: table.compact ? 1 : 1.6,
+        lineColor: [210, 214, 220],
+        lineWidth: 0.1,
+      },
+      headStyles: { fillColor: [241, 243, 246], textColor: [60, 64, 72], fontStyle: 'bold' },
+      didDrawCell: (data) => {
+        const parts = data.section === 'body' ? deltaParts.get(data.cell) : undefined;
+        if (!parts) return;
+        const kind = kinds[data.row.index];
+        const size = data.cell.styles.fontSize;
+        const right = data.cell.x + data.cell.width - data.cell.padding('right');
+        const baseline = data.cell.y + data.cell.height / 2 + size * PT_TO_MM * 0.35;
+        let x = right;
+        if (parts.percent) {
+          const text = `(${parts.percent})`;
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(size * 0.85);
+          const [r, g, b] = parts.percent.startsWith('+')
+            ? SOFT_GREEN
+            : /^-\d/.test(parts.percent)
+              ? SOFT_RED
+              : GREY;
+          doc.setTextColor(r, g, b);
+          doc.text(text, right, baseline, { align: 'right' });
+          x = right - doc.getTextWidth(text) - PERCENT_GAP;
         }
-        return;
-      }
-      if (data.section !== 'body') return;
-      const kind = kinds[data.row.index];
-      if (kind !== 'section' && column?.tone === 'muted') {
-        data.cell.styles.textColor = [140, 146, 156];
-      } else if (kind !== 'section' && column?.tone === 'delta') {
-        // "amount (percent)" is drawn by hand in didDrawCell so the percent can have its own,
-        // softer colour. Blank the cell text so autotable draws nothing itself.
-        const raw = String(data.cell.raw ?? '');
-        const match = /^(.*) \(([+-]?[\d.,]+%)\)$/.exec(raw);
-        deltaParts.set(data.cell, {
-          amount: match ? match[1] : raw,
-          percent: match ? match[2] : null,
-        });
-        data.cell.text = [''];
-      }
-      if (kind === 'section') {
-        data.cell.styles.fillColor = [241, 243, 246];
-        data.cell.styles.fontStyle = 'bold';
-        data.cell.styles.halign = 'left';
-      } else if (kind === 'subtotal') {
-        data.cell.styles.fontStyle = 'bold';
-      } else if (kind === 'total') {
-        data.cell.styles.fontStyle = 'bold';
-        data.cell.styles.fillColor = [248, 249, 251];
-      } else if (kind === 'note') {
-        data.cell.styles.fontStyle = 'italic';
-        data.cell.styles.textColor = [100, 106, 116];
-      }
-    },
+        const bold = kind === 'subtotal' || kind === 'total';
+        doc.setFont('helvetica', bold ? 'bold' : kind === 'note' ? 'italic' : 'normal');
+        doc.setFontSize(size);
+        if (kind === 'note') doc.setTextColor(100, 106, 116);
+        else doc.setTextColor(25, 28, 34);
+        doc.text(parts.amount, x, baseline, { align: 'right' });
+      },
+      didParseCell: (data) => {
+        const column = table.columns[data.column.index];
+        if (data.section === 'head') {
+          data.cell.styles.halign = column?.align ?? 'left';
+          if (column?.tone === 'current') {
+            data.cell.styles.fillColor = [232, 246, 236];
+            data.cell.styles.textColor = [22, 101, 52];
+          }
+          return;
+        }
+        if (data.section !== 'body') return;
+        const kind = kinds[data.row.index];
+        if (kind !== 'section' && column?.tone === 'muted') {
+          data.cell.styles.textColor = [140, 146, 156];
+        } else if (kind !== 'section' && column?.tone === 'delta') {
+          // "amount (percent)" is drawn by hand in didDrawCell so the percent can have its own,
+          // softer colour. Blank the cell text so autotable draws nothing itself.
+          const raw = String(data.cell.raw ?? '');
+          const match = /^(.*) \(([+-]?[\d.,]+%)\)$/.exec(raw);
+          deltaParts.set(data.cell, {
+            amount: match ? match[1] : raw,
+            percent: match ? match[2] : null,
+          });
+          data.cell.text = [''];
+        }
+        if (kind === 'section') {
+          data.cell.styles.fillColor = [241, 243, 246];
+          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.halign = 'left';
+        } else if (kind === 'subtotal') {
+          data.cell.styles.fontStyle = 'bold';
+        } else if (kind === 'total') {
+          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.fillColor = [248, 249, 251];
+        } else if (kind === 'note') {
+          data.cell.styles.fontStyle = 'italic';
+          data.cell.styles.textColor = [100, 106, 116];
+        }
+      },
+    });
+    startY =
+      (doc as JsPdfDoc & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + TABLE_GAP;
   });
 
   // ---- header and footer on every page ------------------------------------------------

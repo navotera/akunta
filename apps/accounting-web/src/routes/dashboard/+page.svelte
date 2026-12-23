@@ -18,9 +18,8 @@
   import { installationOnboardingApi } from '$lib/api/installation-onboarding.js';
   import { formatRupiah } from '@akunta/ui';
   import { formatDate } from '$lib/utils/date.js';
-  import DownloadFormatModal, {
-    type DownloadFormat,
-  } from '$lib/components/reporting/DownloadFormatModal.svelte';
+  import ReportDownload from '$lib/components/reporting/ReportDownload.svelte';
+  import { dashboardSummaryPdf, type PdfBuildOptions } from '$lib/components/reporting/pdf-spec.js';
   import Spark from '$lib/components/dashboard/Spark.svelte';
   import Donut from '$lib/components/dashboard/Donut.svelte';
   import CashflowChart from '$lib/components/dashboard/CashflowChart.svelte';
@@ -49,7 +48,6 @@
   let filterYear = $state<number | null>(null);
   let filterMonth = $state<number | null>(null);
   let refreshing = $state(false);
-  let downloadOpen = $state(false);
   const monthNames = [
     'Januari',
     'Februari',
@@ -160,9 +158,15 @@
     }
   }
 
-  function downloadSummary(format: DownloadFormat) {
-    return widgetsApi.downloadSummary(period.activeId, tenant.id, filter, format);
+  function downloadExcel() {
+    return widgetsApi.downloadSummary(period.activeId, tenant.id, filter);
   }
+
+  /** Bound to the figures on screen, so an open preview never changes under the user. */
+  let summaryPdf = $derived.by(() => {
+    const shown = pulse;
+    return shown && ((opts: PdfBuildOptions) => dashboardSummaryPdf(shown, opts));
+  });
 
   async function switchDashboardMode(mode: 'internal' | 'fiscal') {
     dashboardMode = mode;
@@ -320,33 +324,14 @@
           </span>
         {/if}
       </div>
-      <button
-        type="button"
-        class="inline-flex h-10 items-center gap-2 rounded-md border border-border-default bg-card-bg px-3 text-sm font-semibold hover:bg-page-bg disabled:cursor-wait disabled:opacity-60"
-        onclick={() => (downloadOpen = true)}
+      <ReportDownload
+        title="Ringkasan Dashboard"
+        description="Pilih format file untuk ringkasan sesuai filter yang tampil."
         disabled={refreshing}
-      >
-        <svg
-          class="h-4 w-4"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-          ><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg
-        >
-        Download
-      </button>
+        pdf={summaryPdf}
+        excel={downloadExcel}
+      />
     </div>
-    <DownloadFormatModal
-      open={downloadOpen}
-      title="Download Ringkasan Dashboard"
-      description="Pilih format file untuk ringkasan sesuai filter yang tampil."
-      onClose={() => (downloadOpen = false)}
-      onDownload={downloadSummary}
-    />
 
     <div
       class="transition-opacity {refreshing ? 'pointer-events-none opacity-50' : ''}"

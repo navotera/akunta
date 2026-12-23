@@ -291,16 +291,27 @@ it('downloads the dashboard summary as a workbook with a revenue pivot per month
     expect($total[1])->toBe('Grand Total')->and(end($total))->toEqual(800000);
 });
 
-it('downloads the dashboard summary as pdf when format=pdf', function () {
+it('returns every revenue account by month for the dashboard PDF', function () {
+    $other = postSaleInOtherMonth($this, 300000);
+
     $res = $this->actingAs($this->user)
         ->withHeader('X-Tenant-Slug', $this->entity->id)
-        ->get('/api/v1/spa/widgets/financial-pulse/export?format=pdf&year='.now()->year);
+        ->getJson('/api/v1/spa/widgets/financial-pulse?year='.now()->year);
 
-    $res->assertOk();
-    expect($res->headers->get('Content-Type'))->toBe('application/pdf')
-        ->and($res->headers->get('Content-Disposition'))->toContain('ringkasan-dashboard-')
-        ->and($res->headers->get('Content-Disposition'))->toContain('.pdf')
-        ->and(substr((string) $res->getContent(), 0, 5))->toBe('%PDF-');
+    $res->assertOk()
+        ->assertJsonCount(12, 'data.revenue_by_month.months')
+        ->assertJsonCount(1, 'data.revenue_by_month.rows')
+        ->assertJsonPath('data.revenue_by_month.rows.0.code', '4101')
+        ->assertJsonPath('data.revenue_by_month.rows.0.total', '800000.00')
+        ->assertJsonPath('data.revenue_by_month.rows.0.amounts.'.($other->month - 1), '300000.00');
+});
+
+it('has no server-side dashboard PDF that would bypass report.export_pdf', function () {
+    $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->getJson('/api/v1/spa/widgets/financial-pulse/export?format=pdf&year='.now()->year)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('format');
 });
 
 it('refuses the summary download without dashboard access', function () {

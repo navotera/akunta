@@ -58,6 +58,11 @@ export interface FinancialPulse {
     label: string;
     amount: string;
   }>;
+  /** Every revenue account by month; `amounts` lines up with `months`. */
+  revenue_by_month: {
+    months: string[];
+    rows: Array<{ code: string; label: string; amounts: string[]; total: string }>;
+  };
   balance_accounts: Array<{
     account_id: string;
     code: string;
@@ -91,20 +96,13 @@ export const widgetsApi = {
       { tenantSlug, cache: 'no-store' },
     ).then((r) => r.data),
 
-  /** Downloads the dashboard summary (.xlsx or .pdf) for the same filter. */
-  downloadSummary: (
-    periodId: string | null,
-    tenantSlug: string | null,
-    filter: PulseFilter,
-    format: 'xlsx' | 'pdf' = 'xlsx',
-  ) => {
-    const query = pulseQuery(periodId, filter);
-    return downloadFile(
-      `/api/v1/spa/widgets/financial-pulse/export${query}${query ? '&' : '?'}format=${format}`,
-      `ringkasan-dashboard.${format}`,
+  /** Downloads the dashboard summary (.xlsx) for the same filter. */
+  downloadSummary: (periodId: string | null, tenantSlug: string | null, filter: PulseFilter) =>
+    downloadFile(
+      `/api/v1/spa/widgets/financial-pulse/export${pulseQuery(periodId, filter)}`,
+      'ringkasan-dashboard.xlsx',
       tenantSlug,
-    );
-  },
+    ),
 
   recentJournals: (
     limit = 10,

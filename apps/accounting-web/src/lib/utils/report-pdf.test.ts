@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { BalanceSheetData, IncomeStatementData } from '$lib/api/reporting.js';
+import type { FinancialPulse } from '$lib/api/widgets.js';
 import {
   balanceSheetPdf,
+  dashboardSummaryPdf,
   incomeStatementPdf,
   trialBalancePdf,
   type ReportPdfSpec,
@@ -459,5 +461,46 @@ describe('amounts in thousands', () => {
       'Rp 1.500 rb',
       'Rp 500 rb (+50,0%)',
     ]);
+  });
+});
+
+describe('dashboard summary PDF', () => {
+  const months = Array.from({ length: 12 }, (_, i) => `Bln${i + 1}`);
+  const amounts = (value: string) => months.map(() => value);
+  const pulse = {
+    range: { from: '2026-01-01', to: '2026-12-31', label: 'Tahun 2026', year: 2026, month: null },
+    previous_range: null,
+    cash_balance: { current: '5000000.00', previous: '0.00', account_count: 1 },
+    revenue: { current: '36000000.00', previous: '0.00' },
+    expenses: { current: '1000000.00', previous: '0.00' },
+    net_income: { current: '35000000.00', previous: '0.00' },
+    trend: months.map((label) => ({ label, income: '1000.00', expense: '1500.00' })),
+    revenue_by_month: {
+      months,
+      rows: [
+        { code: '4101', label: 'Penjualan', amounts: amounts('1000000.00'), total: '12000000.00' },
+        { code: '4102', label: 'Jasa', amounts: amounts('2000000.00'), total: '24000000.00' },
+      ],
+    },
+  } as unknown as FinancialPulse;
+
+  it('totals the revenue pivot per month and overall', () => {
+    const [trend, pivot] = dashboardSummaryPdf(pulse).extraTables!;
+    expect(trend.rows[0].cells).toEqual(['Bln1', '1.000', '1.500', '-500']);
+    expect(pivot.columns).toHaveLength(15);
+    expect(pivot.rows.at(-1)?.cells).toEqual([
+      '',
+      'Grand Total',
+      ...amounts('3.000.000'),
+      '36.000.000',
+    ]);
+  });
+
+  it('prints all three tables and applies the thousands unit to each', async () => {
+    const { text } = await pdfText(dashboardSummaryPdf(pulse), { landscape: true });
+    for (const part of ['Saldo Kas & Bank', 'Tren Pendapatan & Beban', 'Komposisi Pendapatan'])
+      expect(text).toContain(part);
+    const [, pivot] = dashboardSummaryPdf(pulse, { thousands: true }).extraTables!;
+    expect(pivot.rows.at(-1)?.cells.at(-1)).toBe('36.000 rb');
   });
 });

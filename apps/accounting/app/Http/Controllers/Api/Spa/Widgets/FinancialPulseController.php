@@ -11,7 +11,6 @@ use App\Models\Account;
 use App\Models\Journal;
 use App\Models\JournalEntry;
 use App\Models\Period;
-use App\Services\Reporting\Export\PdfExporter;
 use App\Services\Reporting\Export\XlsxExporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -30,17 +29,13 @@ class FinancialPulseController extends Controller
         return response()->json(['data' => $this->summary($request)]);
     }
 
-    public function export(Request $request, XlsxExporter $xlsx, PdfExporter $pdf): Response
+    public function export(Request $request, XlsxExporter $xlsx): Response
     {
-        $format = $request->validate(['format' => ['nullable', 'in:xlsx,pdf']])['format'] ?? 'xlsx';
+        // The PDF is built in the browser from the `show` payload, behind `report.export_pdf`.
+        $request->validate(['format' => ['nullable', 'in:xlsx']]);
         $summary = $this->summary($request);
-        $entity = $this->resolveEntity($request);
-        $journalMode = $this->isInspector($request) ? Journal::MODE_FISCAL : Journal::MODE_INTERNAL;
-        $pivot = $this->revenueByMonth($entity->id, $summary['range']['from'], $summary['range']['to'], $journalMode);
 
-        return $format === 'pdf'
-            ? $pdf->exportDashboardSummary($summary, $pivot, $entity->name)
-            : $xlsx->exportDashboardSummary($summary, $pivot, $entity->name);
+        return $xlsx->exportDashboardSummary($summary, $summary['revenue_by_month'], $this->resolveEntity($request)->name);
     }
 
     /** @return array<string, mixed> */
@@ -93,6 +88,7 @@ class FinancialPulseController extends Controller
             'journals' => $this->journalCounts($entity->id, $range['from'], $range['to'], $journalMode),
             'trend' => $this->trend($entity->id, $range['from'], $range['to'], $journalMode),
             'revenue_composition' => $this->revenueComposition($entity->id, $range['from'], $range['to'], $journalMode),
+            'revenue_by_month' => $this->revenueByMonth($entity->id, $range['from'], $range['to'], $journalMode),
             'balance_accounts' => $this->balanceAccounts($entity->id, $range['to'], $journalMode),
             'pending_journals' => $this->pendingJournals($entity->id, $range['from'], $range['to'], $journalMode),
         ];
@@ -348,8 +344,12 @@ class FinancialPulseController extends Controller
         $entries = $this->postedEntries($entityId, $journalMode)
             ->whereBetween('journals.date', [$from, $to])
             ->where('accounts.type', 'revenue')
+            ->select(['accounts.id', 'accounts.code', 'accounts.name', 'journals.date'])
+            ->selectRaw('SUM(journal_entries.debit) as debit')
+            ->selectRaw('SUM(journal_entries.credit) as credit')
+            ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'journals.date')
             ->orderBy('accounts.code')
-            ->get(['accounts.id', 'accounts.code', 'accounts.name', 'journals.date', 'journal_entries.debit', 'journal_entries.credit']);
+            ->get();
         foreach ($entries as $entry) {
             $rows[$entry->id] ??= ['code' => $entry->code, 'label' => $entry->name, 'amounts' => array_fill_keys(array_keys($months), '0.00'), 'total' => '0.00'];
             $month = Carbon::parse($entry->date)->format('Y-m');
