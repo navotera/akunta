@@ -105,3 +105,32 @@ test('Template Jurnal rows per page', async ({ page }) => {
   await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(10);
   await expect(page.getByText('Halaman 1 dari 6')).toBeVisible();
 });
+
+test('the sidebar stays in view and scrolls its own menu', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1100, height: 480 });
+  await mockApi(page);
+  await page.goto('/template-jurnal');
+  await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(50, { timeout: 20_000 });
+  const sidebar = page.locator('.ak-sidebar');
+  const menu = sidebar.locator('nav');
+  for (const group of ['Master', 'Bantuan', 'Ekosistem'])
+    await sidebar.getByRole('button', { name: group, exact: true }).click();
+
+  // Scrolling the content leaves the sidebar, its search and its footer in place.
+  await page.mouse.move(700, 300);
+  await page.mouse.wheel(0, 900);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(await sidebar.boundingBox()).toMatchObject({ y: 0, height: 480 });
+  await expect(page.getByTestId('palette-trigger')).toBeInViewport();
+  await expect(sidebar.getByText(/^Akunta v/)).toBeInViewport();
+
+  // Scrolling the menu, even past its end, leaves the content where it was.
+  await page.mouse.move(100, 300);
+  await page.mouse.wheel(0, 2000);
+  await expect.poll(() => menu.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.mouse.wheel(0, 2000);
+  await page.screenshot({ path: testInfo.outputPath('sidebar.png') });
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
