@@ -267,6 +267,10 @@ test('PDF comparison is its own checkbox in the dialog and loads the previous pe
   expect(requests.at(-1)?.start).toBe(`${year - 1}-01-01`);
   // Comparison is wider, so the preview switches to landscape on its own.
   await expect(dialog.getByTestId('pdf-opt-landscape')).toBeChecked();
+  // A choice made by the user is kept.
+  await dialog.getByText('Potret', { exact: true }).click();
+  await expect(dialog.getByTestId('pdf-opt-portrait')).toBeChecked();
+  await expect(dialog.getByTestId('pdf-opt-landscape')).not.toBeChecked();
 
   // Unticking removes it again; the page itself never turned comparison on.
   await dialog.getByTestId('pdf-opt-compare').uncheck();

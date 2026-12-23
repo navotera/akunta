@@ -10,6 +10,7 @@
     type ReportPdfOptions,
   } from '$lib/utils/report-pdf.js';
   import type { PdfBuildOptions, ReportPdfSpec } from './pdf-spec.js';
+  import { RadioGroup } from 'bits-ui';
 
   interface Props {
     reportTitle: string;
@@ -266,29 +267,29 @@
 
       <fieldset>
         <legend class="mb-1 font-medium">Orientasi kertas (A4)</legend>
-        <div class="flex gap-4">
-          <label class="flex items-center gap-2">
-            <input
-              type="radio"
-              name="pdf-orientation"
-              value={false}
-              bind:group={landscape}
-              onchange={() => (landscapeTouched = true)}
-            />
-            Potret
-          </label>
-          <label class="flex items-center gap-2">
-            <input
-              type="radio"
-              name="pdf-orientation"
-              value={true}
-              bind:group={landscape}
-              onchange={() => (landscapeTouched = true)}
-              data-testid="pdf-opt-landscape"
-            />
-            Lanskap
-          </label>
-        </div>
+        <RadioGroup.Root
+          bind:value={
+            () => (landscape ? 'landscape' : 'portrait'),
+            (next) => {
+              landscape = next === 'landscape';
+              landscapeTouched = true;
+            }
+          }
+          orientation="horizontal"
+          aria-label="Orientasi kertas"
+          class="flex gap-4"
+        >
+          {#each [{ value: 'portrait', label: 'Potret' }, { value: 'landscape', label: 'Lanskap' }] as option (option.value)}
+            <label class="flex cursor-pointer items-center gap-2">
+              <RadioGroup.Item
+                value={option.value}
+                data-testid={`pdf-opt-${option.value}`}
+                class="grid h-4 w-4 place-items-center rounded-full border border-border-default bg-card-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary data-[state=checked]:border-[5px] data-[state=checked]:border-primary"
+              />
+              {option.label}
+            </label>
+          {/each}
+        </RadioGroup.Root>
       </fieldset>
 
       {#if error}

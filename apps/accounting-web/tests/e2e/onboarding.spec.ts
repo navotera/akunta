@@ -216,6 +216,12 @@ test('uses the current calendar year as the default onboarding period', async ({
   await page.goto('/onboarding');
 
   const year = new Date().getFullYear();
-  await expect(page.getByTestId('onboarding-period-start-date')).toHaveValue(`${year}-01-01`);
-  await expect(page.getByTestId('onboarding-period-end-date')).toHaveValue(`${year}-12-31`);
+  await expect(page.getByTestId('onboarding-period-start-date')).toHaveAttribute(
+    'data-value',
+    `${year}-01-01`,
+  );
+  await expect(page.getByTestId('onboarding-period-end-date')).toHaveAttribute(
+    'data-value',
+    `${year}-12-31`,
+  );
 });

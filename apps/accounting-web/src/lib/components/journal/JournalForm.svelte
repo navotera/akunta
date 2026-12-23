@@ -43,6 +43,7 @@
     journalDraftScope,
     type JournalDraft,
   } from '$lib/stores/journalDraft.js';
+  import Tooltip from '$lib/components/ui/Tooltip.svelte';
 
   interface Row {
     account_id: string;
@@ -661,48 +662,50 @@
             {/if}
           </div>
         </div>
-        <div class="group relative">
-          <SegmentedControl
-            value={journalMode}
-            options={[
-              { value: 'internal', label: 'Intern' },
-              { value: 'both', label: 'Intern & Fiskal' },
-              { value: 'fiscal', label: 'Fiskal' },
-            ]}
-            onValueChange={requestJournalMode}
-            disabled={!canChangeMode || saving}
-            ariaLabel="Mode input jurnal"
-            aria-describedby="journal-mode-tooltip"
-            testId="journal-mode-toggle"
-            class="inline-flex items-center gap-1 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
-            itemClass={(mode, active) =>
-              `rounded-full px-3 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-70 ${
-                active
-                  ? mode === 'internal'
-                    ? 'bg-[#22c55e] text-white'
-                    : mode === 'both'
-                      ? 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'
-                      : 'bg-[#facc15] text-[#5a4300]'
-                  : 'text-text-muted'
-              }`}
-          />
-          <div
-            id="journal-mode-tooltip"
-            role="tooltip"
-            class="pointer-events-none absolute right-0 top-full z-10 mt-2 hidden w-72 rounded-md border border-border-default bg-card-bg px-3 py-2 text-left text-xs shadow-lg group-hover:block group-focus-within:block"
-          >
-            <strong class="block text-text-default">
-              Mode Jurnal: {modeLabel(journalMode)}
-            </strong>
-            <span class="mt-1 block text-text-muted">
-              {journalMode === 'fiscal'
-                ? 'Akun dan template untuk pelaporan pajak.'
-                : journalMode === 'both'
-                  ? 'Jurnal yang sama dibuat sebagai draft di buku Intern dan Fiskal.'
-                  : 'Akun dan template untuk pembukuan internal.'}
-            </span>
-          </div>
-        </div>
+        {#snippet modeDescription()}
+          <strong class="block text-text-default">
+            Mode Jurnal: {modeLabel(journalMode)}
+          </strong>
+          <span class="mt-1 block text-text-muted">
+            {journalMode === 'fiscal'
+              ? 'Akun dan template untuk pelaporan pajak.'
+              : journalMode === 'both'
+                ? 'Jurnal yang sama dibuat sebagai draft di buku Intern dan Fiskal.'
+                : 'Akun dan template untuk pembukuan internal.'}
+          </span>
+        {/snippet}
+        <span id="journal-mode-description" class="sr-only">{@render modeDescription()}</span>
+        <Tooltip align="end" class="w-72" testId="journal-mode-tooltip">
+          {#snippet trigger(props)}
+            <div {...props}>
+              <SegmentedControl
+                value={journalMode}
+                options={[
+                  { value: 'internal', label: 'Intern' },
+                  { value: 'both', label: 'Intern & Fiskal' },
+                  { value: 'fiscal', label: 'Fiskal' },
+                ]}
+                onValueChange={requestJournalMode}
+                disabled={!canChangeMode || saving}
+                ariaLabel="Mode input jurnal"
+                aria-describedby="journal-mode-description"
+                testId="journal-mode-toggle"
+                class="inline-flex items-center gap-1 rounded-full border border-border-default bg-card-bg p-1 text-sm shadow-xs"
+                itemClass={(mode, active) =>
+                  `rounded-full px-3 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-70 ${
+                    active
+                      ? mode === 'internal'
+                        ? 'bg-[#22c55e] text-white'
+                        : mode === 'both'
+                          ? 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'
+                          : 'bg-[#facc15] text-[#5a4300]'
+                      : 'text-text-muted'
+                  }`}
+              />
+            </div>
+          {/snippet}
+          {@render modeDescription()}
+        </Tooltip>
       </div>
     </header>
 

@@ -32,6 +32,7 @@
     permissionDeniedMessage,
   } from '$lib/utils/permission-feedback.js';
   import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
+  import DateInput from '$lib/components/ui/DateInput.svelte';
 
   const table = new TableHandler<JournalSummary>([], { rowsPerPage: 50 });
   const sort = $derived(table.getState().sort);
@@ -1139,21 +1140,23 @@
 
               <label class="block text-xs font-semibold text-text-muted">
                 Tanggal mulai
-                <input
-                  type="date"
-                  bind:value={draftFilters.date_from}
-                  class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  data-testid="journal-filter-date-from"
+                <DateInput
+                  value={draftFilters.date_from}
+                  onChange={(iso) => (draftFilters.date_from = iso)}
+                  clearable
+                  class="mt-1.5"
+                  testId="journal-filter-date-from"
                 />
               </label>
 
               <label class="block text-xs font-semibold text-text-muted">
                 Tanggal akhir
-                <input
-                  type="date"
-                  bind:value={draftFilters.date_to}
-                  class="mt-1.5 block w-full rounded-md border border-border-default bg-card-bg px-3 py-2 text-sm font-normal text-text-default focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  data-testid="journal-filter-date-to"
+                <DateInput
+                  value={draftFilters.date_to}
+                  onChange={(iso) => (draftFilters.date_to = iso)}
+                  clearable
+                  class="mt-1.5"
+                  testId="journal-filter-date-to"
                 />
               </label>
 

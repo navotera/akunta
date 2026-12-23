@@ -230,7 +230,11 @@
   let coaTemplateKey = $state('');
   let coaTemplateOptions = $state<CoaTemplate[]>([]);
   let workspaceActive = $state(true);
+  // A preset key, or the `#rrggbb` value of a custom color.
   let workspaceTheme = $state('blue');
+  const workspaceColor = $derived(
+    workspaceThemes().find((theme) => theme.value === workspaceTheme)?.primary ?? workspaceTheme,
+  );
   let workspaceLogo = $state<File | null>(null);
   let logoPreviewUrl = $state<string | null>(null);
   let logoPreviewOpen = $state(false);
@@ -1616,9 +1620,13 @@
                 <label class="block">
                   <span class="mb-1 block text-sm font-semibold">Theme color</span>
                   <Select
-                    bind:value={workspaceTheme}
-                    options={workspaceThemes()}
+                    bind:value={
+                      () => (workspaceTheme.startsWith('#') ? 'custom' : workspaceTheme),
+                      (value) => (workspaceTheme = value === 'custom' ? workspaceColor : value)
+                    }
+                    options={[...workspaceThemes(), { value: 'custom', label: 'Custom' }]}
                     ariaLabel="Theme color"
+                    testId="workspace-theme"
                   />
                 </label>
                 <label class="block">
@@ -1626,9 +1634,13 @@
                   <input
                     type="color"
                     class="h-10 w-full rounded-md border border-border-default bg-card-bg p-1"
-                    value={workspaceTheme.startsWith('#') ? workspaceTheme : '#1b84ff'}
-                    onchange={(event) =>
-                      (workspaceTheme = (event.currentTarget as HTMLInputElement).value)}
+                    value={workspaceColor}
+                    oninput={(event) => {
+                      const color = event.currentTarget.value;
+                      workspaceTheme =
+                        workspaceThemes().find((theme) => theme.primary === color)?.value ?? color;
+                    }}
+                    data-testid="workspace-custom-color"
                   />
                 </label>
               </div>

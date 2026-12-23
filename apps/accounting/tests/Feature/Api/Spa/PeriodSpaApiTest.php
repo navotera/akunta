@@ -71,6 +71,31 @@ it('returns period journal counts for the selected book', function () {
         ->assertJsonPath('data.0.journals_count', 1);
 });
 
+it('explains why a period that contains journals cannot be deleted', function () {
+    $period = Period::create([
+        'entity_id' => $this->entity->id,
+        'name' => 'Tahun 2026',
+        'start_date' => '2026-01-01',
+        'end_date' => '2026-12-31',
+    ]);
+    Journal::create([
+        'entity_id' => $this->entity->id,
+        'period_id' => $period->id,
+        'type' => Journal::TYPE_GENERAL,
+        'journal_mode' => Journal::MODE_INTERNAL,
+        'number' => 'JU-DELETE-PERIOD',
+        'date' => '2026-03-01',
+    ]);
+
+    $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->deleteJson("/api/v1/spa/periods/{$period->id}")
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'Periode ini berisi jurnal sehingga tidak dapat dihapus.');
+
+    expect(Period::find($period->id))->not->toBeNull();
+});
+
 it('forces period journal counts to the Fiscal book for inspectors', function () {
     $period = Period::create([
         'entity_id' => $this->entity->id,

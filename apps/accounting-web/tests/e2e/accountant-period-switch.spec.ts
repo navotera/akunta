@@ -143,6 +143,78 @@ test('period list defaults to 50 rows and allows changing Per Page', async ({ pa
   await expect(page.getByText('Halaman 2 dari 3')).toBeVisible();
 });
 
+test('explains in plain text why a period cannot be closed or deleted', async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript((entityId) => {
+    localStorage.setItem('akunta.active_entity_id', entityId);
+  }, ENTITY_ID);
+  const refuse = (message: string) => ({
+    status: 422,
+    json: { message, errors: { period: [message] } },
+  });
+  await page.route('**/api/v1/**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === '/api/v1/me') {
+      await route.fulfill({
+        json: {
+          data: {
+            id: 'period-admin',
+            name: 'Admin',
+            email: 'admin@example.test',
+            roles: ['admin'],
+            is_admin: true,
+            is_sso_admin: true,
+            tenants: [
+              {
+                id: ENTITY_ID,
+                name: 'PT Admin',
+                is_active: true,
+                bookkeeping_mode: 'independent_books',
+              },
+            ],
+          },
+        },
+      });
+    } else if (pathname === `/api/v1/spa/periods/${OPEN_PERIOD_ID}/close`) {
+      await route.fulfill(
+        refuse(
+          'Selesaikan jurnal Diajukan, Di review, dan Perlu Revisi sebelum menutup periode. Gunakan Nonaktifkan untuk mengunci sementara.',
+        ),
+      );
+    } else if (pathname === `/api/v1/spa/periods/${OPEN_PERIOD_ID}`) {
+      await route.fulfill(refuse('Periode ini berisi jurnal sehingga tidak dapat dihapus.'));
+    } else if (pathname === '/api/v1/spa/periods') {
+      await route.fulfill({ json: { data: [periodRecord(OPEN_PERIOD_ID, '2026', 'open')] } });
+    } else {
+      await route.fulfill({ json: { data: [] } });
+    }
+  });
+
+  await page.goto('/periode');
+  await page.getByRole('row').filter({ hasText: '2026' }).click();
+  const dialog = page.getByTestId('app-dialog');
+  for (const { action, title, message } of [
+    {
+      action: 'Tutup Periode',
+      title: 'Periode tidak dapat ditutup',
+      message: 'Selesaikan jurnal Diajukan',
+    },
+    { action: 'Hapus', title: 'Periode tidak dapat dihapus', message: 'Periode ini berisi jurnal' },
+  ]) {
+    await page.getByRole('dialog').getByRole('button', { name: action, exact: true }).click();
+    await page.getByTestId('app-dialog-confirm').click();
+    await expect(dialog.getByRole('heading')).toHaveText(title);
+    await expect(dialog).toContainText(message);
+    await expect(dialog).not.toContainText(/[{}[\]"]/);
+    await page.screenshot({
+      path: testInfo.outputPath(`error-${action === 'Hapus' ? 'hapus' : 'tutup'}-periode.png`),
+    });
+    await dialog.getByRole('button', { name: 'Tutup', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+});
+
 function periodRecord(id: string, name: string, status: 'open' | 'closed') {
   const year = Number(name);
 
