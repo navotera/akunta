@@ -187,56 +187,38 @@ test('filter row groups period, compare, run and PDF; compare adds previous-peri
 const REPORT_READ = ['report.read', 'account.read', 'period.read'];
 
 /** Every report has one Download button; its PDF choice opens the shared PDF dialog. */
-async function expectPdfChoiceOff(page: Page) {
-  await page.getByTestId('report-download').click();
-  await expect(page.getByTestId('download-format-pdf')).toBeDisabled();
-  await expect(page.getByTestId('download-format-xlsx')).toBeEnabled();
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('download-format-modal')).toHaveCount(0);
-}
-
 async function openReportPdf(page: Page) {
   await page.getByTestId('report-download').click();
   await page.getByTestId('download-format-pdf').click();
 }
 
-test('Inspector Fiskal gets neither PDF export nor comparison', async ({ page }) => {
+test('Inspector Fiskal can download the PDF but gets no comparison', async ({ page }) => {
   await mockApp(page, { permissions: REPORT_READ, inspector: true });
-  await page.goto('/laporan/laba-rugi');
-  await expect(page.getByTestId('report-period')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId('report-run')).toBeVisible();
-  await expectPdfChoiceOff(page);
-  await expect(page.getByTestId('report-compare')).toHaveCount(0);
-
-  // Even with the permission codes present, the Inspector profile is refused in the UI.
-  await mockApp(page, {
-    permissions: [...REPORT_READ, 'report.export_pdf', 'report.compare'],
-    inspector: true,
-  });
-  await page.goto('/laporan/neraca-saldo');
-  await expect(page.getByTestId('report-as-of').or(page.getByTestId('report-period'))).toBeVisible({
-    timeout: 30_000,
-  });
-  await expectPdfChoiceOff(page);
-  await expect(page.getByTestId('report-compare')).toHaveCount(0);
-});
-
-test('without the report permissions neither action is offered', async ({ page }) => {
-  await mockApp(page, { permissions: REPORT_READ });
-  await page.goto('/laporan/laba-rugi');
-  await expect(page.getByTestId('report-period')).toBeVisible({ timeout: 30_000 });
-  await expectPdfChoiceOff(page);
-  await expect(page.getByTestId('report-compare')).toHaveCount(0);
-});
-
-test('PDF export alone does not allow comparison', async ({ page }) => {
-  await mockApp(page, { permissions: [...REPORT_READ, 'report.export_pdf'] });
   await page.goto('/laporan/laba-rugi');
   await expect(page.getByTestId('report-download')).toBeEnabled({ timeout: 30_000 });
   await expect(page.getByTestId('report-compare')).toHaveCount(0);
   await openReportPdf(page);
   await expect(page.getByTestId('report-pdf-dialog')).toBeVisible();
   await expect(page.getByTestId('pdf-opt-compare')).toHaveCount(0);
+
+  // Even with the comparison code present, the Inspector profile is refused in the UI.
+  await mockApp(page, { permissions: [...REPORT_READ, 'report.compare'], inspector: true });
+  await page.goto('/laporan/neraca-saldo');
+  await expect(page.getByTestId('report-download')).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByTestId('report-compare')).toHaveCount(0);
+});
+
+test('report.read alone allows PDF download but not comparison', async ({ page }) => {
+  await mockApp(page, { permissions: REPORT_READ });
+  await page.goto('/laporan/laba-rugi');
+  await expect(page.getByTestId('report-download')).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByTestId('report-compare')).toHaveCount(0);
+  await openReportPdf(page);
+  await expect(page.getByTestId('report-pdf-dialog')).toBeVisible();
+  await expect(page.getByTestId('pdf-opt-compare')).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await page.getByTestId('report-pdf-confirm').click();
+  expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
 });
 
 test('PDF comparison is its own checkbox in the dialog and loads the previous period on demand', async ({
@@ -244,7 +226,7 @@ test('PDF comparison is its own checkbox in the dialog and loads the previous pe
 }) => {
   const year = new Date().getFullYear();
   const requests = await mockApp(page, {
-    permissions: [...REPORT_READ, 'report.export_pdf', 'report.compare'],
+    permissions: [...REPORT_READ, 'report.compare'],
   });
   await page.goto('/laporan/laba-rugi');
   await expect(page.getByTestId('report-download')).toBeEnabled({ timeout: 30_000 });
@@ -279,7 +261,7 @@ test('PDF comparison is its own checkbox in the dialog and loads the previous pe
 });
 
 test('"Dalam ribuan" drops the last three digits on screen and in the PDF', async ({ page }) => {
-  await mockApp(page, { permissions: [...REPORT_READ, 'report.export_pdf', 'report.compare'] });
+  await mockApp(page, { permissions: [...REPORT_READ, 'report.compare'] });
   await page.goto('/laporan/laba-rugi');
   const row = page.getByRole('row', { name: /4-100/ });
   await expect(row).toContainText('Rp 800.000', { timeout: 30_000 });

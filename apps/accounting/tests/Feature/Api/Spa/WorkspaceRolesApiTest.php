@@ -114,49 +114,58 @@ it('includes assignable Accounting presets and keeps Inspector Fiskal read-only'
     $this->actingAs($this->inspector)->getJson('/api/v1/spa/journals')->assertForbidden();
 });
 
-it('limits PDF export and period comparison to non-Inspector roles and keeps them configurable', function () {
-    $reportCodes = ['report.export_pdf', 'report.compare'];
+it('limits period comparison to non-Inspector roles and keeps it configurable', function () {
     $permissionsOf = fn ($user): array => collect($this->actingAs($user)->getJson('/api/v1/me')->assertOk()->json('data.tenants'))
         ->firstWhere('id', $this->entity->id)['permissions'];
 
     // Defaults: Supervisor yes, Operator no, Inspector Fiskal never.
-    expect(array_intersect($reportCodes, $permissionsOf($this->supervisor)))->toEqualCanonicalizing($reportCodes)
-        ->and(array_intersect($reportCodes, $permissionsOf($this->operator)))->toBe([])
-        ->and(array_intersect($reportCodes, $permissionsOf($this->inspector)))->toBe([])
-        ->and(config('accounting_permissions.inspector_permissions'))->not->toContain(...$reportCodes);
-    foreach ($reportCodes as $code) {
-        expect(Gate::forUser($this->inspector)->allows('accounting.permission', [$code, $this->entity->fresh()]))->toBeFalse();
-    }
+    expect($permissionsOf($this->supervisor))->toContain('report.compare')
+        ->and($permissionsOf($this->operator))->not->toContain('report.compare')
+        ->and($permissionsOf($this->inspector))->not->toContain('report.compare')
+        ->and(config('accounting_permissions.inspector_permissions'))->not->toContain('report.compare')
+        ->and(Gate::forUser($this->inspector)->allows('accounting.permission', ['report.compare', $this->entity->fresh()]))->toBeFalse();
 
-    // The Inspector profile cannot be granted them by an admin, either.
+    // The Inspector profile cannot be granted it by an admin, either.
     $snapshot = workspaceRoleSnapshot($this);
     $this->putJson('/api/v1/spa/permission-management/inspector', [
-        'permissions' => [...config('accounting_permissions.inspector_permissions'), 'report.export_pdf'],
+        'permissions' => [...config('accounting_permissions.inspector_permissions'), 'report.compare'],
         'revision' => $snapshot['revision'],
     ])->assertUnprocessable();
 
-    // They depend on report.read.
+    // It depends on report.read.
     $this->putJson('/api/v1/spa/permission-management/operator', [
-        'permissions' => ['report.export_pdf'], 'revision' => $snapshot['revision'],
+        'permissions' => ['report.compare'], 'revision' => $snapshot['revision'],
     ])->assertUnprocessable();
 
-    // An admin can grant and revoke them for a standard role; the catalog advertises the dependency.
-    $roles = collect($snapshot['roles'])->keyBy('code');
-    $operator = $roles['operator']['permissions'];
+    // An admin can grant it to a standard role; the catalog advertises the dependency.
+    $operator = collect($snapshot['roles'])->keyBy('code')['operator']['permissions'];
     $granted = $this->putJson('/api/v1/spa/permission-management/operator', [
-        'permissions' => array_values(array_unique([...$operator, 'report.read', 'account.read', 'period.read', 'report.export_pdf'])),
+        'permissions' => array_values(array_unique([...$operator, 'report.read', 'account.read', 'period.read', 'report.compare'])),
         'revision' => $snapshot['revision'],
     ])->assertOk()->json('data');
-    expect($permissionsOf($this->operator))->toContain('report.export_pdf')->not->toContain('report.compare')
-        ->and($granted['dependencies']['report.export_pdf'])->toBe(['report.read'])
+    expect($permissionsOf($this->operator))->toContain('report.compare')
         ->and($granted['dependencies']['report.compare'])->toBe(['report.read']);
 });
 
-it('does not hand the new report permissions to a custom role copied before they existed', function () {
+it('has no PDF download permission and ignores one saved before it was removed', function () {
+    $settings = $this->entity->workspace_settings ?? [];
+    $settings[AccountingPermissions::SETTINGS_KEY]['operator'] = ['journal.read', 'account.read', 'period.read', 'report.export_pdf'];
+    $this->entity->forceFill(['workspace_settings' => $settings])->save();
+
+    $snapshot = workspaceRoleSnapshot($this);
+    $operator = collect($snapshot['roles'])->firstWhere('code', 'operator')['permissions'];
+    expect(array_column($snapshot['catalog'], 'code'))->not->toContain('report.export_pdf')
+        ->and($operator)->toEqualCanonicalizing(['journal.read', 'account.read', 'period.read']);
+    $this->putJson('/api/v1/spa/permission-management/operator', [
+        'permissions' => $operator, 'revision' => $snapshot['revision'],
+    ])->assertOk();
+});
+
+it('does not hand the new report permission to a custom role copied before it existed', function () {
     $result = createWorkspaceRole($this, 'Laporan Lama', 'operator');
     $definition = collect($result['roles'])->firstWhere('code', $result['created_role']);
     // The snapshot of a custom role is its own allowlist: new catalog codes are not added to it.
-    expect($definition['permissions'])->not->toContain('report.export_pdf', 'report.compare');
+    expect($definition['permissions'])->not->toContain('report.compare');
 });
 
 it('creates an entity-scoped named role from a default and makes it assignable without shared permission pivots', function () {

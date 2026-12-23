@@ -120,8 +120,8 @@ test('Laba Rugi downloads the range and book that are on screen', async ({ page 
   expect((await download).suggestedFilename()).toBe('laba-rugi-intern-fiskal.xlsx');
   expect(exportQueries.at(-1)?.get('journal_mode')).toBe('both');
 
-  // PDF goes through the PDF dialog, which needs report.export_pdf: without it the choice is off.
+  // PDF opens the PDF dialog and needs no permission beyond reading the report.
   await page.getByTestId('report-download').click();
-  await expect(page.getByTestId('download-format-pdf')).toBeDisabled();
-  await expect(page.getByTestId('download-format-pdf')).toContainText('Perlu izin Unduh PDF');
+  await page.getByTestId('download-format-pdf').click();
+  await expect(page.getByTestId('report-pdf-dialog')).toBeVisible();
 });
