@@ -38,6 +38,10 @@ function pulse(query: URLSearchParams) {
       journals: { draft_count: 0, submitted_count: 0, rejected_count: 0, posted_count: 1 },
       trend: [{ label: 'Mar', income: '1000000.00', expense: '0.00' }],
       revenue_composition: [],
+      revenue_by_month: {
+        months: ['Mar 2026'],
+        rows: [{ code: '4101', label: 'Penjualan', amounts: ['1000000.00'], total: '1000000.00' }],
+      },
       balance_accounts: [],
       pending_journals: [],
     },
@@ -47,6 +51,7 @@ function pulse(query: URLSearchParams) {
 test('dashboard defaults to the whole year, narrows to a month, and downloads that summary', async ({
   page,
 }) => {
+  const permissions = ['dashboard.read', 'journal.read', 'period.read', 'report.read'];
   const pulseQueries: string[] = [];
   const exportQueries: string[] = [];
 
@@ -80,7 +85,7 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
                   can_manage_fake_data: false,
                   bookkeeping_mode: 'internal_only',
                   issue_report_url: null,
-                  permissions: ['dashboard.read', 'journal.read', 'period.read'],
+                  permissions,
                 },
               ],
             },
@@ -105,15 +110,12 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
       }
       if (url.pathname === '/api/v1/spa/widgets/financial-pulse/export') {
         exportQueries.push(url.search);
-        const format = url.searchParams.get('format') ?? 'xlsx';
         await route.fulfill({
-          body: format,
+          body: 'xlsx',
           headers: {
-            'Content-Type':
-              format === 'pdf'
-                ? 'application/pdf'
-                : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition': `attachment; filename="ringkasan-dashboard-2026-03-01_2026-03-31.${format}"`,
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition':
+              'attachment; filename="ringkasan-dashboard-2026-03-01_2026-03-31.xlsx"',
           },
         });
         return;
@@ -152,20 +154,30 @@ test('dashboard defaults to the whole year, narrows to a month, and downloads th
   expect(exportQueries).toHaveLength(1);
   expect(exportQueries[0]).toContain('year=2026');
   expect(exportQueries[0]).toContain('month=3');
-  expect(exportQueries[0]).toContain('format=xlsx');
 
+  // Without report.export_pdf the PDF choice is off, as on the report pages.
   await page.getByRole('button', { name: 'Download', exact: true }).click();
-  download = page.waitForEvent('download');
-  await page.getByTestId('download-format-pdf').click();
-  expect((await download).suggestedFilename()).toBe(
-    'ringkasan-dashboard-2026-03-01_2026-03-31.pdf',
-  );
-  expect(exportQueries[1]).toContain('month=3');
-  expect(exportQueries[1]).toContain('format=pdf');
+  await expect(page.getByTestId('download-format-pdf')).toBeDisabled();
+  await expect(page.getByTestId('download-format-pdf')).toContainText('Perlu izin Unduh PDF');
 
   // Esc closes the picker without downloading.
-  await page.getByRole('button', { name: 'Download', exact: true }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('download-format-modal')).toHaveCount(0);
-  expect(exportQueries).toHaveLength(2);
+  expect(exportQueries).toHaveLength(1);
+
+  // With it, PDF opens the shared preview dialog and the file is built in the browser.
+  permissions.push('report.export_pdf');
+  await page.reload();
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  await page.getByTestId('download-format-pdf').click();
+  const preview = page.frameLocator('[data-testid="report-pdf-preview"]');
+  await expect(preview.getByText('Ringkasan Dashboard')).toBeVisible();
+  await expect(preview.getByText('Tren Pendapatan & Beban')).toBeVisible();
+  await expect(preview.getByText('Komposisi Pendapatan')).toBeVisible();
+  download = page.waitForEvent('download');
+  await page.getByTestId('report-pdf-confirm').click();
+  expect((await download).suggestedFilename()).toBe(
+    'pt-contoh-ringkasan-dashboard-2026-01-01_2026-12-31.pdf',
+  );
+  expect(exportQueries).toHaveLength(1);
 });

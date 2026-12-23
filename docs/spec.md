@@ -930,7 +930,10 @@ Tanpa `year`, perilaku periode aktif di atas tetap berlaku. Tombol Download
 (`GET /api/v1/spa/widgets/financial-pulse/export`) mengunduh workbook
 xlsx untuk filter yang sama: Ringkasan (Saldo Kas & Bank, Pendapatan, Beban,
 Laba Bersih), Tren Pendapatan & Beban, dan pivot Komposisi Pendapatan per akun
-per bulan dengan Grand Total. Endpoint ini memakai permission `dashboard.read`
+per bulan dengan Grand Total. Pilihan PDF membuka popup pratinjau yang sama dengan
+halaman laporan (lihat Unduh PDF), berisi tiga bagian tersebut dari data yang sedang
+tampil (`revenue_by_month` pada payload `financial-pulse`), dan memerlukan izin
+`report.export_pdf`; PDF dashboard tidak lagi dibuat di server. Endpoint Excel ini memakai permission `dashboard.read`
 yang sama dengan dashboard, sehingga Inspector tetap tidak dapat mengaksesnya.
 Pergantian entitas atau periode wajib memuat ulang seluruh ringkasan agar data
 dari konteks sebelumnya tidak tertinggal di UI. Pilihan periode dari entitas

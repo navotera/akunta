@@ -26,32 +26,7 @@ class PdfExporter
         );
     }
 
-    /**
-     * @param  array<string, mixed>  $summary  FinancialPulseController payload
-     * @param  array{months: list<string>, rows: list<array{code: string, label: string, amounts: list<string>, total: string}>}  $pivot
-     */
-    public function exportDashboardSummary(array $summary, array $pivot, string $entityName): Response
-    {
-        $range = $summary['range'];
-        $columnTotals = array_fill(0, count($pivot['months']), '0.00');
-        $grandTotal = '0.00';
-        foreach ($pivot['rows'] as $row) {
-            foreach ($row['amounts'] as $index => $amount) {
-                $columnTotals[$index] = bcadd($columnTotals[$index], $amount, 2);
-            }
-            $grandTotal = bcadd($grandTotal, $row['total'], 2);
-        }
-
-        return $this->render('exports.dashboard-summary', [
-            'summary' => $summary,
-            'pivot' => $pivot,
-            'columnTotals' => $columnTotals,
-            'grandTotal' => $grandTotal,
-            'entityName' => $entityName,
-        ], $this->filename('ringkasan-dashboard', $range['from'].'_'.$range['to']), 'landscape');
-    }
-
-    private function render(string $view, array $data, string $filename, string $orientation = 'portrait'): Response
+    private function render(string $view, array $data, string $filename): Response
     {
         $options = new Options;
         $options->setIsRemoteEnabled(false);
@@ -59,7 +34,7 @@ class PdfExporter
 
         $dompdf = new Dompdf($options);
         $dompdf->loadHtml(view($view, $data + ['generatedAt' => now()->toDateTimeString()])->render());
-        $dompdf->setPaper('A4', $orientation);
+        $dompdf->setPaper('A4');
         $dompdf->render();
 
         return new Response((string) $dompdf->output(), 200, [

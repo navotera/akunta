@@ -13,6 +13,4 @@
     .grand td { font-weight: bold; background: #DBEAFE; border-top: 1px solid #93C5FD; }
     .neg { color: #DC2626; }
     .page-break { page-break-before: always; }
-    .pivot { font-size: 7px; table-layout: fixed; }
-    .pivot th, .pivot td { padding: 3px 3px; }
 </style>

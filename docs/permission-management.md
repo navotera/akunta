@@ -295,7 +295,7 @@ Dua izin baru pada kelompok **Dashboard dan Laporan**, keduanya bergantung pada
 
 | Kode | Fungsi | Supervisor | Operator | Inspector Fiskal |
 |---|---|---|---|---|
-| `report.export_pdf` | Pilihan **PDF** (popup pratinjau) pada tombol **Download** Neraca, Laba Rugi, Neraca Saldo, Buku Besar, Buku Pembantu | bawaan | tidak | tidak pernah |
+| `report.export_pdf` | Pilihan **PDF** (popup pratinjau) pada tombol **Download** Neraca, Laba Rugi, Neraca Saldo, Buku Besar, Buku Pembantu, dan ringkasan Dashboard | bawaan | tidak | tidak pernah |
 | `report.compare` | Centang **Bandingkan periode sebelumnya** pada tiga laporan (layar dan PDF) | bawaan | tidak | tidak pernah |
 
 Tidak ada kode lain yang berubah dan tidak ada perubahan default role lainnya.
@@ -321,7 +321,10 @@ Pilihan **Excel** pada tombol **Download** tidak memakai izin baru: kelima endpo
 (Inspector hanya Fiskal; `both` memerlukan akses kedua buku). Karena Excel memuat data yang
 sama dengan laporan di layar, `report.read` adalah wewenang yang setara. Konsekuensinya, PDF
 server Laba Rugi tidak lagi dipanggil dari layar laporan: PDF selalu lewat popup dan
-memerlukan `report.export_pdf`.
+memerlukan `report.export_pdf`. Ringkasan Dashboard mengikuti aturan yang sama: PDF lewat
+popup dengan `report.export_pdf`, sedangkan Excel cukup `dashboard.read`. Karena
+`report.export_pdf` bawaan Supervisor, Operator tidak lagi dapat mengunduh PDF dashboard
+kecuali diberi izin itu. `format=pdf` pada endpoint export dashboard ditolak (422).
 
 Grant dari assignment aplikasi selain Accounting tidak memberikan permission
 Accounting, sekalipun kode permission-nya sama. Tidak ada permission baru atau

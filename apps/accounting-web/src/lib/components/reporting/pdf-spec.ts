@@ -5,7 +5,9 @@ import type {
   IncomeStatementData,
   TrialBalanceData,
 } from '$lib/api/reporting.js';
+import type { FinancialPulse } from '$lib/api/widgets.js';
 import type { SourceRefAggregateMeta, SourceRefAggregateRow } from '$lib/api/source-ref.js';
+import { money } from '@akunta/ui';
 import { formatDate } from '$lib/utils/date.js';
 import { formatReportAmount } from '$lib/utils/report-amount.js';
 import {
@@ -41,6 +43,15 @@ export interface PdfRow {
   cells: string[];
 }
 
+export interface PdfTable {
+  /** Printed as a full-width row above the column headers. */
+  heading?: string;
+  columns: PdfColumn[];
+  rows: PdfRow[];
+  /** Denser type for tables with many columns. */
+  compact?: boolean;
+}
+
 export interface ReportPdfSpec {
   title: string;
   /** Period / as-of line, e.g. "01 Jan 2026 s/d 31 Des 2026". */
@@ -51,6 +62,8 @@ export interface ReportPdfSpec {
   details?: string[];
   columns: PdfColumn[];
   rows: PdfRow[];
+  /** Further tables printed below the main one. */
+  extraTables?: PdfTable[];
   /** Base file name, without extension. */
   filenameBase: string;
   /** Wide tables default to landscape. */
@@ -561,6 +574,73 @@ function generalLedgerPdfImpl(report: GeneralLedgerData, book: PdfBook): ReportP
   };
 }
 
+function dashboardSummaryPdfImpl(pulse: FinancialPulse): ReportPdfSpec {
+  const { range, previous_range: previous, revenue_by_month: pivot } = pulse;
+  const right = (header: string): PdfColumn => ({ header, align: 'right' });
+  const sum = (values: string[]) =>
+    values.reduce((total, value) => total.plus(money(value)), money(0)).toFixed(2);
+  const indicators = [
+    ['Saldo Kas & Bank', pulse.cash_balance],
+    ['Pendapatan', pulse.revenue],
+    ['Beban', pulse.expenses],
+    ['Laba Bersih', pulse.net_income],
+  ] as const;
+
+  return {
+    title: 'Ringkasan Dashboard',
+    rangeText: rangeText(range.from, range.to),
+    bookCode: bookCode('internal'),
+    columns: [
+      { header: 'Indikator' },
+      right(range.label),
+      right(previous?.label ?? 'Periode sebelumnya'),
+    ],
+    rows: indicators.map(([label, values]) => ({
+      cells: [label, rp(values.current), rp(values.previous)],
+    })),
+    extraTables: [
+      {
+        heading: 'Tren Pendapatan & Beban',
+        columns: [{ header: 'Periode' }, right('Pendapatan'), right('Beban'), right('Laba Bersih')],
+        rows: pulse.trend.map((point) => ({
+          cells: [
+            point.label,
+            num(point.income),
+            num(point.expense),
+            num(diffAmount(point.income, point.expense)),
+          ],
+        })),
+      },
+      {
+        heading: 'Komposisi Pendapatan',
+        compact: pivot.months.length > 4,
+        columns: [
+          { header: 'Kode' },
+          { header: 'Akun Pendapatan' },
+          ...pivot.months.map(right),
+          right('Grand Total'),
+        ],
+        rows: [
+          ...pivot.rows.map((row) => ({
+            cells: [row.code, row.label, ...row.amounts.map(num), num(row.total)],
+          })),
+          {
+            kind: 'total' as const,
+            cells: [
+              '',
+              'Grand Total',
+              ...pivot.months.map((_, i) => num(sum(pivot.rows.map((row) => row.amounts[i])))),
+              num(sum(pivot.rows.map((row) => row.total))),
+            ],
+          },
+        ],
+      },
+    ],
+    filenameBase: `ringkasan-dashboard-${range.from}_${range.to}`,
+    preferLandscape: pivot.months.length > 4,
+  };
+}
+
 function subsidiaryLedgerPdfImpl(
   meta: SourceRefAggregateMeta,
   rows: SourceRefAggregateRow[],
@@ -728,3 +808,6 @@ export const subsidiaryLedgerPdf = (
   book: PdfBook,
   opts?: PdfAmountOptions,
 ): ReportPdfSpec => scaled(opts, () => subsidiaryLedgerPdfImpl(meta, rows, fiscal, book));
+
+export const dashboardSummaryPdf = (pulse: FinancialPulse, opts?: PdfAmountOptions) =>
+  scaled(opts, () => dashboardSummaryPdfImpl(pulse));
