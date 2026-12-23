@@ -109,6 +109,48 @@ test('picks, navigates, and clears a date inside the journal filter dialog', asy
   await expect(from).toBeFocused();
 });
 
+test('jumps to a month from the calendar heading', async ({ page }, testInfo) => {
+  await setup(page);
+  await page.goto('/journals/new');
+  const date = page.getByTestId('journal-date');
+  await date.click();
+  const picker = page.getByTestId('date-picker');
+  const dayView = (await picker.boundingBox())!;
+  await picker.getByRole('button', { name: 'Mei 2026', exact: true }).click();
+  const months = picker.getByRole('group', { name: 'Pilih bulan' });
+  await expect(months.getByRole('button')).toHaveCount(12);
+  await expect(months.getByRole('button', { name: 'Mei' })).toHaveAttribute('aria-pressed', 'true');
+  // The popup keeps its size, so nothing jumps under the pointer.
+  const monthView = (await picker.boundingBox())!;
+  expect(Math.abs(monthView.height - dayView.height)).toBeLessThan(2);
+  expect(Math.abs(monthView.width - dayView.width)).toBeLessThan(2);
+  await page.screenshot({ path: testInfo.outputPath('month-choice.png') });
+
+  await picker.getByRole('button', { name: 'Tahun sebelumnya' }).click();
+  await months.getByRole('button', { name: 'November' }).click();
+  await expect(months).toHaveCount(0);
+  const heading = picker.getByRole('button', { name: 'November 2025', exact: true });
+  await expect(heading).toBeFocused();
+
+  // Keyboard: Enter opens the months and picks one without choosing a day.
+  await page.keyboard.press('Enter');
+  await months.getByRole('button', { name: 'Februari' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(picker.getByRole('button', { name: 'Februari 2025', exact: true })).toBeVisible();
+  await expect(date).toHaveAttribute('data-value', '2026-05-20');
+
+  await picker.getByRole('button', { name: /\b14 Februari 2025/ }).click();
+  await expect(date).toHaveAttribute('data-value', '2025-02-14');
+
+  // Reopening starts on the days again, even after closing on the months.
+  await date.click();
+  await picker.getByRole('button', { name: 'Februari 2025', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
+  await date.click();
+  await expect(months).toHaveCount(0);
+});
+
 test('keeps the required journal date and describes the journal mode', async ({
   page,
 }, testInfo) => {
