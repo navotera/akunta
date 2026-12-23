@@ -853,7 +853,9 @@ pengajuan. Catatan revisi tetap tersedia di jejak audit.
 Pengguna dengan izin `journal.delete` dapat menghapus jurnal Draft atau Perlu
 Revisi pada periode terbuka. Jurnal dipindahkan ke tab `Trashed`, dapat dipulihkan
 sebagai `draft`, dan dihapus permanen oleh scheduler setelah 30 hari sejak
-`deleted_at`. Pengajuan ulang dan penghapusan berlaku per jurnal dalam buku yang
+`deleted_at`. Supervisor/admin juga dapat memindahkan jurnal Tersimpan ke Trashed.
+Jurnal di Trashed tidak dihitung dalam laporan, dashboard, maupun API saldo akun,
+sejak saat dihapus. Pengajuan ulang dan penghapusan berlaku per jurnal dalam buku yang
 dipilih. Untuk jurnal Di review, batalkan pengajuan terlebih dahulu sesuai izin.
 
 ### 8.7.1 Pemetaan entitas sumber Auto Mapping

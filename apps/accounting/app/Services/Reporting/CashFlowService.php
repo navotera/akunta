@@ -65,6 +65,7 @@ class CashFlowService
             ->whereIn('je.account_id', $cashIds)
             ->where('j.entity_id', $entityId)
             ->where('j.status', Journal::STATUS_POSTED)
+            ->whereNull('j.deleted_at')
             ->where('j.journal_mode', $journalMode)
             ->whereBetween('j.date', [$periodStart, $periodEnd])
             ->select('j.id as journal_id', 'j.number', 'j.date', 'j.memo',
@@ -154,6 +155,7 @@ class CashFlowService
             ->whereIn('je.account_id', $cashIds)
             ->where('j.entity_id', $entityId)
             ->where('j.status', Journal::STATUS_POSTED)
+            ->whereNull('j.deleted_at')
             ->where('j.journal_mode', $journalMode)
             ->where('j.date', $op, $cutoff)
             ->selectRaw('COALESCE(SUM(je.debit), 0) as td, COALESCE(SUM(je.credit), 0) as tc')

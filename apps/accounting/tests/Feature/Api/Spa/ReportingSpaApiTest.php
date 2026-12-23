@@ -11,6 +11,9 @@ use App\Models\Account;
 use App\Models\Journal;
 use App\Models\JournalEntry;
 use App\Models\Period;
+use App\Models\TaxCode;
+use App\Services\Reporting\CashFlowService;
+use App\Services\Reporting\TaxReportService;
 use Database\Seeders\CoaTemplateSeeder;
 
 beforeEach(function () {
@@ -260,5 +263,48 @@ it('validates and authorizes the trial balance, balance sheet and general ledger
             ->withHeader('X-Tenant-Slug', $this->entity->id)
             ->getJson($url)
             ->assertForbidden();
+    }
+});
+
+it('leaves trashed posted journals out of every report', function () {
+    grantSpaPermissionsForTest(
+        $this->user->assignments()->first()->role,
+        RbacApp::where('code', 'accounting')->firstOrFail(),
+        ['dashboard.read'],
+    );
+    $range = 'period_start=2026-04-01&period_end=2026-04-30';
+    $get = fn (string $url) => $this->actingAs($this->user)
+        ->withHeader('X-Tenant-Slug', $this->entity->id)
+        ->getJson('/api/v1/spa/'.$url)->assertOk()->json('data');
+    $reports = fn (): array => [
+        'trial balance' => $get('reports/trial-balance?as_of=2026-04-30'),
+        'balance sheet' => $get('reports/balance-sheet?as_of=2026-04-30'),
+        'income statement' => $get('reports/income-statement?'.$range),
+        'general ledger lines' => $get("reports/general-ledger?account_id={$this->cashId}&{$range}"),
+        'general ledger opening' => $get("reports/general-ledger?account_id={$this->cashId}&period_start=2026-05-01&period_end=2026-05-31"),
+        'source ref' => $get("reports/by-source-ref?source_app=crm&ref_type=customer&{$range}"),
+        'dashboard' => $get('widgets/financial-pulse?year=2026'),
+        'cash flow' => json_decode(json_encode(app(CashFlowService::class)->compute($this->entity->id, '2026-04-01', '2026-04-30')), true),
+        'tax' => json_decode(json_encode(app(TaxReportService::class)->compute($this->entity->id, '2026-04-01', '2026-04-30', null, Journal::MODE_INTERNAL)), true),
+    ];
+    $before = $reports();
+
+    ($this->post)('2026-04-20', [['1101', '900000', '0'], ['4101', '0', '900000']]);
+    $journal = Journal::where('entity_id', $this->entity->id)->whereDate('date', '2026-04-20')->firstOrFail();
+    $tax = TaxCode::create([
+        'entity_id' => $this->entity->id, 'code' => 'PPN-OUT', 'name' => 'PPN',
+        'kind' => TaxCode::KIND_OUTPUT_VAT, 'rate' => 11,
+    ]);
+    $journal->entries()->update([
+        'source_app' => 'crm', 'source_ref_type' => 'customer', 'source_ref_id' => 'C-1', 'tax_code_id' => $tax->id,
+    ]);
+    foreach ($reports() as $name => $data) {
+        expect($data)->not->toEqual($before[$name], "{$name} should include the posted journal");
+    }
+
+    $journal->delete();
+
+    foreach ($reports() as $name => $data) {
+        expect($data)->toEqual($before[$name], "{$name} still counts the trashed journal");
     }
 });

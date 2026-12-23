@@ -141,6 +141,7 @@ class SourceRefController extends Controller
             ->join('journals as j', 'j.id', '=', 'je.journal_id')
             ->where('j.entity_id', $entityId)
             ->where('j.status', Journal::STATUS_POSTED)
+            ->whereNull('j.deleted_at')
             ->where('j.journal_mode', $mode)
             ->whereBetween('j.date', [$data['period_start'], $data['period_end']])
             ->where('je.source_app', $data['source_app'])

@@ -39,6 +39,7 @@ class AccountBalanceController extends Controller
             ->join('journals as j', 'j.id', '=', 'je.journal_id')
             ->where('j.entity_id', $acc->entity_id)
             ->where('j.status', Journal::STATUS_POSTED)
+            ->whereNull('j.deleted_at')
             ->where('je.account_id', $acc->id)
             ->whereDate('j.date', '<=', $asOf);
 
