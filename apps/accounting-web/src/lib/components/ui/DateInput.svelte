@@ -46,6 +46,15 @@
 
   let open = $state(false);
   let month = $state<DateValue>(today(getLocalTimeZone()));
+  // Clicking the heading swaps the day grid for the twelve months. bits-ui only has a native
+  // <select> for this, which the project does not use.
+  let choosingMonth = $state(false);
+  let headingButton = $state<HTMLButtonElement>();
+
+  const MONTHS = Array.from({ length: 12 }, (_, index) => ({
+    long: new Date(2000, index, 1).toLocaleDateString('id-ID', { month: 'long' }),
+    short: new Date(2000, index, 1).toLocaleDateString('id-ID', { month: 'short' }),
+  }));
 
   function toDate(iso: string): DateValue | undefined {
     try {
@@ -56,7 +65,15 @@
   }
 
   function onOpenChange(next: boolean) {
-    if (next) month = selected ?? today(getLocalTimeZone());
+    if (!next) return;
+    month = selected ?? today(getLocalTimeZone());
+    choosingMonth = false;
+  }
+
+  function chooseMonth(number: number) {
+    month = month.set({ month: number });
+    choosingMonth = false;
+    headingButton?.focus();
   }
 
   function pick(iso: string) {
@@ -114,13 +131,28 @@
                 >
                   <ChevronsLeft class="h-4 w-4" aria-hidden="true" />
                 </button>
-                <DatePicker.PrevButton class={navClass} aria-label="Bulan sebelumnya">
+                <DatePicker.PrevButton
+                  class="{navClass} {choosingMonth ? 'invisible' : ''}"
+                  aria-label="Bulan sebelumnya"
+                >
                   <ChevronLeft class="h-4 w-4" aria-hidden="true" />
                 </DatePicker.PrevButton>
               </div>
-              <DatePicker.Heading class="font-semibold text-text-strong" />
+              <button
+                bind:this={headingButton}
+                type="button"
+                class="rounded-md px-2 py-1 font-semibold text-text-strong hover:bg-page-bg focus-visible:outline-2 focus-visible:outline-primary"
+                aria-expanded={choosingMonth}
+                title={choosingMonth ? 'Kembali ke tanggal' : 'Pilih bulan'}
+                onclick={() => (choosingMonth = !choosingMonth)}
+              >
+                {choosingMonth ? month.year : `${MONTHS[month.month - 1].long} ${month.year}`}
+              </button>
               <div class="flex">
-                <DatePicker.NextButton class={navClass} aria-label="Bulan berikutnya">
+                <DatePicker.NextButton
+                  class="{navClass} {choosingMonth ? 'invisible' : ''}"
+                  aria-label="Bulan berikutnya"
+                >
                   <ChevronRight class="h-4 w-4" aria-hidden="true" />
                 </DatePicker.NextButton>
                 <button
@@ -133,33 +165,51 @@
                 </button>
               </div>
             </DatePicker.Header>
-            {#each months as grid (grid.value)}
-              <DatePicker.Grid class="mt-2 border-collapse">
-                <DatePicker.GridHead>
-                  <DatePicker.GridRow class="flex">
-                    {#each weekdays as day, index (index)}
-                      <DatePicker.HeadCell
-                        class="w-9 py-1 text-center text-xs font-medium text-text-muted"
-                        >{day}</DatePicker.HeadCell
-                      >
-                    {/each}
-                  </DatePicker.GridRow>
-                </DatePicker.GridHead>
-                <DatePicker.GridBody>
-                  {#each grid.weeks as week, index (index)}
+            {#if choosingMonth}
+              <div
+                class="mt-2 grid h-60 w-[15.75rem] grid-cols-3 gap-1"
+                role="group"
+                aria-label="Pilih bulan"
+              >
+                {#each MONTHS as item, index (index)}
+                  <button
+                    type="button"
+                    class="rounded-md hover:bg-page-bg focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-white"
+                    aria-label={item.long}
+                    aria-pressed={month.month === index + 1}
+                    onclick={() => chooseMonth(index + 1)}>{item.short}</button
+                  >
+                {/each}
+              </div>
+            {:else}
+              {#each months as grid (grid.value)}
+                <DatePicker.Grid class="mt-2 border-collapse">
+                  <DatePicker.GridHead>
                     <DatePicker.GridRow class="flex">
-                      {#each week as date (date.toString())}
-                        <DatePicker.Cell {date} month={grid.value} class="p-0">
-                          <DatePicker.Day
-                            class="grid h-9 w-9 cursor-pointer select-none place-items-center rounded-md hover:bg-page-bg focus-visible:outline-2 focus-visible:outline-primary data-[outside-month]:pointer-events-none data-[outside-month]:opacity-35 data-[today]:font-bold data-[today]:text-primary data-[selected]:bg-primary data-[selected]:font-semibold data-[selected]:text-white"
-                          />
-                        </DatePicker.Cell>
+                      {#each weekdays as day, index (index)}
+                        <DatePicker.HeadCell
+                          class="w-9 py-1 text-center text-xs font-medium text-text-muted"
+                          >{day}</DatePicker.HeadCell
+                        >
                       {/each}
                     </DatePicker.GridRow>
-                  {/each}
-                </DatePicker.GridBody>
-              </DatePicker.Grid>
-            {/each}
+                  </DatePicker.GridHead>
+                  <DatePicker.GridBody>
+                    {#each grid.weeks as week, index (index)}
+                      <DatePicker.GridRow class="flex">
+                        {#each week as date (date.toString())}
+                          <DatePicker.Cell {date} month={grid.value} class="p-0">
+                            <DatePicker.Day
+                              class="grid h-9 w-9 cursor-pointer select-none place-items-center rounded-md hover:bg-page-bg focus-visible:outline-2 focus-visible:outline-primary data-[outside-month]:pointer-events-none data-[outside-month]:opacity-35 data-[today]:font-bold [&[data-today]:not([data-selected])]:text-primary data-[selected]:bg-primary data-[selected]:font-semibold data-[selected]:text-white"
+                            />
+                          </DatePicker.Cell>
+                        {/each}
+                      </DatePicker.GridRow>
+                    {/each}
+                  </DatePicker.GridBody>
+                </DatePicker.Grid>
+              {/each}
+            {/if}
           {/snippet}
         </DatePicker.Calendar>
         <div class="mt-2 flex justify-between border-t border-border-soft pt-2">
