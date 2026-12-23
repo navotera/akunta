@@ -47,10 +47,10 @@ test('creates a balanced draft journal and posts it', async ({ page }) => {
   await page.goto('/journals/new');
   await expect(page.getByTestId('journal-date')).toBeVisible();
 
-  const today = new Date().toISOString().slice(0, 10);
   const reference = `INV-E2E-${Date.now().toString().slice(-6)}`;
 
-  await page.getByTestId('journal-date').fill(today);
+  await page.getByTestId('journal-date').click();
+  await page.getByRole('button', { name: 'Hari ini', exact: true }).click();
   await page.getByTestId('journal-reference').fill(reference);
   await page.getByTestId('journal-memo').fill('E2E happy path');
 
@@ -106,9 +106,9 @@ test('opens a combined Intern and Fiskal journal with the combined mode selected
   await page.goto('/journals/new');
   await expect(page.getByTestId('journal-date')).toBeVisible();
 
-  const today = new Date().toISOString().slice(0, 10);
   const reference = `DUAL-E2E-${Date.now().toString().slice(-6)}`;
-  await page.getByTestId('journal-date').fill(today);
+  await page.getByTestId('journal-date').click();
+  await page.getByRole('button', { name: 'Hari ini', exact: true }).click();
   await page.getByTestId('journal-reference').fill(reference);
   await page.getByTestId('journal-memo').fill('E2E combined journal mode');
   await page.getByRole('radio', { name: 'Intern & Fiskal' }).click();
@@ -163,9 +163,9 @@ test('deletes a saved attachment while editing a draft journal', async ({ page }
   await page.goto('/journals/new');
   await expect(page.getByTestId('journal-date')).toBeVisible();
 
-  const today = new Date().toISOString().slice(0, 10);
   const reference = `ATTACH-E2E-${Date.now().toString().slice(-6)}`;
-  await page.getByTestId('journal-date').fill(today);
+  await page.getByTestId('journal-date').click();
+  await page.getByRole('button', { name: 'Hari ini', exact: true }).click();
   await page.getByTestId('journal-reference').fill(reference);
   await page.getByTestId('journal-memo').fill('E2E attachment deletion');
 
@@ -211,9 +211,9 @@ test('does not duplicate a newly uploaded attachment after saving an existing dr
   await page.goto('/journals/new');
   await expect(page.getByTestId('journal-date')).toBeVisible();
 
-  const today = new Date().toISOString().slice(0, 10);
   const reference = `ATTACH-RESET-E2E-${Date.now().toString().slice(-6)}`;
-  await page.getByTestId('journal-date').fill(today);
+  await page.getByTestId('journal-date').click();
+  await page.getByRole('button', { name: 'Hari ini', exact: true }).click();
   await page.getByTestId('journal-reference').fill(reference);
   await page.getByTestId('journal-memo').fill('E2E attachment reset');
 
@@ -272,9 +272,9 @@ test('trashes a draft journal and restores it as draft', async ({ page }) => {
   await page.goto('/journals/new');
   await expect(page.getByTestId('journal-date')).toBeVisible();
 
-  const today = new Date().toISOString().slice(0, 10);
   const reference = `TRASH-E2E-${Date.now().toString().slice(-6)}`;
-  await page.getByTestId('journal-date').fill(today);
+  await page.getByTestId('journal-date').click();
+  await page.getByRole('button', { name: 'Hari ini', exact: true }).click();
   await page.getByTestId('journal-reference').fill(reference);
   await page.getByTestId('journal-memo').fill('E2E trash and restore');
 

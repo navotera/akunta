@@ -653,81 +653,82 @@
         <tbody>
           {#each table.rows as a (a.id)}
             {@const isParent = items.some((child) => child.parent_account_id === a.id)}
-            <tr
-              data-return-row={`accounts:${a.id}`}
-              class="group/account cursor-pointer"
-              onclick={() => openEdit(a)}
-              aria-label={`${a.code} ${a.name}. ${a.description ?? 'Deskripsi akun belum diisi.'}`}
-              aria-describedby={`account-description-${a.id}`}
-            >
-              <td class="font-mono {a.is_active ? '' : 'text-text-muted'}">
-                <span class="inline-flex items-center gap-2">
-                  {#if a.is_fake}
+            <AccountDescriptionTooltip anchor={`#account-name-${a.id}`} description={a.description}>
+              {#snippet trigger(props)}
+                <tr
+                  {...props}
+                  data-return-row={`accounts:${a.id}`}
+                  class="cursor-pointer"
+                  onclick={() => openEdit(a)}
+                  aria-label={`${a.code} ${a.name}. ${a.description ?? 'Deskripsi akun belum diisi.'}`}
+                >
+                  <td class="font-mono {a.is_active ? '' : 'text-text-muted'}">
+                    <span class="inline-flex items-center gap-2">
+                      {#if a.is_fake}
+                        <span
+                          class="h-1.5 w-1.5 shrink-0 rounded-full bg-text-muted/60"
+                          title="Akun hasil import fake data"
+                          aria-label="Akun fake"
+                        ></span>
+                      {:else}
+                        <span class="h-1.5 w-1.5 shrink-0" aria-hidden="true"></span>
+                      {/if}
+                      {a.code}
+                      {#if a.is_system}
+                        <span
+                          class="inline-flex text-xs text-info"
+                          title="Akun wajib sistem"
+                          aria-label="Akun wajib sistem"
+                          ><Lock class="h-3.5 w-3.5" aria-hidden="true" /></span
+                        >
+                      {/if}
+                    </span>
+                  </td>
+                  <td>
+                    <span id={`account-name-${a.id}`} class="inline-block max-w-full align-bottom">
+                      <span
+                        class="block truncate {a.is_active
+                          ? isParent
+                            ? 'font-semibold text-text-strong'
+                            : ''
+                          : 'text-text-muted'}">{a.name}</span
+                      >
+                    </span>
+                  </td>
+                  <td class="capitalize">{TYPE_LABEL[a.type] ?? a.type}</td>
+                  <td>
                     <span
-                      class="h-1.5 w-1.5 shrink-0 rounded-full bg-text-muted/60"
-                      title="Akun hasil import fake data"
-                      aria-label="Akun fake"
-                    ></span>
-                  {:else}
-                    <span class="h-1.5 w-1.5 shrink-0" aria-hidden="true"></span>
-                  {/if}
-                  {a.code}
-                  {#if a.is_system}
-                    <span
-                      class="inline-flex text-xs text-info"
-                      title="Akun wajib sistem"
-                      aria-label="Akun wajib sistem"
-                      ><Lock class="h-3.5 w-3.5" aria-hidden="true" /></span
+                      class="ak-pill {a.normal_balance === 'debit'
+                        ? 'bg-info-light text-info'
+                        : 'bg-warning-light text-warning'}"
                     >
-                  {/if}
-                </span>
-              </td>
-              <td>
-                <span class="relative inline-block max-w-full align-bottom">
-                  <span
-                    class="block truncate {a.is_active
-                      ? isParent
-                        ? 'font-semibold text-text-strong'
-                        : ''
-                      : 'text-text-muted'}">{a.name}</span
+                      {a.normal_balance}
+                    </span>
+                  </td>
+                  <td class="text-center"
+                    >{#if a.is_postable}<Check
+                        class="mx-auto h-3.5 w-3.5"
+                        aria-hidden="true"
+                      /><span class="sr-only">Ya</span>{:else}—{/if}</td
                   >
-                  <AccountDescriptionTooltip
-                    id={`account-description-${a.id}`}
-                    description={a.description}
-                  />
-                </span>
-              </td>
-              <td class="capitalize">{TYPE_LABEL[a.type] ?? a.type}</td>
-              <td>
-                <span
-                  class="ak-pill {a.normal_balance === 'debit'
-                    ? 'bg-info-light text-info'
-                    : 'bg-warning-light text-warning'}"
-                >
-                  {a.normal_balance}
-                </span>
-              </td>
-              <td class="text-center"
-                >{#if a.is_postable}<Check class="mx-auto h-3.5 w-3.5" aria-hidden="true" /><span
-                    class="sr-only">Ya</span
-                  >{:else}—{/if}</td
-              >
-              <td class="text-center whitespace-nowrap {a.is_active ? '' : 'text-text-muted'}"
-                >{a.is_active ? 'Aktif' : 'Tidak aktif'}</td
-              >
-              <td class="text-center">
-                <span
-                  class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold {a.availability ===
-                  'both'
-                    ? 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'
-                    : a.availability === 'intern'
-                      ? 'bg-paid-light text-paid'
-                      : 'bg-[#fff0b8] text-[#8a5a00]'}"
-                >
-                  {AVAILABILITY_LABEL[a.availability] ?? a.availability}
-                </span>
-              </td>
-            </tr>
+                  <td class="text-center whitespace-nowrap {a.is_active ? '' : 'text-text-muted'}"
+                    >{a.is_active ? 'Aktif' : 'Tidak aktif'}</td
+                  >
+                  <td class="text-center">
+                    <span
+                      class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold {a.availability ===
+                      'both'
+                        ? 'bg-gradient-to-r from-[#22c55e] to-[#facc15] text-white'
+                        : a.availability === 'intern'
+                          ? 'bg-paid-light text-paid'
+                          : 'bg-[#fff0b8] text-[#8a5a00]'}"
+                    >
+                      {AVAILABILITY_LABEL[a.availability] ?? a.availability}
+                    </span>
+                  </td>
+                </tr>
+              {/snippet}
+            </AccountDescriptionTooltip>
           {:else}
             <tr
               ><td colspan="7" class="px-4 py-10 text-center text-text-muted"

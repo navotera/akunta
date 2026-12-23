@@ -134,8 +134,14 @@ test('laporan defaults to the active period, shows its dates and supports a cust
   // Custom range: 1 Jan this year → today.
   await page.getByTestId('report-range-mode-custom').click();
   await expect(page.getByTestId('report-period')).toHaveCount(0);
-  await expect(page.getByTestId('report-period-start')).toHaveValue(`${year}-01-01`);
-  await expect(page.getByTestId('report-period-end')).toHaveValue(localIso(today));
+  await expect(page.getByTestId('report-period-start')).toHaveAttribute(
+    'data-value',
+    `${year}-01-01`,
+  );
+  await expect(page.getByTestId('report-period-end')).toHaveAttribute(
+    'data-value',
+    localIso(today),
+  );
 
   await page.getByTestId('report-run').click();
   await expect

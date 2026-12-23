@@ -146,10 +146,26 @@ test('admin uses Tutorial and Catatan tabs and manages note submenus', async ({ 
   await page.getByRole('tab', { name: 'Catatan' }).click();
   await expect(page.getByRole('heading', { name: 'Kebijakan Perusahaan' })).toBeVisible();
   await expect(page.getByText('Kebijakan awal untuk seluruh pengguna.')).toBeVisible();
-  const noteSearch = page.getByRole('searchbox', { name: 'Cari isi catatan' });
+  const noteSearch = page.getByRole('combobox', { name: 'Cari isi catatan' });
   await noteSearch.fill('Supervisor');
   await expect(page.getByTestId('note-search-suggestions')).toBeVisible();
   await expect(page.getByTestId('note-search-suggestions')).toContainText('Persetujuan Jurnal');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('note-search-suggestions')).toHaveCount(0);
+  await expect(noteSearch).toHaveValue('Supervisor');
+  await noteSearch.fill('Supervisor menyetujui');
+  await page.getByRole('option', { name: /Persetujuan Jurnal/ }).click();
+  await expect(noteSearch).toHaveValue('');
+  await expect(page.getByRole('heading', { name: 'Persetujuan Jurnal' })).toBeVisible();
+  // The same note can be picked again after moving away, also by keyboard.
+  await page.getByRole('button', { name: 'Kebijakan Perusahaan', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Kebijakan Perusahaan' })).toBeVisible();
+  await noteSearch.fill('Supervisor');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(noteSearch).toHaveValue('');
+  await expect(page.getByRole('heading', { name: 'Persetujuan Jurnal' })).toBeVisible();
+  await noteSearch.fill('Supervisor');
   await expect(page.getByRole('button', { name: 'Persetujuan Jurnal', exact: true })).toBeVisible();
   const notesNavigation = page.locator('aside').filter({ hasText: 'Menu dan submenu internal' });
   await expect(

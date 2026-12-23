@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { Accordion, Collapsible, Tabs } from 'bits-ui';
+  import { Accordion, Collapsible, Combobox, Tabs } from 'bits-ui';
   import {
     ArrowRight,
     BookOpen,
@@ -33,6 +33,7 @@
   let activeArticleId = $state('overview');
   let query = $state('');
   let notesQuery = $state('');
+  let suggestionsOpen = $state(false);
   let navigationOpen = $state(false);
   let notes = $state<DocumentationNote[]>([]);
   let notesLoading = $state(false);
@@ -191,9 +192,11 @@
     navigationOpen = false;
   }
 
-  function selectNoteSuggestion(id: string) {
-    notesQuery = '';
+  async function selectNoteSuggestion(id: string) {
     selectNote(id);
+    // bits-ui writes the picked title into the input after this callback; clear it afterwards.
+    await tick();
+    notesQuery = '';
   }
 
   function openCreateNote(parentId: string | null = null) {
@@ -463,43 +466,60 @@
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
               </svg>
-              <input
-                type="search"
-                class="h-9 w-full rounded-lg border border-border-default bg-card-bg pl-10 pr-4 text-sm shadow-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
-                placeholder="Cari isi catatan..."
-                aria-label="Cari isi catatan"
-                bind:value={notesQuery}
-              />
-              {#if noteSuggestions.length}
-                <div
-                  class="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-lg border border-border-default bg-card-bg p-1 shadow-lg"
-                  data-testid="note-search-suggestions"
-                  role="listbox"
-                  aria-label="Saran catatan"
-                >
-                  <p
-                    class="px-3 py-2 text-[0.65rem] font-semibold uppercase tracking-wider text-text-muted"
+              <Combobox.Root
+                type="single"
+                bind:value={
+                  () => '',
+                  (id) => {
+                    if (id) void selectNoteSuggestion(id);
+                  }
+                }
+                inputValue={notesQuery}
+                bind:open={
+                  () => suggestionsOpen && noteSuggestions.length > 0,
+                  (next) => (suggestionsOpen = next)
+                }
+              >
+                <Combobox.Input
+                  type="search"
+                  class="h-9 w-full rounded-lg border border-border-default bg-card-bg pl-10 pr-4 text-sm shadow-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                  placeholder="Cari isi catatan..."
+                  aria-label="Cari isi catatan"
+                  oninput={(event) => {
+                    notesQuery = event.currentTarget.value;
+                    suggestionsOpen = true;
+                  }}
+                />
+                <Combobox.Portal>
+                  <Combobox.Content
+                    sideOffset={8}
+                    class="z-[70] w-[var(--bits-combobox-anchor-width)] overflow-hidden rounded-lg border border-border-default bg-card-bg p-1 shadow-lg"
+                    data-testid="note-search-suggestions"
+                    aria-label="Saran catatan"
                   >
-                    Saran catatan
-                  </p>
-                  {#each noteSuggestions as suggestion (suggestion.id)}
-                    <button
-                      type="button"
-                      class="block w-full rounded-md px-3 py-2 text-left transition hover:bg-page-bg"
-                      role="option"
-                      aria-selected={suggestion.id === activeNoteId}
-                      onclick={() => selectNoteSuggestion(suggestion.id)}
-                    >
-                      <span class="block truncate text-sm font-semibold text-text-default"
-                        >{suggestion.title}</span
+                    <Combobox.Group>
+                      <Combobox.GroupHeading
+                        class="px-3 py-2 text-[0.65rem] font-semibold uppercase tracking-wider text-text-muted"
+                        >Saran catatan</Combobox.GroupHeading
                       >
-                      <span class="mt-0.5 block truncate text-xs text-text-muted"
-                        >{noteExcerpt(suggestion.description)}</span
-                      >
-                    </button>
-                  {/each}
-                </div>
-              {/if}
+                      {#each noteSuggestions as suggestion (suggestion.id)}
+                        <Combobox.Item
+                          value={suggestion.id}
+                          label={suggestion.title}
+                          class="block w-full cursor-pointer rounded-md px-3 py-2 text-left outline-none transition data-[highlighted]:bg-page-bg"
+                        >
+                          <span class="block truncate text-sm font-semibold text-text-default"
+                            >{suggestion.title}</span
+                          >
+                          <span class="mt-0.5 block truncate text-xs text-text-muted"
+                            >{noteExcerpt(suggestion.description)}</span
+                          >
+                        </Combobox.Item>
+                      {/each}
+                    </Combobox.Group>
+                  </Combobox.Content>
+                </Combobox.Portal>
+              </Combobox.Root>
               {#if normalizedNotesQuery}
                 <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-text-muted"
                   >{filteredNotes.reduce((count, note) => count + 1 + note.children.length, 0)} hasil</span

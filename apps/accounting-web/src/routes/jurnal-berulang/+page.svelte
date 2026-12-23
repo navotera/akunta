@@ -378,7 +378,11 @@
       </label>
       <label>
         <span class="block font-medium mb-1">Selesai (opsional)</span>
-        <DateInput value={form.end_date ?? ''} onChange={(iso) => (form.end_date = iso || null)} />
+        <DateInput
+          value={form.end_date ?? ''}
+          clearable
+          onChange={(iso) => (form.end_date = iso || null)}
+        />
       </label>
       <label class="col-span-2 flex items-center gap-2">
         <Checkbox bind:checked={form.auto_post} disabled={!can('journal.post')} />

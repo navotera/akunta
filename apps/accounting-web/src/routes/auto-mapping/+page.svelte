@@ -23,6 +23,7 @@
   import { can } from '$lib/stores/permissions.svelte.js';
   import { formatDateTime } from '$lib/utils/date.js';
   import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
+  import DateInput from '$lib/components/ui/DateInput.svelte';
 
   let rows = $state<AutoMappingRaw[]>([]);
   let activeTab = $state<'mapped' | 'raw'>('mapped');
@@ -393,12 +394,15 @@
           class="h-9 w-auto min-w-[145px]"
           ariaLabel="Filter status"
         />
-        <input
-          type="date"
-          class="h-9 rounded-md border border-border-default bg-white px-3 text-sm text-gray-600 outline-none focus:border-primary"
-          bind:value={dateFilter}
-          aria-label="Filter tanggal"
-        />
+        <div class="w-40">
+          <DateInput
+            value={dateFilter}
+            onChange={(iso) => (dateFilter = iso)}
+            clearable
+            placeholder="Semua tanggal"
+            ariaLabel="Filter tanggal"
+          />
+        </div>
         <button
           type="button"
           class="inline-flex h-10 items-center gap-2 rounded-md border border-border-default px-3 text-sm font-semibold text-gray-600 hover:border-primary hover:text-primary"
