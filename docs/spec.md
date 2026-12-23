@@ -844,7 +844,8 @@ sebagai Diajukan, `submitted` sebagai Di review, `posted` sebagai Tersimpan, dan
 `rejected` sebagai Perlu Revisi. Jurnal Tersimpan terkunci bagi accountant;
 Supervisor/admin dapat melakukan koreksi melalui jalur update yang terotorisasi.
 
-Operator dapat memilih **Ajukan Kembali** dari form jurnal Perlu Revisi. Jurnal
+Operator dapat memilih **Ajukan Kembali** dari form jurnal Perlu Revisi. **Simpan
+Perubahan** hanya menyimpan isi; statusnya tetap Perlu Revisi sampai diajukan kembali. Jurnal
 kembali ke Di review (`submitted`) bila akun, nilai, metadata jurnal, atau
 lampirannya berubah sejak permintaan revisi terakhir. Sistem memeriksa izin
 `journal.submit`, periode terbuka, kelayakan akun, dan keseimbangan jurnal saat

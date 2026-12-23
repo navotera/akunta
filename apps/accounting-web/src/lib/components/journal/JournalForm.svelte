@@ -1138,7 +1138,7 @@
           class="rounded-md border border-border-default bg-card-bg px-4 py-2 text-sm font-semibold hover:bg-page-bg disabled:opacity-50"
           data-testid="save-draft"
         >
-          {initial?.status === 'posted' || reviewMode ? 'Simpan Perubahan' : 'Simpan Draft'}
+          {(initial?.status ?? 'draft') === 'draft' ? 'Simpan Draft' : 'Simpan Perubahan'}
         </button>
       {/if}
       {#if templateMode && allowSaveAsTemplate}

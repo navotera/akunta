@@ -11,6 +11,7 @@
   } from '$lib/stores/permissions.svelte.js';
   import { tenant } from '$lib/stores/tenant.svelte.js';
   import { period } from '$lib/stores/period.svelte.js';
+  import { toast } from '$lib/stores/toast.svelte.js';
   import JournalForm, { type FormPayload } from '$lib/components/journal/JournalForm.svelte';
   import { journalApi, type JournalDetail } from '$lib/api/journal.js';
   import { attachmentApi, type Attachment } from '$lib/api/attachment.js';
@@ -255,6 +256,13 @@
         : [];
       if (payload.attachments.length > 0) attachmentResetToken += 1;
       detail = await journalApi.show(updated.id);
+      toast.success(
+        detail.status === 'rejected' && can('journal.submit')
+          ? 'Perubahan tersimpan. Pilih Ajukan Kembali untuk mengirimnya ke review.'
+          : detail.status === 'draft'
+            ? 'Draft tersimpan.'
+            : 'Perubahan tersimpan.',
+      );
       if (deletionAccountId) await goto(journalListUrl);
     } catch (e) {
       captureError(e);
@@ -444,9 +452,7 @@
           <p class="mt-2">
             Ganti akun pada baris Debet atau Kredit yang ditandai di form jurnal di bawah. Pilih
             akun pengganti, lalu klik <strong
-              >{detail.status === 'posted' || detail.status === 'submitted'
-                ? 'Simpan Perubahan'
-                : 'Simpan Draft'}</strong
+              >{detail.status === 'draft' ? 'Simpan Draft' : 'Simpan Perubahan'}</strong
             >. Setelah tersimpan, Anda kembali ke daftar jurnal terkait akun.
           </p>
           <a
