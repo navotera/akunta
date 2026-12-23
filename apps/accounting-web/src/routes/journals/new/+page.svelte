@@ -17,6 +17,7 @@
   import { attachmentApi } from '$lib/api/attachment.js';
   import { clearJournalDraft, journalDraftScope } from '$lib/stores/journalDraft.js';
   import { formatMessageDates } from '$lib/utils/date.js';
+  import { confirmDialog, promptDialog } from '$lib/stores/dialogs.svelte.js';
 
   const JOURNAL_ATTACHABLE_TYPE = 'App\\Models\\Journal';
   const draftScope = journalDraftScope();
@@ -169,10 +170,12 @@
       serverMessage = 'Nama template wajib diisi.';
       return;
     }
-    const code = window.prompt(
-      'Kode template jurnal:',
-      payload.transaction_code || `TPL-${new Date().getTime()}`,
-    );
+    const code = await promptDialog({
+      title: 'Simpan sebagai template',
+      label: 'Kode template jurnal',
+      value: payload.transaction_code || `TPL-${new Date().getTime()}`,
+      confirmLabel: 'Simpan',
+    });
     if (!code?.trim()) return;
 
     saving = true;
@@ -233,7 +236,15 @@
   async function deleteTemplate() {
     if (saving || !templateMode || !editingTemplate) return;
     const template = editingTemplate;
-    if (!window.confirm(`Hapus template "${template.name}"?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Hapus template?',
+        message: `Template "${template.name}" akan dihapus.`,
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
 
     saving = true;
     serverErrors = null;

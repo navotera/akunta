@@ -194,11 +194,11 @@ test('deletes a saved attachment while editing a draft journal', async ({ page }
   const deleteButton = page.getByTestId(/delete-saved-attachment-/);
   await expect(deleteButton).toHaveCount(1);
 
-  page.once('dialog', (dialog) => void dialog.accept());
   const deleteReq = page.waitForResponse(
     (r) => r.url().includes('/api/v1/spa/attachments/') && r.request().method() === 'DELETE',
   );
   await deleteButton.click();
+  await page.getByTestId('app-dialog-confirm').click();
   expect((await deleteReq).status()).toBe(204);
   await expect(deleteButton).toHaveCount(0);
 });
@@ -300,8 +300,8 @@ test('trashes a draft journal and restores it as draft', async ({ page }) => {
   await page.waitForURL('**/journals/*');
   await expect(page.getByTestId('delete-journal')).toBeVisible();
 
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByTestId('delete-journal').click();
+  await page.getByTestId('app-dialog-confirm').click();
   await page.waitForURL('**/journals');
 
   await page.getByRole('button', { name: 'Terhapus' }).click();

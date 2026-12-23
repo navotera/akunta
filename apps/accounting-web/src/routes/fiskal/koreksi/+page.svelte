@@ -37,6 +37,7 @@
   import { readOnlyNotice } from '$lib/utils/permission-feedback.js';
   import { formatDate, formatDateTime, getStartOfYearIso, getTodayIso } from '$lib/utils/date.js';
   import { period } from '$lib/stores/period.svelte.js';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   let periodStart = $state(getStartOfYearIso());
   let periodEnd = $state(getTodayIso());
@@ -345,9 +346,11 @@
 
   async function approve(item: FiscalAdjustment) {
     if (
-      !window.confirm(
-        'Setujui koreksi Fiskal ini? Setelah disetujui data dan bukti tidak dapat diubah.',
-      )
+      !(await confirmDialog({
+        title: 'Setujui koreksi Fiskal?',
+        message: 'Setelah disetujui, data dan bukti tidak dapat diubah.',
+        confirmLabel: 'Setujui',
+      }))
     )
       return;
     error = null;
@@ -362,7 +365,15 @@
   }
 
   async function remove(id: string) {
-    if (!window.confirm('Hapus koreksi Fiskal draft ini?')) return;
+    if (
+      !(await confirmDialog({
+        title: 'Hapus koreksi Fiskal?',
+        message: 'Draft koreksi ini akan dihapus.',
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
     error = null;
     try {
       await fiscalAdjustmentApi.destroy(id);
@@ -383,7 +394,15 @@
   }
 
   async function removeEvidence(id: string): Promise<void> {
-    if (!window.confirm('Hapus bukti pendukung ini?')) return;
+    if (
+      !(await confirmDialog({
+        title: 'Hapus bukti pendukung?',
+        message: 'Bukti pendukung ini akan dihapus.',
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
     formError = null;
     try {
       await attachmentApi.destroy(id);

@@ -4,4 +4,4 @@
  * Bump this value when preparing a pull request. It is intentionally separate
  * from the native Fake Data dataset version.
  */
-export const APP_VERSION = '1.16.2';
+export const APP_VERSION = '1.17.0';

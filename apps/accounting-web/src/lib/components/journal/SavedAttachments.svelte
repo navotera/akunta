@@ -1,5 +1,6 @@
 <script lang="ts">
   import { attachmentApi, type Attachment } from '$lib/api/attachment.js';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   interface Props {
     attachments: Attachment[];
@@ -51,7 +52,16 @@
   });
 
   async function deleteAttachment(attachment: Attachment): Promise<void> {
-    if (!onDeleteAttachment || !window.confirm(`Hapus lampiran "${attachment.filename}"?`)) return;
+    if (
+      !onDeleteAttachment ||
+      !(await confirmDialog({
+        title: 'Hapus lampiran?',
+        message: `Lampiran "${attachment.filename}" akan dihapus.`,
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
 
     error = null;
     deletingAttachmentId = attachment.id;

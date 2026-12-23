@@ -27,6 +27,7 @@
   import { toast, toastApiError } from '$lib/stores/toast.svelte.js';
   import NoteRichTextEditor from '$lib/components/documentation/NoteRichTextEditor.svelte';
   import NoteRichTextView from '$lib/components/documentation/NoteRichTextView.svelte';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   let activeTab = $state<'tutorial' | 'notes'>('tutorial');
   let activeArticleId = $state('overview');
@@ -305,9 +306,17 @@
 
   async function deleteNote(note: DocumentationNote) {
     const childWarning = note.children.length
-      ? ' Seluruh submenu di dalamnya juga akan dihapus.'
-      : '';
-    if (!window.confirm(`Hapus “${note.title}”?${childWarning}`)) return;
+      ? 'Seluruh submenu di dalamnya juga akan dihapus.'
+      : undefined;
+    if (
+      !(await confirmDialog({
+        title: `Hapus “${note.title}”?`,
+        message: childWarning,
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
 
     try {
       await documentationNoteApi.destroy(note.id, tenant.id);

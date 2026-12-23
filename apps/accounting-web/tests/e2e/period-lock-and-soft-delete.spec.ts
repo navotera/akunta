@@ -235,8 +235,16 @@ for (const viewport of [
       const state = await mockPeriodWorkflow(page, { status: 'closed' });
       await page.goto(`/akun?review_account_id=${ACCOUNT}`);
       await expect(page.getByRole('dialog')).toContainText('soft delete');
-      page.once('dialog', (dialog) => void dialog.accept());
+      // Escape answers only the confirmation; the account form underneath stays open.
       await page.getByRole('button', { name: 'Hapus', exact: true }).click();
+      await expect(page.getByTestId('app-dialog-cancel')).toBeFocused();
+      await page.screenshot({ path: testInfo.outputPath('confirm-dialog.png') });
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('app-dialog')).toHaveCount(0);
+      await expect(page.getByRole('dialog')).toContainText('soft delete');
+      await expect(page.getByTestId('account-delete-blocked')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Hapus', exact: true }).click();
+      await page.getByTestId('app-dialog-confirm').click();
       await expect(page.getByTestId('account-delete-blocked')).toContainText('Terdapat 1 jurnal');
       await expect(page.getByTestId('account-delete-blocked')).toBeInViewport();
       await expect(page.getByTestId('account-soft-delete-inactive')).toBeInViewport();
@@ -249,8 +257,8 @@ for (const viewport of [
         path: testInfo.outputPath('inactive-reference-confirmation.png'),
         fullPage: false,
       });
-      page.once('dialog', (dialog) => void dialog.accept());
       await page.getByTestId('account-soft-delete-inactive').click();
+      await page.getByTestId('app-dialog-confirm').click();
       await expect(page.getByRole('row').filter({ hasText: 'Kas Lama' })).toHaveCount(0);
       expect(state.isArchived()).toBe(true);
       await page.goto(`/journals/${JOURNAL}`);

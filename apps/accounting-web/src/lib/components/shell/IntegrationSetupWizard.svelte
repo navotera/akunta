@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ecopaIntegrationApi, type EcopaIntegrationStatus } from '$lib/api/ecopa-integration.js';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   let { onActivated } = $props<{ onActivated?: () => void }>();
 
@@ -53,7 +54,15 @@
   }
 
   async function cancelRegistration() {
-    if (!window.confirm('Batalkan setup integrasi dan mulai dari awal?')) return;
+    if (
+      !(await confirmDialog({
+        title: 'Batalkan setup integrasi?',
+        message: 'Setup akan dimulai dari awal.',
+        confirmLabel: 'Batalkan Setup',
+        danger: true,
+      }))
+    )
+      return;
 
     cancelling = true;
     error = null;

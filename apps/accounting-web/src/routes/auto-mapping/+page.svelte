@@ -22,6 +22,7 @@
   import { tenant } from '$lib/stores/tenant.svelte.js';
   import { can } from '$lib/stores/permissions.svelte.js';
   import { formatDateTime } from '$lib/utils/date.js';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   let rows = $state<AutoMappingRaw[]>([]);
   let activeTab = $state<'mapped' | 'raw'>('mapped');
@@ -160,7 +161,15 @@
 
   async function removeEntityLink(link: AutoMappingEntityLink) {
     if (!can('automapping.entity_link.manage')) return;
-    if (!confirm(`Hapus pemetaan ${link.app.code} / ${link.source_entity_id}?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Hapus pemetaan?',
+        message: `Pemetaan ${link.app.code} / ${link.source_entity_id} akan dihapus.`,
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
     const entityId = tenant.id;
     if (!entityId) return;
     linkBusy = true;

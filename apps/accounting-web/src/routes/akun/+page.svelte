@@ -27,6 +27,7 @@
   import Combobox, { type ComboOption } from '$lib/components/ui/Combobox.svelte';
   import PermissionNotice from '$lib/components/ui/PermissionNotice.svelte';
   import { readOnlyNotice } from '$lib/utils/permission-feedback.js';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   type ViewMode = 'list' | 'tree' | 'tview';
 
@@ -384,11 +385,14 @@
 
   async function destroy(a: Account, confirmInactiveUsage = false) {
     if (
-      !confirm(
-        confirmInactiveUsage
-          ? `Hapus akun ${a.code} — ${a.name}? Referensi jurnal pada periode nonaktif atau ditutup tetap tersimpan. Akun tidak lagi tampil di pilihan debit/kredit.`
-          : `Hapus akun ${a.code} — ${a.name}? Penggunaan akun pada jurnal akan diperiksa terlebih dahulu.`,
-      )
+      !(await confirmDialog({
+        title: `Hapus akun ${a.code} — ${a.name}?`,
+        message: confirmInactiveUsage
+          ? `Referensi jurnal pada periode nonaktif atau ditutup tetap tersimpan. Akun tidak lagi tampil di pilihan debit/kredit.`
+          : `Penggunaan akun pada jurnal akan diperiksa terlebih dahulu.`,
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
     )
       return;
     deletionError = null;

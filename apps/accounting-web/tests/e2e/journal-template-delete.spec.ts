@@ -130,8 +130,9 @@ for (const role of ['operator', 'supervisor', 'workspace_assistant']) {
     await page.goto('/dashboard');
     await expect(page).toHaveURL('/journals/new?as_template=1');
     await page.getByTestId('template-name').fill('Template grant');
-    page.once('dialog', (dialog) => void dialog.accept('TPL-GRANT'));
     await page.getByTestId('save-as-template').click();
+    await page.getByTestId('app-dialog-input').fill('TPL-GRANT');
+    await page.getByTestId('app-dialog-confirm').click();
     await expect(page).toHaveURL('/template-jurnal');
     expect(saved).toMatchObject({ code: 'TPL-GRANT', name: 'Template grant' });
     await expect(page.getByRole('button', { name: '+ Template Baru', exact: true })).toBeVisible();
@@ -178,19 +179,43 @@ test('opens the existing template detail form and deletes from its footer after 
   const deleteButton = page.getByTestId('delete-template');
   await expect(deleteButton).toBeVisible();
 
-  page.once('dialog', (dialog) => void dialog.dismiss());
   await deleteButton.click();
+  await page.getByTestId('app-dialog-cancel').click();
   expect(deleteTenants).toEqual([]);
   await expect(page).toHaveURL(DETAIL_URL);
 
-  page.once('dialog', async (dialog) => {
-    expect(dialog.message()).toContain(TEMPLATE.name);
-    await dialog.accept();
-  });
   await deleteButton.click();
+  await expect(page.getByTestId('app-dialog')).toContainText(TEMPLATE.name);
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(page).toHaveURL('/template-jurnal');
   expect(deleteTenants).toEqual([ENTITY_ID]);
   await expect(page.getByText(TEMPLATE.name, { exact: true })).toHaveCount(0);
+});
+
+test('asks for the template code in a dialog and saves only after it is submitted', async ({
+  page,
+}) => {
+  await mockTemplateApi(page);
+  const saved: Array<Record<string, unknown>> = [];
+  await page.route('**/api/v1/spa/journal-templates', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    saved.push(route.request().postDataJSON());
+    await route.fulfill({ status: 201, json: { data: TEMPLATE } });
+  });
+  await page.goto('/journals/new?as_template=1');
+  await page.getByTestId('template-name').fill('Template dialog');
+  await page.getByTestId('save-as-template').click();
+  await expect(page.getByTestId('app-dialog-input')).toBeFocused();
+  await expect(page.getByTestId('app-dialog-input')).toHaveValue(/^TPL-/);
+  await page.getByTestId('app-dialog-cancel').click();
+  expect(saved).toEqual([]);
+
+  await page.getByTestId('save-as-template').click();
+  await page.getByTestId('app-dialog-input').fill('TPL-DIALOG');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/template-jurnal');
+  expect(saved).toHaveLength(1);
+  expect(saved[0]).toMatchObject({ code: 'TPL-DIALOG', name: 'Template dialog' });
 });
 
 test('keeps the detail form open and shows the API error when a recurring schedule uses the template', async ({
@@ -199,8 +224,8 @@ test('keeps the detail form open and shows the API error when a recurring schedu
   const deleteTenants = await mockTemplateApi(page, 409);
   await page.goto(DETAIL_URL);
   await expect(page.getByTestId('template-name')).toHaveValue(TEMPLATE.name);
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByTestId('delete-template').click();
+  await page.getByTestId('app-dialog-confirm').click();
 
   await expect(page.getByTestId('form-banner')).toContainText(RECURRING_MESSAGE);
   await expect(page).toHaveURL(DETAIL_URL);

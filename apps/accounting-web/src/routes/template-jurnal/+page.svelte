@@ -32,6 +32,7 @@
     notifyPermissionDenied,
     permissionDeniedMessage,
   } from '$lib/utils/permission-feedback.js';
+  import { alertDialog, confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   interface LineDraft {
     account_id: string;
@@ -216,13 +217,21 @@
   }
 
   async function destroy(s: JournalTemplateSummary) {
-    if (!confirm(`Hapus template ${s.name}?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Hapus template?',
+        message: `Template ${s.name} akan dihapus.`,
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
     try {
       await templateApi.destroy(s.id);
       closeForm();
       if (tenant.id) await load(tenant.id);
     } catch (e) {
-      alert(e instanceof Error ? e.message : String(e));
+      void alertDialog(e instanceof Error ? e.message : String(e));
     }
   }
 

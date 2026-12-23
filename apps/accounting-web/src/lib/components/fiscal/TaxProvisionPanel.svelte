@@ -11,6 +11,7 @@
     saveJournalDraft,
     type JournalDraftRow,
   } from '$lib/stores/journalDraft.js';
+  import { confirmDialog } from '$lib/stores/dialogs.svelte.js';
 
   interface Props {
     report: FiscalReconciliationData;
@@ -153,7 +154,13 @@
     }
     if (
       hasMeaningfulDraft() &&
-      !window.confirm('Form jurnal memiliki draft yang belum selesai. Ganti dengan jurnal ini?')
+      !(await confirmDialog({
+        title: 'Ganti draft jurnal?',
+        message:
+          'Form jurnal memiliki draft yang belum selesai. Draft tersebut akan diganti dengan jurnal ini.',
+        confirmLabel: 'Ganti Draft',
+        danger: true,
+      }))
     ) {
       return;
     }

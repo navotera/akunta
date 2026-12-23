@@ -178,8 +178,8 @@ test('Organization Owner manages organisation templates but never sees Branding'
     template_key: 'teknologi',
   });
 
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByTestId('coa-template-delete').first().click();
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(page.getByText('Template "Teknologi kami" dihapus.')).toBeVisible();
   expect(calls.some((call) => call.method === 'DELETE')).toBe(true);
 });

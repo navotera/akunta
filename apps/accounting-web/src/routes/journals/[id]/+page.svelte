@@ -20,6 +20,7 @@
   import { ApiError } from '$lib/api/client.js';
   import { formatMessageDates } from '$lib/utils/date.js';
   import Decimal from 'decimal.js';
+  import { confirmDialog, promptDialog } from '$lib/stores/dialogs.svelte.js';
 
   const JOURNAL_ATTACHABLE_TYPE = 'App\\Models\\Journal';
 
@@ -353,7 +354,11 @@
 
   async function rejectReview(payload: FormPayload) {
     if (!detail) return;
-    const note = window.prompt('Catatan revisi untuk accountant:');
+    const note = await promptDialog({
+      title: 'Minta revisi jurnal',
+      label: 'Catatan revisi untuk accountant',
+      confirmLabel: 'Kirim',
+    });
     if (!note?.trim()) return;
     saving = true;
     serverErrors = null;
@@ -396,7 +401,14 @@
   }
 
   async function cancelReview() {
-    if (!detail || !window.confirm('Batalkan pengajuan review dan kembalikan jurnal ke Draft?'))
+    if (
+      !detail ||
+      !(await confirmDialog({
+        title: 'Batalkan pengajuan review?',
+        message: 'Jurnal akan dikembalikan ke Draft.',
+        confirmLabel: 'Kembalikan ke Draft',
+      }))
+    )
       return;
 
     saving = true;
@@ -412,7 +424,17 @@
   }
 
   async function deleteJournal() {
-    if (!detail || !canDeleteJournal || !window.confirm('Pindahkan jurnal ini ke Trashed?')) return;
+    if (
+      !detail ||
+      !canDeleteJournal ||
+      !(await confirmDialog({
+        title: 'Hapus jurnal?',
+        message: 'Jurnal ini akan dipindahkan ke Trashed.',
+        confirmLabel: 'Hapus',
+        danger: true,
+      }))
+    )
+      return;
 
     saving = true;
     serverErrors = null;
