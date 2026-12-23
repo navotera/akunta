@@ -290,25 +290,12 @@ menggantikan pembatasan profil Inspector pada UI.
 
 ### Unduh PDF dan pembanding periode laporan
 
-**Unduhan (PDF dan Excel) tidak memerlukan izin tersendiri.** Siapa pun yang dapat
-membuka laporan (`report.read`) atau Dashboard (`dashboard.read`) dapat mengunduhnya,
-termasuk Inspector Fiskal untuk laporan buku Fiskal. Izin lama `report.export_pdf`
-dihapus dari katalog; kode yang masih tersimpan pada override atau custom role diabaikan.
-
-Pembanding periode tetap memakai izin pada kelompok **Dashboard dan Laporan**, yang
-bergantung pada `report.read`:
-
-| Kode | Fungsi | Supervisor | Operator | Inspector Fiskal |
-|---|---|---|---|---|
-| `report.compare` | Centang **Bandingkan periode sebelumnya** pada tiga laporan (layar dan PDF) | bawaan | tidak | tidak pernah |
-
-Profil Inspector (termasuk salinannya) tidak memiliki izin pembanding: backend menolak
-`PUT permission-management` yang mencoba memberikannya dan `allows()` menolaknya
-sebelum role dihitung. Karena pembanding memerlukan akses ke kedua buku, UI juga
-menyembunyikannya bagi profil Inspector walau kodenya ikut tercentang. Izin ini
-tidak otomatis diberikan pada custom role atau override yang sudah tersimpan; admin
-menambahkannya lewat Role Management, dan **Restore to Default** memulihkan bawaan
-Supervisor.
+**Unduhan (PDF dan Excel) dan pembanding periode tidak memerlukan izin tersendiri.**
+Siapa pun yang dapat membuka laporan (`report.read`) dapat mengunduhnya dan mencentang
+**Bandingkan periode sebelumnya**; ringkasan Dashboard dapat diunduh dengan
+`dashboard.read`. Inspector Fiskal termasuk, hanya untuk buku Fiskal. Izin lama
+`report.export_pdf` dan `report.compare` dihapus dari katalog; kode yang masih tersimpan
+pada override atau custom role diabaikan.
 
 Batas keamanan: PDF dibuat di browser dari data yang sudah tampil, dan pembanding hanya
 memanggil endpoint laporan yang sama dengan tanggal periode sebelumnya. Kelima endpoint

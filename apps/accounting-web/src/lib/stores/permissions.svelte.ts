@@ -67,11 +67,6 @@ export function activeRoles(): string[] {
   return auth.user?.tenants.find((item) => item.id === tenant.id)?.roles ?? auth.user?.roles ?? [];
 }
 
-/** Comparison with the previous period: needs `report.compare` and access to both books. */
-export function canCompareReports(): boolean {
-  return can('report.compare') && !isFiscalInspector();
-}
-
 export function isFiscalInspector(): boolean {
   return (
     auth.user?.tenants.find((item) => item.id === tenant.id)?.is_fiscal_inspector ??
