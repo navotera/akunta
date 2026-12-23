@@ -318,6 +318,20 @@ test('resubmits a changed revision for review even when the user can post', asyn
   expect(mutations).toEqual(['submit', 'save', 'submit']);
 });
 
+test('confirms a saved revision that still needs to be resubmitted', async ({ page }) => {
+  const mutations: string[] = [];
+  await mockJournals(page, [...revisionPermissions, 'journal.post'], false, 'operator', {
+    status: 'rejected',
+    mutations,
+  });
+  await page.goto(`/journals/${IDS[0]}`);
+  await page.getByTestId('journal-memo').fill('Memo disesuaikan.');
+  await expect(page.getByTestId('save-draft')).toHaveText('Simpan Perubahan');
+  await page.getByTestId('save-draft').click();
+  await expect(page.getByText('Perubahan tersimpan. Pilih Ajukan Kembali')).toBeVisible();
+  expect(mutations).toEqual(['save']);
+});
+
 test('resubmits an attachment-only revision without rewriting the journal', async ({ page }) => {
   const mutations: string[] = [];
   await mockJournals(
