@@ -156,10 +156,7 @@
       step = 4;
     } catch (e) {
       if (await redirectIfInstallationCompleted(e)) return;
-      error =
-        e instanceof ApiError
-          ? JSON.stringify((e.body as { errors?: unknown })?.errors ?? e.body)
-          : (e as Error).message;
+      error = (e as Error).message;
     } finally {
       busy = false;
     }

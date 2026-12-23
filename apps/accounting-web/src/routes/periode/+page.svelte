@@ -147,11 +147,7 @@
       closeForm();
       await load();
     } catch (e) {
-      const msg =
-        e instanceof ApiError
-          ? JSON.stringify((e.body as { errors?: unknown })?.errors ?? e.body)
-          : (e as Error).message;
-      void alertDialog(msg);
+      void alertDialog(e instanceof Error ? e.message : String(e), 'Periode tidak dapat ditutup');
     }
   }
 
@@ -212,11 +208,7 @@
       closeForm();
       await load();
     } catch (e) {
-      const msg =
-        e instanceof ApiError
-          ? JSON.stringify((e.body as { errors?: unknown })?.errors ?? e.body)
-          : (e as Error).message;
-      void alertDialog(msg);
+      void alertDialog(e instanceof Error ? e.message : String(e), 'Periode tidak dapat dihapus');
     }
   }
 

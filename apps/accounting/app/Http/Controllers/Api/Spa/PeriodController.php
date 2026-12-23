@@ -126,7 +126,7 @@ class PeriodController extends Controller
 
         if (Journal::withTrashed()->where('entity_id', $entity->id)->where('period_id', $period->id)->exists()) {
             throw ValidationException::withMessages([
-                'period' => 'Period contains journals; cannot delete.',
+                'period' => 'Periode ini berisi jurnal sehingga tidak dapat dihapus.',
             ]);
         }
 
@@ -192,7 +192,7 @@ class PeriodController extends Controller
 
         if ($exists) {
             throw ValidationException::withMessages([
-                'start_date' => 'Period overlaps an existing period.',
+                'start_date' => 'Rentang tanggal bertumpuk dengan periode lain.',
             ]);
         }
     }
