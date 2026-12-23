@@ -118,11 +118,17 @@ function customColorKey(workspaceId: string): string {
   return `${CUSTOM_COLOR_PREFIX}${workspaceId}`;
 }
 
-export function workspaceThemes(): Array<{ value: WorkspaceTheme; label: string; color: string }> {
+export function workspaceThemes(): Array<{
+  value: WorkspaceTheme;
+  label: string;
+  color: string;
+  primary: string;
+}> {
   return Object.entries(themes).map(([value, theme]) => ({
     value: value as WorkspaceTheme,
     label: theme.label,
     color: theme.gradient,
+    primary: theme.primary,
   }));
 }
 

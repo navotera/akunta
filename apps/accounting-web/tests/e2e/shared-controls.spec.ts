@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOption } from './support/select';
 
 const ENTITY_ID = '01J00000000000000000000F01';
 
@@ -163,4 +164,42 @@ test('filters auto mapping by a date shown in the workspace format', async ({ pa
   await filter.click();
   await page.getByRole('button', { name: 'Hari ini', exact: true }).click();
   await expect(filter).toHaveText('20 Mei 2026');
+});
+
+test('keeps the workspace theme and the custom color in step', async ({ page }, testInfo) => {
+  await setup(page);
+  let created: Record<string, unknown> | undefined;
+  await page.route('**/api/v1/spa/workspaces', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    created = route.request().postDataJSON();
+    await route.fulfill({ status: 201, json: { data: { id: 'baru', ...created } } });
+  });
+  await page.goto('/settings?section=workspace');
+  await page.getByRole('button', { name: '+ Workspace', exact: true }).click();
+  const theme = page.getByTestId('workspace-theme');
+  const color = page.getByTestId('workspace-custom-color');
+  await expect(theme).toHaveText('Ocean');
+  await expect(color).toHaveValue('#1b84ff');
+
+  await chooseOption(theme, 'Forest');
+  await expect(color).toHaveValue('#10b981');
+  await page.screenshot({ path: testInfo.outputPath('theme-preset.png') });
+
+  // Choosing Custom starts from the color on screen.
+  await chooseOption(theme, 'Custom');
+  await expect(color).toHaveValue('#10b981');
+
+  // A color that belongs to a preset selects that preset; any other color is Custom.
+  await color.fill('#f97316');
+  await expect(theme).toHaveText('Sunset');
+  await color.fill('#3b5a80');
+  await expect(theme).toHaveText('Custom');
+  await page.screenshot({ path: testInfo.outputPath('theme-custom.png') });
+
+  await page.getByLabel('Nama workspace').fill('Vantage');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^(Simpan|Buat|Tambah)/ })
+    .click();
+  await expect.poll(() => created?.theme_color).toBe('#3b5a80');
 });
