@@ -4,6 +4,8 @@
 
 :root {
   color-scheme: light;
+  /* Height of what stays on top while scrolling: topbar (3.5rem) + workspace tabs (2.75rem). */
+  --ak-sticky-top: 6.25rem;
   --m-primary: #1b84ff;
   --m-primary-light: #eff6ff;
   --m-primary-active: #056ee9;
@@ -275,9 +277,12 @@ table .tabnum.ak-dim,
 
 /* Internal workspace tabs — browser-like navigation inside the application. */
 .ak-workspace-tabs {
+  position: sticky;
+  top: 3.5rem;
+  z-index: 11;
   display: flex;
   align-items: stretch;
-  min-height: 2.75rem;
+  height: 2.75rem;
   border-bottom: 1px solid var(--m-border);
   background: var(--m-bg-card);
   padding: 0 1.5rem;

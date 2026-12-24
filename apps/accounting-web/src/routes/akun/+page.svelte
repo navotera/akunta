@@ -636,7 +636,7 @@
     </div>
   {:else if viewMode === 'list'}
     <div
-      class="max-h-[calc(100vh-14rem)] overflow-auto overscroll-contain rounded-lg border border-border-default bg-card-bg shadow-xs"
+      class="relative max-h-[calc(100vh-14rem)] overflow-auto overscroll-contain rounded-lg border border-border-default bg-card-bg shadow-xs"
     >
       <table class="ak-table">
         <thead>

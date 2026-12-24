@@ -746,7 +746,10 @@
       {/if}
 
       <!-- Main: debit + credit panels + lampiran -->
-      <div id="journal-account-entries" class="xl:col-span-9 flex flex-col gap-4 scroll-mt-24">
+      <div
+        id="journal-account-entries"
+        class="xl:col-span-9 flex flex-col gap-4 scroll-mt-[calc(var(--ak-sticky-top)+1rem)]"
+      >
         <section
           class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs"
           data-testid="debit-panel"
@@ -938,7 +941,9 @@
       </div>
 
       <!-- Sidebar -->
-      <aside class="xl:col-span-3 flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
+      <aside
+        class="xl:col-span-3 flex flex-col gap-4 xl:sticky xl:top-[calc(var(--ak-sticky-top)+1rem)] xl:self-start"
+      >
         <section class="rounded-lg border border-border-default bg-card-bg p-4 shadow-xs">
           <div class="flex flex-col gap-3">
             {#if !templateMode}

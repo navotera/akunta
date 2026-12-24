@@ -77,7 +77,10 @@ export function createListReturn<T>(
         ancestor.scrollTop += bounds.bottom - viewport.bottom;
     }
     const visibleBounds = target.getBoundingClientRect();
-    if (visibleBounds.top < 0 || visibleBounds.bottom > innerHeight) {
+    // The topbar and tabs stay on top of the page, so a row under them is not visible.
+    const covered = () =>
+      document.querySelector('.ak-workspace-tabs')?.getBoundingClientRect().bottom ?? 0;
+    if (visibleBounds.top < covered() || visibleBounds.bottom > innerHeight) {
       window.scrollTo(
         window.scrollX,
         window.scrollY + visibleBounds.top - (innerHeight - visibleBounds.height) / 2,
@@ -98,7 +101,7 @@ export function createListReturn<T>(
       const bounds = target.getBoundingClientRect();
       let left = Math.max(0, bounds.left),
         right = Math.min(innerWidth, bounds.right);
-      let top = Math.max(0, bounds.top),
+      let top = Math.max(covered(), bounds.top),
         bottom = Math.min(innerHeight, bounds.bottom);
       for (let ancestor = target.parentElement; ancestor; ancestor = ancestor.parentElement) {
         const style = getComputedStyle(ancestor);
