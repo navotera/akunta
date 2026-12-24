@@ -98,3 +98,29 @@ test('a permission denial replaces page content while preserving the left menu',
   await expect(page.getByTestId('access-denied-content')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Periode Akuntansi' })).toBeVisible();
 });
+
+test('a refused /me shows the reason once instead of retrying forever', async ({ page }) => {
+  let meRequests = 0;
+  await page.addInitScript((entityId) => {
+    localStorage.setItem('akunta.active_entity_id', entityId);
+  }, ENTITY_ID);
+  await page.route('**/api/v1/**', async (route) => {
+    if (new URL(route.request().url()).pathname === '/api/v1/me') {
+      meRequests += 1;
+      await route.fulfill({
+        status: 403,
+        json: { message: 'Tenant tidak dapat ditentukan untuk sesi ini.' },
+      });
+      return;
+    }
+    await route.fulfill({ json: { data: [] } });
+  });
+
+  await page.goto('/dashboard?resume=1');
+
+  await expect(page.getByTestId('access-denied-content')).toContainText(
+    'Tenant tidak dapat ditentukan untuk sesi ini.',
+  );
+  await page.waitForTimeout(1000);
+  expect(meRequests).toBe(1);
+});

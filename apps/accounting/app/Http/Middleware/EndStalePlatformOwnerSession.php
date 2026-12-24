@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\PlatformOwner;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Ends a web session whose Ecopa `platform_admin` claim is no longer current.
+ * Ends a web session whose Ecopa claims are missing or no longer current.
  *
  * The SSO login stores the signed claim both in the session
  * (`ecopa.platform_admin`) and on the user (`users.ecopa_platform_admin`).
@@ -22,14 +23,17 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * The claim belongs to the account that signed in through Ecopa. While an
  * admin impersonates someone, that is the impersonator, not Auth::user().
- * Sessions without the claim (local login, sessions created before the claim
- * was stored) are left alone; they never carry Platform Owner rights.
+ * An SSO session always carries `ecopa.app_role`. An Ecopa user without it was
+ * restored by a remember-me cookie after the session expired: signed in, but
+ * with no organisation, so every request would be refused with 403. Ending it
+ * sends the browser through SSO again, which rebuilds the claims. Local logins
+ * (standalone mode, or a user not linked to Ecopa) are left alone.
  */
 class EndStalePlatformOwnerSession
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->hasSession() || ! $request->session()->has('ecopa.platform_admin')) {
+        if (! $request->hasSession()) {
             return $next($request);
         }
 
@@ -39,6 +43,13 @@ class EndStalePlatformOwnerSession
         }
 
         $session = $request->session();
+        if (! $session->has('ecopa.app_role') && $user->main_tier_user_id !== null && PlatformOwner::ecopaMode()) {
+            return $this->end($request, 'Sesi Anda sudah berakhir. Silakan masuk kembali.');
+        }
+        if (! $session->has('ecopa.platform_admin')) {
+            return $next($request);
+        }
+
         $impersonatorId = $session->get('impersonator_id');
         $signedInUser = is_string($impersonatorId) && $impersonatorId !== ''
             ? User::query()->find($impersonatorId)
@@ -51,11 +62,14 @@ class EndStalePlatformOwnerSession
             return $next($request);
         }
 
-        Auth::guard('web')->logout();
-        $session->invalidate();
-        $session->regenerateToken();
+        return $this->end($request, 'Status Platform Owner Anda di Ecopa berubah. Silakan masuk kembali.');
+    }
 
-        $message = 'Status Platform Owner Anda di Ecopa berubah. Silakan masuk kembali.';
+    private function end(Request $request, string $message): Response
+    {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return $request->expectsJson()
             ? response()->json(['error' => 'session_expired', 'message' => $message], 401)
