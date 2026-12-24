@@ -685,6 +685,10 @@ table .tabnum.ak-dim,
 .bg-sidebar-bg {
   background: var(--m-sidebar-gradient, var(--m-sidebar-bg));
 }
+.ak-sidebar nav {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--m-sidebar-text) 30%, transparent) transparent;
+}
 .ak-sidebar-search {
   border: 1px solid color-mix(in srgb, var(--m-sidebar-text) 18%, transparent);
   background: color-mix(in srgb, var(--m-sidebar-text) 6%, transparent);

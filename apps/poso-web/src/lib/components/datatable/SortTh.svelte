@@ -1,7 +1,7 @@
 <script lang="ts" generics="T extends Record<string, any>">
   import { untrack, type Snippet } from 'svelte';
   import type { Field, TableHandler } from '@vincjo/datatables';
-  import { sorterFor } from './table.svelte';
+  import { resetSort, sorterFor } from './table.svelte';
 
   let {
     table,
@@ -20,6 +20,12 @@
   } = $props();
 
   const sort = untrack(() => sorterFor(table, name, field));
+
+  // Ascending, descending, then back to the default order.
+  function toggle() {
+    if (sort.direction === 'desc') resetSort(table);
+    else sort.set();
+  }
 </script>
 
 <th
@@ -34,7 +40,7 @@
   <button
     type="button"
     class="relative inline [text-transform:inherit] tracking-[inherit] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
-    onclick={() => sort.set()}
+    onclick={toggle}
   >
     {@render children()}
     <svg

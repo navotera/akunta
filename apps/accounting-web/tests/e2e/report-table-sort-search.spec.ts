@@ -274,6 +274,7 @@ test('Laba Rugi searches and sorts every section in single and comparison views'
     await expect(page.getByText('Umum Pendapatan')).toHaveCount(0);
     expect(await totals.allInnerTexts()).toEqual(totalsBefore);
 
+    const defaultOrder = await rowLabels(page);
     await amount.getByRole('button').click();
     await expect(amount).toHaveAttribute('aria-sort', 'ascending');
     await expect
@@ -315,6 +316,11 @@ test('Laba Rugi searches and sorts every section in single and comparison views'
         'Laba Kotor',
         'Laba Bersih (YTD)',
       ]);
+
+    // The third click restores every section, not only the first.
+    await amount.getByRole('button').click();
+    await expect(amount).toHaveAttribute('aria-sort', 'none');
+    expect(await rowLabels(page)).toEqual(defaultOrder);
 
     await search.fill('tidak cocok');
     await expect(note).toContainText('0 akun cocok');

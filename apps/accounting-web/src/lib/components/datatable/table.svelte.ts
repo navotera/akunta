@@ -18,6 +18,7 @@ interface Sorter {
 const COLLATION = { locales: 'id-ID', options: { numeric: true, sensitivity: 'base' } } as const;
 const sorters = new WeakMap<TableHandler<any>, Map<string, Sorter>>();
 const pending = new WeakMap<TableHandler<any>, TableState>();
+const sources = new WeakMap<TableHandler<any>, () => Row[]>();
 
 /**
  * Must be called during component init. The page's own state stays the single
@@ -29,6 +30,7 @@ export function useDataTable<T extends Row>(
   { rowsPerPage = 50 }: { rowsPerPage?: number } = {},
 ): TableHandler<T> {
   const table = new TableHandler<T>(source(), { rowsPerPage });
+  sources.set(table, source);
   $effect(() => {
     const rows = source();
     untrack(() => {
@@ -65,6 +67,13 @@ export function sorterFor<T extends Row>(table: TableHandler<T>, name: string, f
     byName.set(name, sorter);
   }
   return sorter.builder;
+}
+
+/** Back to the order the page supplied, on page 1; the library's own clear keeps the last sort's rows. */
+export function resetSort(table: TableHandler<any>) {
+  table.clearSort();
+  table.setRows(sources.get(table)?.() ?? []);
+  table.setPage(1);
 }
 
 export function tableState(table: TableHandler<any>): TableState {

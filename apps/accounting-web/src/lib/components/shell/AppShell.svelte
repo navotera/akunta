@@ -466,7 +466,7 @@
 <div class="flex min-h-screen bg-page-bg">
   <!-- Sidebar — matches Filament fi-sidebar slim 240px / Metronic Demo3 light -->
   <aside
-    class="ak-sidebar hidden w-60 shrink-0 flex-col border-r border-border-default bg-sidebar-bg md:flex"
+    class="ak-sidebar sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border-default bg-sidebar-bg md:flex"
   >
     <a
       href={can('dashboard.read') ? '/dashboard' : can('journal.read') ? '/journals' : '/settings'}
@@ -509,7 +509,7 @@
       <kbd class="rounded px-1.5 py-0.5 text-[0.65rem] font-medium">⌘K</kbd>
     </button>
 
-    <nav class="flex-1 overflow-y-auto py-3">
+    <nav class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
       {#each visibleGroups as g (g.title)}
         {@const groupOpen = isGroupOpen(g.title)}
         <Collapsible.Root
@@ -663,7 +663,7 @@
                       <button
                         type="button"
                         class="ak-nav-item ak-eco-item"
-                        style="background: transparent; width: 100%; text-align: left; cursor: {app.url
+                        style="background: transparent; width: calc(100% - 0.5rem); margin-right: 0; padding-right: 0.35rem; text-align: left; cursor: {app.url
                           ? 'pointer'
                           : 'default'};"
                         onclick={() => openApp(app)}

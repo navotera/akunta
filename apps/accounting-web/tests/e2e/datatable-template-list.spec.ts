@@ -59,6 +59,7 @@ test('Template Jurnal pages, sorts by header and keeps both after opening a row'
   await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(50, { timeout: 20_000 });
   await expect(page.getByText('Halaman 1 dari 2')).toBeVisible();
 
+  const defaultOrder = await names(page);
   const nameHeader = page.getByRole('columnheader', { name: 'Nama' });
   await nameHeader.getByRole('button').click();
   await expect(nameHeader).toHaveAttribute('aria-sort', 'ascending');
@@ -66,6 +67,16 @@ test('Template Jurnal pages, sorts by header and keeps both after opening a row'
   await nameHeader.getByRole('button').click();
   await expect(nameHeader).toHaveAttribute('aria-sort', 'descending');
   expect((await names(page))[0]).toBe('Template 60');
+
+  // The third click returns to page 1 of the default order; a fourth starts over.
+  await page.getByRole('button', { name: 'Berikutnya' }).click();
+  await nameHeader.getByRole('button').click();
+  await expect(nameHeader).toHaveAttribute('aria-sort', 'none');
+  await expect(page.getByText('Halaman 1 dari 2')).toBeVisible();
+  expect(await names(page)).toEqual(defaultOrder);
+  await nameHeader.getByRole('button').click();
+  await expect(nameHeader).toHaveAttribute('aria-sort', 'ascending');
+  await nameHeader.getByRole('button').click();
 
   await page.getByRole('button', { name: 'Berikutnya' }).click();
   await expect(page.getByText('Halaman 2 dari 2')).toBeVisible();
@@ -93,4 +104,33 @@ test('Template Jurnal rows per page', async ({ page }) => {
   await chooseOption(page.getByTestId('template-per-page'), '10');
   await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(10);
   await expect(page.getByText('Halaman 1 dari 6')).toBeVisible();
+});
+
+test('the sidebar stays in view and scrolls its own menu', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1100, height: 480 });
+  await mockApi(page);
+  await page.goto('/template-jurnal');
+  await expect(page.locator('tbody tr[data-return-row]')).toHaveCount(50, { timeout: 20_000 });
+  const sidebar = page.locator('.ak-sidebar');
+  const menu = sidebar.locator('nav');
+  for (const group of ['Master', 'Bantuan', 'Ekosistem'])
+    await sidebar.getByRole('button', { name: group, exact: true }).click();
+
+  // Scrolling the content leaves the sidebar, its search and its footer in place.
+  await page.mouse.move(700, 300);
+  await page.mouse.wheel(0, 900);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(await sidebar.boundingBox()).toMatchObject({ y: 0, height: 480 });
+  await expect(page.getByTestId('palette-trigger')).toBeInViewport();
+  await expect(sidebar.getByText(/^Akunta v/)).toBeInViewport();
+
+  // Scrolling the menu, even past its end, leaves the content where it was.
+  await page.mouse.move(100, 300);
+  await page.mouse.wheel(0, 2000);
+  await expect.poll(() => menu.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.mouse.wheel(0, 2000);
+  await page.screenshot({ path: testInfo.outputPath('sidebar.png') });
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });

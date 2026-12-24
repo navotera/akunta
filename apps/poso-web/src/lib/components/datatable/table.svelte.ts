@@ -13,12 +13,14 @@ const COLLATION = {
   options: { numeric: true, sensitivity: 'base' }
 } as const;
 const sorters = new WeakMap<TableHandler<any>, Map<string, SortBuilder<any>>>();
+const sources = new WeakMap<TableHandler<any>, () => Row[]>();
 
 export function useDataTable<T extends Row>(
   source: () => T[],
   rowsPerPage = 50
 ): TableHandler<T> {
   const table = new TableHandler<T>(source(), { rowsPerPage });
+  sources.set(table, source);
   $effect(() => {
     const rows = source();
     untrack(() => {
@@ -52,6 +54,13 @@ export function sorterFor<T extends Row>(
   });
   byName.set(name, builder);
   return builder;
+}
+
+/** Back to the order the page supplied, on page 1; the library's own clear keeps the last sort's rows. */
+export function resetSort(table: TableHandler<any>) {
+  table.clearSort();
+  table.setRows(sources.get(table)?.() ?? []);
+  table.setPage(1);
 }
 
 export type PagedTable = Pick<
