@@ -50,6 +50,9 @@
     builder: table.createSort(header.field),
   }));
   let loading = $state(true);
+  // While sorting, the current rows stay on screen until the new order arrives.
+  let sorting = $state(false);
+  let loadRequest = 0;
   let total = $state(0);
   let statusCounts = $state<Record<JournalStatusTab, number>>({
     draft: 0,
@@ -331,13 +334,16 @@
     }
   }
 
-  async function load(pageNumber = 1, keepSelection = false) {
+  async function load(pageNumber = 1, keepSelection = false, forSort = false) {
+    const requestId = ++loadRequest;
     horizontalScroll = tableScrollElement?.scrollLeft ?? horizontalScroll;
     if (!keepSelection) {
       clearSelection();
       clearApprovalSelection();
     }
     loading = true;
+    sorting = forSort;
+    if (forSort) highlightBounds = null;
     error = null;
     let scrollAfterLoad = false;
     try {
@@ -348,6 +354,7 @@
         sort: sort?.field,
         direction: sort?.direction,
       });
+      if (requestId !== loadRequest) return;
       table.rows = res.data;
       total = res.meta.total;
       table.currentPage = res.meta.current_page;
@@ -372,9 +379,12 @@
         saveListContext();
       }
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      if (requestId === loadRequest) error = e instanceof Error ? e.message : String(e);
     } finally {
-      loading = false;
+      if (requestId === loadRequest) {
+        loading = false;
+        sorting = false;
+      }
       await tick();
       if (tableScrollElement) tableScrollElement.scrollLeft = horizontalScroll;
       if (scrollAfterLoad) {
@@ -1201,7 +1211,7 @@
     </p>
   {/if}
 
-  {#if loading}
+  {#if loading && !sorting}
     <div class="text-text-muted">Memuat…</div>
   {:else if error}
     <div class="rounded-md border border-danger bg-danger-light p-3 text-sm text-danger">
@@ -1218,7 +1228,10 @@
     {/if}
     <div
       bind:this={tableScrollElement}
-      class="relative overflow-x-auto rounded-lg border border-border-default bg-card-bg shadow-xs"
+      class="relative overflow-x-auto rounded-lg border border-border-default bg-card-bg shadow-xs transition-opacity {sorting
+        ? 'opacity-60 delay-200'
+        : ''}"
+      aria-busy={sorting}
       data-testid="journal-table-scroll"
     >
       <table class="w-full text-sm">
@@ -1263,7 +1276,7 @@
                     // Ascending, descending, then back to the default order (newest date first).
                     if (builder.direction === 'desc') table['sort'] = {} as never;
                     else builder.set();
-                    void load(1, true);
+                    void load(1, true, true);
                   }}
                 >
                   {label}
