@@ -13,6 +13,7 @@ use App\Http\Middleware\VerifyEcopaSignature;
 use App\Jobs\Middleware\RunInTenant;
 use App\Models\Account;
 use App\Models\ApiToken;
+use App\Models\EcopaConfigIntegration;
 use App\Models\Journal;
 use App\Models\Period;
 use App\Models\User;
@@ -20,6 +21,7 @@ use App\Services\AccountingPermissions;
 use App\Support\Tenancy\EachTenant;
 use App\Support\Tenancy\TenantCache;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -101,6 +103,28 @@ it('refuses a session whose organisation has no tenant instead of serving it uns
     $this->getJson('/api/v1/me')->assertOk()->assertJsonCount(0, 'data.tenants')->assertJsonPath('data.organization.state', 'needs_workspace');
     $this->withHeader('X-Tenant-Slug', $this->entity_a->id)->getJson('/api/v1/spa/periods')
         ->assertForbidden()->assertJsonPath('message', 'Workspace organisasi Anda belum disiapkan. Hubungi Organization Owner.');
+});
+
+it('sends an Ecopa user restored by a remember-me cookie back to SSO instead of refusing every request', function () {
+    EcopaConfigIntegration::query()->create(['name' => 'integration_status', 'value' => 'on']);
+    $user = ($this->admin)('Sesi Lama');
+    $user->forceFill(['remember_token' => 'old-token'])->save();
+
+    // The session expired; only the long-lived cookie is left, without any Ecopa claim.
+    $this->withCredentials()
+        ->withCookie(Auth::guard('web')->getRecallerName(), $user->id.'|old-token|x')
+        ->getJson('/api/v1/me')->assertUnauthorized()->assertJsonPath('error', 'session_expired');
+
+    expect($user->fresh()->remember_token)->not->toBe('old-token');
+});
+
+it('keeps a claimless session of a user not linked to Ecopa', function () {
+    EcopaConfigIntegration::query()->create(['name' => 'integration_status', 'value' => 'on']);
+    $user = ($this->admin)('Admin Lokal');
+    $user->forceFill(['main_tier_user_id' => null])->save();
+
+    $this->actingAs($user)->getJson('/api/v1/me')->assertForbidden(); // two tenants, none derivable
+    $this->assertAuthenticatedAs($user);
 });
 
 it('lets an application-wide assignment act only inside its own tenant', function () {

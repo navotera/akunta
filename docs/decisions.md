@@ -1669,6 +1669,12 @@ Keputusan:
      nilai tersimpan pada setiap request dan me-logout sesi yang tidak cocok
      (401 untuk SPA). Saat impersonation, pembandingnya adalah impersonator,
      pemilik klaim SSO. Sesi tanpa klaim (login lokal) tidak terpengaruh.
+   - *Amendment 2026-12-24:* login SSO tidak lagi memakai remember-me. Cookie itu
+     hidup lebih lama daripada sesi (`SESSION_LIFETIME`, dihitung sejak
+     pemakaian terakhir) dan memulihkan user tanpa klaim Ecopa, sehingga tenant
+     tidak dapat ditentukan (403). Dalam mode Ecopa, sesi user tertaut Ecopa
+     tanpa `ecopa.app_role` diakhiri middleware yang sama (401), lalu SPA
+     mengulang SSO. Login lokal dan mode standalone tidak terpengaruh.
 
 Aturan penegakan:
 

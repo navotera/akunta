@@ -121,7 +121,8 @@ class EcopaController extends EcopaAuthController
                 : null,
         ]);
 
-        Auth::guard('web')->login($user, remember: true);
+        // No remember-me: it would outlive the session and its Ecopa claims.
+        Auth::guard('web')->login($user);
     }
 
     protected function successRedirect(): string

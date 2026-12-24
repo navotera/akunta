@@ -31,9 +31,12 @@ export const accessDenied = {
   },
 
   clearIfContextChanged(routeKey: string, entityId: string | null): void {
+    // entityId is null until /me succeeds. Clearing then would remount the page,
+    // which asks /me again: an endless loop while /me itself is refused.
     if (
       state.detail &&
-      (state.detail.routeKey !== routeKey || state.detail.entityId !== entityId)
+      (state.detail.routeKey !== routeKey ||
+        (entityId !== null && state.detail.entityId !== entityId))
     ) {
       state.detail = null;
     }
