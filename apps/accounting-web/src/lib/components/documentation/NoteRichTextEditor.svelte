@@ -246,7 +246,7 @@
 <div class:editing={editable} class="note-editor">
   {#if editable}
     <div
-      class="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-border-soft bg-white p-2"
+      class="sticky top-[var(--ak-sticky-top)] z-10 flex flex-wrap items-center gap-1 border-b border-border-soft bg-white p-2"
       role="toolbar"
       aria-label="Format catatan"
       tabindex="0"

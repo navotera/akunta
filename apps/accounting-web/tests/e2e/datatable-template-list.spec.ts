@@ -41,11 +41,24 @@ async function mockApi(page: Page) {
         ],
       };
     else if (url.pathname === '/api/v1/spa/journal-templates') data = templates;
+    else if (url.pathname === '/api/v1/spa/accounts') data = accounts;
     else if (url.pathname === '/api/v1/spa/installation-onboarding/status')
       data = { completed: true, has_entity: true, entity_count: 1 };
     await route.fulfill({ json: { data, meta: {}, apps: [] } });
   });
 }
+
+const accounts = Array.from({ length: 60 }, (_, index) => ({
+  id: `account-${index}`,
+  code: String(1100 + index),
+  name: `Akun ${index}`,
+  type: 'asset',
+  normal_balance: 'debit',
+  is_postable: true,
+  is_active: true,
+  parent_account_id: null,
+  availability: 'both',
+}));
 
 const names = (page: Page) =>
   page.locator('tbody tr[data-return-row] td:nth-child(2)').allInnerTexts();
@@ -124,6 +137,10 @@ test('the sidebar stays in view and scrolls its own menu', async ({ page }, test
   expect(await sidebar.boundingBox()).toMatchObject({ y: 0, height: 480 });
   await expect(page.getByTestId('palette-trigger')).toBeInViewport();
   await expect(sidebar.getByText(/^Akunta v/)).toBeInViewport();
+  // The open tabs stay right below the topbar.
+  const topbar = (await page.locator('header').first().boundingBox())!;
+  const tabs = (await page.locator('.ak-workspace-tabs').boundingBox())!;
+  expect(Math.abs(tabs.y - (topbar.y + topbar.height))).toBeLessThan(1);
 
   // Scrolling the menu, even past its end, leaves the content where it was.
   await page.mouse.move(100, 300);
@@ -133,4 +150,16 @@ test('the sidebar stays in view and scrolls its own menu', async ({ page }, test
   await page.screenshot({ path: testInfo.outputPath('sidebar.png') });
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
   expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
+test('Bagan Akun scrolls inside its table without empty space below the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 600 });
+  await mockApi(page);
+  await page.goto('/akun');
+  await expect(page.getByRole('row')).toHaveCount(51, { timeout: 20_000 });
+  const extra = await page.evaluate(() => {
+    const shell = document.querySelector('.ak-sidebar')!.parentElement!;
+    return document.documentElement.scrollHeight - shell.offsetHeight;
+  });
+  expect(extra).toBeLessThanOrEqual(1);
 });

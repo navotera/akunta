@@ -665,6 +665,37 @@ test('sorts journals on the server and restores the sorted page after opening a 
   await expect(header).toHaveAttribute('aria-sort', 'none');
 });
 
+test('keeps the rows on screen while sorting and shows only the latest order', async ({ page }) => {
+  await mockJournals(page, ['journal.read', 'period.read', 'account.read']);
+  const held: (() => void)[] = [];
+  await page.route(/\/spa\/journals\?.*sort=number/, async (route) => {
+    await new Promise<void>((release) => held.push(release));
+    await route.fallback();
+  });
+  await page.goto('/journals?status=submitted');
+  const firstRow = page.getByTestId(`journal-row-${IDS[0]}`);
+  await expect(firstRow).toBeVisible();
+
+  const sortButton = page.getByRole('columnheader', { name: 'Kode Jurnal' }).getByRole('button');
+  await sortButton.click();
+  await expect.poll(() => held.length).toBe(1);
+  await expect(firstRow).toBeVisible();
+  await expect(page.getByText('Memuat…')).toHaveCount(0);
+
+  // Descending is answered first; the older ascending answer must not replace it.
+  await sortButton.click();
+  await expect.poll(() => held.length).toBe(2);
+  held[1]();
+  const lastRow = page.getByTestId(`journal-row-${IDS[1]}`);
+  await expect(lastRow).toBeVisible();
+  const lateAnswer = page.waitForResponse(/sort=number&direction=asc/);
+  held[0]();
+  await (await lateAnswer).finished();
+  await expect(page.getByTestId('journal-table-scroll')).toHaveAttribute('aria-busy', 'false');
+  await expect(lastRow).toBeVisible();
+  await expect(firstRow).toHaveCount(0);
+});
+
 test('keeps the selected year and period after opening and returning from a journal', async ({
   page,
 }) => {

@@ -519,7 +519,7 @@
           />
           {#if activeTab === 'permissions'}
             <div
-              class="sticky top-0 z-10 mt-3 flex flex-wrap items-center justify-end gap-3 border-b border-border-default bg-card-bg py-3"
+              class="sticky top-[var(--ak-sticky-top)] z-10 mt-3 flex flex-wrap items-center justify-end gap-3 border-b border-border-default bg-card-bg py-3"
             >
               <p class="min-w-0 flex-1 basis-52 text-xs leading-5 text-text-muted">
                 {#if changed(selected.code)}

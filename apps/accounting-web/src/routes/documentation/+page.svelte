@@ -588,7 +588,7 @@
               hidden={undefined}
               class="{navigationOpen
                 ? 'block'
-                : 'hidden'} max-h-[calc(100vh-8rem)] overflow-y-auto rounded-lg border border-border-default bg-card-bg p-3 lg:sticky lg:top-4 lg:block"
+                : 'hidden'} max-h-[calc(100vh-var(--ak-sticky-top)-2rem)] overflow-y-auto rounded-lg border border-border-default bg-card-bg p-3 lg:sticky lg:top-[calc(var(--ak-sticky-top)+1rem)] lg:block"
             >
               <button
                 type="button"
@@ -637,7 +637,10 @@
           {/snippet}
         </Collapsible.Content>
 
-        <main id="documentation-article" class="min-w-0 scroll-mt-4">
+        <main
+          id="documentation-article"
+          class="min-w-0 scroll-mt-[calc(var(--ak-sticky-top)+1rem)]"
+        >
           {#if normalizedQuery}
             <section class="rounded-lg border border-border-default bg-card-bg p-5 sm:p-7">
               <div class="border-b border-border-soft pb-5">
@@ -949,7 +952,7 @@
                 hidden={undefined}
                 class="{navigationOpen
                   ? 'block'
-                  : 'hidden'} max-h-[calc(100vh-8rem)] overflow-y-auto rounded-lg border border-border-default bg-card-bg p-3 lg:sticky lg:top-4 lg:block"
+                  : 'hidden'} max-h-[calc(100vh-var(--ak-sticky-top)-2rem)] overflow-y-auto rounded-lg border border-border-default bg-card-bg p-3 lg:sticky lg:top-[calc(var(--ak-sticky-top)+1rem)] lg:block"
               >
                 <div class="flex items-center justify-between gap-3 px-2 pb-3">
                   <div>
